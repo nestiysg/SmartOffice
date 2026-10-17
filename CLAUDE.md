@@ -18,3 +18,8 @@ look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 For the AI assistant and any new artwork, use the vector poses in `brand/nestiy/`
 (`svg/` sources, `png/` renders). Add new poses through `brand/nestiy/gen.py`, so Nestiy stays
 on-model; don't redraw the character by hand.
+
+**Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is its
+own mark derived from the logo (white roof and chimney over a notepad with a coral check, on a green
+gradient), sources in `assets/icon/source/`. The splash screen and in-app logo places still use the
+official logo.

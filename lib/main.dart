@@ -11,6 +11,16 @@ import 'services/office_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A widget that fails to build shows a small notice instead of a grey screen.
+  ErrorWidget.builder = (details) => const Material(
+    color: Colors.transparent,
+    child: Center(
+      child: Padding(
+        padding: EdgeInsets.all(16),
+        child: Text('Something went wrong showing this part.', textAlign: TextAlign.center),
+      ),
+    ),
+  );
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

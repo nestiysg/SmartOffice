@@ -27,6 +27,14 @@ class AppConfig {
   /// `--dart-define=WEB_UPGRADE_LINK=true`.
   static const bool showWebUpgradeLink = bool.fromEnvironment('WEB_UPGRADE_LINK', defaultValue: false);
 
+  /// The iOS OAuth client ID from Google Cloud (same project as the website's
+  /// Google client ID). It must match `GIDClientID` and the URL scheme in
+  /// ios/Runner/Info.plist. Until it is set, the Google button is hidden on iOS,
+  /// because Google answers a placeholder ID with "400. That's an error".
+  static const String googleIosClientId = '';
+
+  static bool get googleSignInAvailable => !Platform.isIOS || googleIosClientId.isNotEmpty;
+
   /// Sign in with Apple is offered on iPhone / iPad only.
   static bool get appleSignInAvailable => Platform.isIOS;
 

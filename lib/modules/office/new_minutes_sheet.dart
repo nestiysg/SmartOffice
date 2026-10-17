@@ -69,7 +69,7 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            Text('New meeting minutes', style: heading(20)),
+            Text('Start a meeting', style: heading(20)),
             const SizedBox(height: 16),
             TextField(
               controller: _name,
@@ -119,7 +119,7 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
                 final name = _name.text.trim().isEmpty ? 'Meeting' : _name.text.trim();
                 Navigator.of(context).pop(NewMinutes(name, _when, _template));
               },
-              child: const Text('Create minutes'),
+              child: const Text('Start meeting'),
             ),
           ],
         ),

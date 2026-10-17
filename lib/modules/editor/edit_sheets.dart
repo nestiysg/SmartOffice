@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../office/page_layout.dart' show kBullets;
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) {
   return showModalBottomSheet<T>(
@@ -253,4 +254,196 @@ Future<CellEditResult?> showCellEditor(BuildContext context, {required String la
       },
     ),
   );
+}
+
+/* ---------------- lists ---------------- */
+
+class ListEditResult {
+  ListEditResult(this.items, {required this.ordered, this.style, this.delete = false});
+  final List<String> items;
+  final bool ordered;
+
+  /// `listStyle` to save; null keeps the website's default ("•" or "1.").
+  final String? style;
+  final bool delete;
+}
+
+/// A bullet or numbered list: pick the marker, type one item per line.
+Future<ListEditResult?> showListEditor(
+  BuildContext context, {
+  required bool ordered,
+  String? style,
+  String initial = '',
+  bool canDelete = false,
+}) {
+  return _sheet<ListEditResult>(
+    context,
+    _ListEditor(ordered: ordered, style: style, initial: initial, canDelete: canDelete),
+  );
+}
+
+class _ListEditor extends StatefulWidget {
+  const _ListEditor({required this.ordered, required this.style, required this.initial, required this.canDelete});
+  final bool ordered;
+  final String? style;
+  final String initial;
+  final bool canDelete;
+
+  @override
+  State<_ListEditor> createState() => _ListEditorState();
+}
+
+class _ListEditorState extends State<_ListEditor> {
+  late final _ctrl = TextEditingController(text: widget.initial);
+  late bool _ordered = widget.ordered;
+  late String _style = widget.style ?? (widget.ordered ? 'decimal' : 'disc');
+
+  static const _numberLabels = {
+    'decimal': '1.',
+    'paren': '1)',
+    'lower-alpha': 'a.',
+    'upper-alpha': 'A.',
+    'lower-roman': 'i.',
+    'upper-roman': 'I.',
+  };
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final items = _ctrl.text.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    final isDefault = _style == (_ordered ? 'decimal' : 'disc');
+    Navigator.of(context).pop(ListEditResult(items, ordered: _ordered, style: isDefault ? null : _style));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final styles = _ordered ? _numberLabels : kBullets;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'List',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+              ),
+              const Spacer(),
+              if (widget.canDelete)
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: () => Navigator.of(context).pop(ListEditResult(const [], ordered: _ordered, delete: true)),
+                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                ),
+              TextButton(onPressed: _save, child: const Text('Save')),
+            ],
+          ),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, icon: Icon(Icons.format_list_bulleted), label: Text('Bullets')),
+              ButtonSegment(value: true, icon: Icon(Icons.format_list_numbered), label: Text('Numbers')),
+            ],
+            selected: {_ordered},
+            showSelectedIcon: false,
+            onSelectionChanged: (s) => setState(() {
+              _ordered = s.first;
+              _style = _ordered ? 'decimal' : 'disc';
+            }),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final e in styles.entries)
+                ChoiceChip(
+                  label: Text(e.value, style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600)),
+                  selected: _style == e.key,
+                  onSelected: (_) => setState(() => _style = e.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const ValueKey('list-items'),
+            controller: _ctrl,
+            autofocus: true,
+            minLines: 4,
+            maxLines: 10,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'One item per line'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ---------------- tables ---------------- */
+
+/// Rows, columns and whether the first row is a heading row.
+Future<({int rows, int cols, bool header})?> showTablePicker(BuildContext context) {
+  return _sheet<({int rows, int cols, bool header})>(context, const _TablePicker());
+}
+
+class _TablePicker extends StatefulWidget {
+  const _TablePicker();
+
+  @override
+  State<_TablePicker> createState() => _TablePickerState();
+}
+
+class _TablePickerState extends State<_TablePicker> {
+  int _rows = 4, _cols = 3;
+  bool _header = true;
+
+  Widget _stepper(String label, int value, int min, int max, ValueChanged<int> set) {
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))),
+        IconButton.outlined(onPressed: value > min ? () => set(value - 1) : null, icon: const Icon(Icons.remove)),
+        SizedBox(
+          width: 44,
+          child: Text('$value', textAlign: TextAlign.center, style: heading(18)),
+        ),
+        IconButton.outlined(onPressed: value < max ? () => set(value + 1) : null, icon: const Icon(Icons.add)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Insert table', style: heading(19)),
+          const SizedBox(height: 12),
+          _stepper('Rows', _rows, 1, 30, (v) => setState(() => _rows = v)),
+          const SizedBox(height: 8),
+          _stepper('Columns', _cols, 1, 8, (v) => setState(() => _cols = v)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('First row is a heading'),
+            value: _header,
+            onChanged: (v) => setState(() => _header = v),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop((rows: _rows, cols: _cols, header: _header)),
+            child: const Text('Insert table'),
+          ),
+        ],
+      ),
+    );
+  }
 }

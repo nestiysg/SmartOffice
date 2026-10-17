@@ -1,11 +1,13 @@
 # dart run flutter_launcher_icons
-# The official Nestiy logo (same files and settings as the Nestiy app, nestiysg/nestiymainapp).
-# Do not replace it with the Nestiy character.
+# Smart Office app icon: a mark derived from the Nestiy logo (green house roof + chimney)
+# over a notepad with a coral check. Sources: assets/icon/source/*.svg.
+# The splash (flutter_native_splash.yaml) still uses the official logo, logo_transparent.png.
 flutter_launcher_icons:
-  image_path: "assets/icon/logo.png"
+  image_path: "assets/icon/app_icon.png"
   android: "ic_launcher"
-  adaptive_icon_background: "assets/icon/logo_background.png"
-  adaptive_icon_foreground: "assets/icon/logo_foreground.png"
-  adaptive_icon_foreground_inset: 18
+  adaptive_icon_background: "assets/icon/app_icon_background.png"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  # The foreground PNG already sits inside the adaptive safe zone.
+  adaptive_icon_foreground_inset: 0
   ios: true
   remove_alpha_ios: true

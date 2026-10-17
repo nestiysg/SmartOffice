@@ -93,12 +93,9 @@ class _LoginPageState extends State<LoginPage> {
                         textAlign: TextAlign.center,
                         style: heading(32, weight: FontWeight.w900),
                       ),
-                      const SizedBox(height: 18),
-                      NestiyBubble(
-                        text: _register
-                            ? 'Hi, I’m Nestiy! Create your account. It works here and on the Smart Office website.'
-                            : 'Hi, I’m Nestiy! Sign in with the same Nestiy account you use on the website.',
-                      ),
+                      const SizedBox(height: 4),
+                      const Center(child: Nestiy(NestiyPose.hello, size: 92)),
+                      const SizedBox(height: 8),
                       const SizedBox(height: 24),
                       GlassCard(
                         padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
@@ -183,11 +180,12 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      OutlinedButton.icon(
-                        onPressed: _busy ? null : () => _run(() => _auth.signInWithGoogle()),
-                        icon: SvgPicture.asset('assets/images/google.svg', width: 20, height: 20),
-                        label: const Text('Continue with Google'),
-                      ),
+                      if (AppConfig.googleSignInAvailable)
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : () => _run(() => _auth.signInWithGoogle()),
+                          icon: SvgPicture.asset('assets/images/google.svg', width: 20, height: 20),
+                          label: const Text('Continue with Google'),
+                        ),
                       const SizedBox(height: 24),
                       Center(
                         child: Text.rich(

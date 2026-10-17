@@ -9,6 +9,7 @@ import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/models/user.dart';
 import 'package:smart_office/modules/auth/login_page.dart';
 import 'package:smart_office/modules/editor/item_editor_page.dart';
+import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
 import 'package:smart_office/modules/office/office_page.dart';
 import 'package:smart_office/modules/office/office_session.dart';
 import 'package:smart_office/modules/offices/offices_page.dart';
@@ -219,5 +220,158 @@ void main() {
     await tester.pumpAndSettle();
     expect(officeItems(office), isEmpty);
     await tester.pump(const Duration(seconds: 2));
+  });
+  testWidgets('draw with the pen, erase it, undo the erase', (tester) async {
+    final office = newOffice('Head office');
+    final note = newItem(ItemKind.note, 'Sketch');
+    (office['items'] as List).add(note);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, ItemEditorPage(session: session, itemId: note['id'] as String));
+
+    await tester.tap(find.text('Pen'));
+    await tester.pumpAndSettle();
+    final box = tester.getRect(find.byKey(const ValueKey('page-0')));
+    final s = box.width / 794;
+    Offset at(double x, double y) => Offset(box.left + x * s, box.top + y * s);
+    final g = await tester.startGesture(at(150, 200));
+    for (var i = 1; i <= 10; i++) {
+      await g.moveTo(at(150 + i * 30, 200 + i * 10));
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    var objs = pageObjects(itemPages(note)[0]);
+    expect(objs.single['type'], 'path');
+    expect(objs.single['tool'], 'pen');
+    expect((objs.single['points'] as List).length, greaterThan(5));
+
+    // A highlighter stroke in another colour.
+    await tester.tap(find.text('Highlight'));
+    await tester.pumpAndSettle();
+    final h = await tester.startGesture(at(120, 400));
+    await h.moveTo(at(500, 400));
+    await tester.pump();
+    await h.up();
+    await tester.pumpAndSettle();
+    expect(pageObjects(itemPages(note)[0]).last['tool'], 'marker');
+
+    // A rectangle.
+    await tester.tap(find.text('Shapes'));
+    await tester.pumpAndSettle();
+    final r = await tester.startGesture(at(200, 600));
+    await r.moveTo(at(450, 760));
+    await tester.pump();
+    await r.up();
+    await tester.pumpAndSettle();
+    final rect = pageObjects(itemPages(note)[0]).last;
+    expect(rect['type'], 'rect');
+    expect((rect['w'] as num).toDouble(), closeTo(250, 3));
+    await shot(tester, 'editor_drawing');
+
+    await tester.tap(find.text('Eraser'));
+    await tester.pumpAndSettle();
+    final e = await tester.startGesture(at(240, 230));
+    await e.moveTo(at(270, 240));
+    await tester.pump();
+    await e.up();
+    await tester.pumpAndSettle();
+    objs = pageObjects(itemPages(note)[0]);
+    expect(objs.where((o) => o['tool'] == 'pen'), isEmpty);
+    expect(objs.length, 2);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(pageObjects(itemPages(note)[0]).where((o) => o['tool'] == 'pen').length, 1);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('insert a numbered list and a table', (tester) async {
+    final office = newOffice('Head office');
+    final note = newItem(ItemKind.note, 'Plans');
+    (office['items'] as List).add(note);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, ItemEditorPage(session: session, itemId: note['id'] as String));
+
+    await tester.tap(find.text('Insert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Numbered list'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('a.'));
+    await tester.enterText(find.byKey(const ValueKey('list-items')), 'Book venue\nSend invites\nOrder food');
+    await shot(tester, 'list_editor');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final list = pageObjects(itemPages(note)[0]).single;
+    expect(list['type'], 'list');
+    expect(list['ordered'], true);
+    expect(list['listStyle'], 'lower-alpha');
+    expect(list['items'], ['Book venue', 'Send invites', 'Order food']);
+
+    await tester.tap(find.text('Insert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Table'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insert table').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Task');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    final t = pageObjects(itemPages(note)[0]).last;
+    expect(t['type'], 'table');
+    expect((t['cells'] as List).length, 4);
+    expect((t['cells'] as List)[0][0], 'Task');
+    expect(numOr(t['y'], 0), greaterThan(numOr(list['y'], 0) + 60));
+    await shot(tester, 'editor_list_table');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('take minutes step by step', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    expect(find.text('Meeting details'), findsWidgets);
+    await tester.enterText(find.widgetWithText(TextField, 'Location'), 'Room 4.02');
+    await shot(tester, 'wizard_details');
+
+    await tester.tap(find.text('Next: Attendees'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add person'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Ann Lee');
+    await tester.tap(find.text('Present'));
+    await tester.pumpAndSettle();
+    await shot(tester, 'wizard_add_person');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ann Lee'), findsOneWidget);
+    await shot(tester, 'wizard_attendees');
+
+    await tester.tap(find.text('Next: Agenda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add agenda item'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Agenda item'), 'Budget');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Next: Discussion & key points'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, 'Budget'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Budget: approved for Q4');
+    await tester.pumpAndSettle();
+    await shot(tester, 'wizard_notes');
+    await tester.pump(const Duration(seconds: 2)); // the answers go into the pages…
+    await tester.pump(const Duration(seconds: 2)); // …and are saved
+
+    final tables = itemPages(minutes).expand(pageObjects).where((o) => o['type'] == 'table').toList();
+    expect((tables[0]['cells'] as List)[1][1], 'Room 4.02');
+    expect((tables[1]['cells'] as List)[1], ['Ann Lee', '', '', 'Present']);
+    expect((tables[2]['cells'] as List)[1], ['1', 'Budget', '', '']);
+    final notes = itemPages(minutes).expand(pageObjects).firstWhere((o) => o['type'] == 'text' && o['text'] == 'Budget: approved for Q4');
+    expect(notes, isNotNull);
+    expect(session.saveState.value, SaveState.saved);
   });
 }

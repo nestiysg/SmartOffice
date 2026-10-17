@@ -84,7 +84,14 @@ void paintPage(Canvas canvas, String kind, Map<String, dynamic> page, Map<String
   if (kind == 'minutes') _drawMeetingBanner(canvas, page);
   _drawLineTexts(canvas, kind, page);
   for (final o in pageObjects(page)) {
-    _drawObject(canvas, o, images, forExport);
+    // One odd object (e.g. saved by a newer website) must not stop the page from drawing.
+    final saved = canvas.getSaveCount();
+    try {
+      _drawObject(canvas, o, images, forExport);
+    } catch (e) {
+      canvas.restoreToCount(saved);
+      debugPrint('Could not draw ${o['type']}: $e');
+    }
   }
 }
 
@@ -409,3 +416,6 @@ void _drawObject(Canvas canvas, Map<String, dynamic> o, Map<String, ui.Image> im
   }
   if (layered) canvas.restore();
 }
+
+/// Draws one object in page units (used for the stroke or shape being drawn).
+void paintObject(Canvas canvas, Map<String, dynamic> o, Map<String, ui.Image> images) => _drawObject(canvas, o, images, false);

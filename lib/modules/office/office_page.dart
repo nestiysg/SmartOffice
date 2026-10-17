@@ -105,8 +105,8 @@ class _OfficePageState extends State<OfficePage> {
     session.changed();
   }
 
-  void _open(Map<String, dynamic> item) {
-    Get.to(() => ItemEditorPage(session: session, itemId: strOf(item['id'])));
+  void _open(Map<String, dynamic> item, {bool startMinutes = false}) {
+    Get.to(() => ItemEditorPage(session: session, itemId: strOf(item['id']), startMinutes: startMinutes));
   }
 
   Future<void> _create(ItemKind kind) async {
@@ -132,7 +132,7 @@ class _OfficePageState extends State<OfficePage> {
     }
     (session.office['items'] as List).add(item);
     session.changed(item: item);
-    _open(item);
+    _open(item, startMinutes: kind == ItemKind.minutes);
   }
 
   void _showCreateSheet() {
@@ -146,9 +146,9 @@ class _OfficePageState extends State<OfficePage> {
           leading: KindIcon(kind: kind),
           title: Text(kind.label),
           subtitle: Text(switch (kind) {
-            ItemKind.note => 'Lined pages to type on, with text boxes and photos',
-            ItemKind.design => 'Grid pages; draw shapes on the website, type and add photos here',
-            ItemKind.minutes => 'Ready-made minutes: attendees, agenda, decisions, actions',
+            ItemKind.note => 'Lined pages to type and write on, with lists, tables and photos',
+            ItemKind.design => 'Grid pages to sketch on: shapes, arrows, pen and text',
+            ItemKind.minutes => 'Start a meeting: details, attendees, agenda, notes and actions, step by step',
           }),
           onTap: () {
             Get.back();

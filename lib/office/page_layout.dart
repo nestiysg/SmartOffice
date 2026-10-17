@@ -126,6 +126,64 @@ class TextLayoutResult {
   final bool bold;
 }
 
+/* ---------------- list markers (listMarker() on the website) ---------------- */
+
+/// Bullet styles for `listStyle` on a bullet list. No style = "•".
+const Map<String, String> kBullets = {'disc': '•', 'circle': '◦', 'square': '▪', 'dash': '–', 'check': '✓', 'arrow': '→', 'box': '□'};
+
+/// Number styles for `listStyle` on a numbered list. No style = "1.".
+const List<String> kNumberStyles = ['decimal', 'paren', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'];
+
+String _roman(int n) {
+  const v = [(1000, 'm'), (900, 'cm'), (500, 'd'), (400, 'cd'), (100, 'c'), (90, 'xc'), (50, 'l'), (40, 'xl'), (10, 'x'), (9, 'ix'), (5, 'v'), (4, 'iv'), (1, 'i')];
+  final b = StringBuffer();
+  for (final (value, s) in v) {
+    while (n >= value) {
+      b.write(s);
+      n -= value;
+    }
+  }
+  return b.toString();
+}
+
+String _alpha(int n) {
+  var r = '';
+  while (n > 0) {
+    n--;
+    r = String.fromCharCode(97 + n % 26) + r;
+    n ~/= 26;
+  }
+  return r;
+}
+
+/// The marker in front of list item [i] ("•", "3.", "c)", "iv."…).
+String listMarker(Map o, int i) {
+  final style = o['listStyle'];
+  final n = i + 1;
+  if (o['ordered'] != true) return kBullets[style] ?? '•';
+  return switch (style) {
+    'paren' => '$n)',
+    'lower-alpha' => '${_alpha(n)}.',
+    'upper-alpha' => '${_alpha(n).toUpperCase()}.',
+    'lower-roman' => '${_roman(n)}.',
+    'upper-roman' => '${_roman(n).toUpperCase()}.',
+    _ => '$n.',
+  };
+}
+
+/// Room for the markers, so item text lines up.
+double listIndent(Map o, double size, bool bold) {
+  final ordered = o['ordered'] == true;
+  final base = measure(ordered ? '00. ' : '•  ', size, bold);
+  if (o['listStyle'] == null) return base;
+  var w = base;
+  final items = listOf(o['items']);
+  for (var i = 0; i < items.length; i++) {
+    w = math.max(w, measure(listMarker(o, i) + (ordered ? ' ' : '  '), size, bold));
+  }
+  return w;
+}
+
 TextLayoutResult textLayout(Map o) {
   final size = numOr(o['fontSize'], 18);
   final bold = o['bold'] == true;
@@ -137,13 +195,12 @@ TextLayoutResult textLayout(Map o) {
       rows.add(TextRow(l, kTextPad));
     }
   } else {
-    final ordered = o['ordered'] == true;
-    final indent = measure(ordered ? '00. ' : '•  ', size, bold);
+    final indent = listIndent(o, size, bold);
     final items = listOf(o['items']);
     for (var i = 0; i < items.length; i++) {
       final lines = wrapText(strOf(items[i]), math.max(12.0, maxW - indent), size, bold);
       for (var j = 0; j < lines.length; j++) {
-        rows.add(TextRow(lines[j], kTextPad + indent, j == 0 ? (ordered ? '${i + 1}.' : '•') : null));
+        rows.add(TextRow(lines[j], kTextPad + indent, j == 0 ? listMarker(o, i) : null));
       }
     }
   }

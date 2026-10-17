@@ -3,6 +3,9 @@ import 'dart:ui' as ui;
 
 import 'office_doc.dart';
 
+/// Longest side photos are decoded at, in pixels.
+const int kMaxPhotoPx = 1600;
+
 /// Decoded photos (the website stores them inside the Office as data: URLs).
 class PhotoCache {
   PhotoCache._();
@@ -39,7 +42,16 @@ class PhotoCache {
     if (!src.startsWith('data:') || comma < 0) return null;
     try {
       final bytes = base64Decode(src.substring(comma + 1));
-      final codec = await ui.instantiateImageCodec(bytes);
+      // Decode big photos smaller: a page is at most ~800 units wide, and full-size
+      // photos from the website can use hundreds of MB of memory on a phone.
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final desc = await ui.ImageDescriptor.encoded(buffer);
+      final scale = desc.width > kMaxPhotoPx || desc.height > kMaxPhotoPx ? kMaxPhotoPx / (desc.width > desc.height ? desc.width : desc.height) : 1.0;
+      final codec = await desc.instantiateCodec(
+        targetWidth: (desc.width * scale).round(),
+        targetHeight: (desc.height * scale).round(),
+      );
+      buffer.dispose();
       return (await codec.getNextFrame()).image;
     } catch (_) {
       return null;

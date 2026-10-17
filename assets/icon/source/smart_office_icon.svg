@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <!-- Smart Office app icon: Nestiy-green house roof + chimney (from the logo) over a notepad with a coral "done" check. -->
+ <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8DD08A"/><stop offset="1" stop-color="#3E9C7C"/></linearGradient></defs>
+ <rect width="1024" height="1024" fill="url(#bg)"/>
+ <g id="mark" transform="translate(0 -42)">
+  <rect x="664" y="250" width="66" height="132" rx="16" fill="#FFFFFF"/>
+  <path d="M206 468 512 254l306 214" fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="320" y="456" width="384" height="372" rx="56" fill="#1F6B52" opacity="0.18" transform="translate(0 14)"/>
+  <rect x="320" y="456" width="384" height="372" rx="56" fill="#FFFFFF"/>
+  <path d="M400 560h224M400 642h224M400 724h116" stroke="#5FAE6E" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="680" cy="790" r="88" fill="#EA7F74" stroke="#FFFFFF" stroke-width="22"/>
+  <path d="M638 792l30 30 52-58" fill="none" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+</svg>
