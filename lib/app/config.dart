@@ -31,7 +31,7 @@ class AppConfig {
   /// Google client ID). It must match `GIDClientID` and the URL scheme in
   /// ios/Runner/Info.plist. Until it is set, the Google button is hidden on iOS,
   /// because Google answers a placeholder ID with "400. That's an error".
-  static const String googleIosClientId = '';
+  static const String googleIosClientId = '599386397163-kppp3ba14jmk9f90olf4v2pridsd6o2p.apps.googleusercontent.com';
 
   static bool get googleSignInAvailable => !Platform.isIOS || googleIosClientId.isNotEmpty;
 

@@ -54,9 +54,9 @@ them from there if the character changes. Document pages stay white paper, like 
 2. **Bundle ID**: `com.nestiy.smartoffice` on both platforms. If you choose another, change it in
    Xcode, in `android/app/build.gradle.kts` (`applicationId`), and in `apple_client_ids`.
 3. **Sign in with Google**: in the Google Cloud project that has the website's OAuth client ID:
-   - create an **iOS** OAuth client (bundle ID above) and put its client ID in
-     `ios/Runner/Info.plist` (`GIDClientID`) and its *reversed* client ID in `CFBundleURLSchemes`
-     (replace both `REPLACE_WITH_IOS_CLIENT_ID` placeholders);
+   - the **iOS** OAuth client (bundle ID above) is set up: its client ID is in
+     `ios/Runner/Info.plist` (`GIDClientID`), its *reversed* client ID in `CFBundleURLSchemes`, and
+     `AppConfig.googleIosClientId` in `lib/app/config.dart`. Change all three together;
    - create an **Android** OAuth client with package `com.nestiy.smartoffice` and the SHA-1 of your
      upload and Play signing keys.
    The app asks the website for its client ID, so no server change is needed.
