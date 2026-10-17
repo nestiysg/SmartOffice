@@ -7,6 +7,8 @@ import 'app/theme.dart';
 import 'modules/auth/login_page.dart';
 import 'modules/offices/offices_page.dart';
 import 'services/auth_service.dart';
+import 'services/calendar_api.dart';
+import 'services/holiday_api.dart';
 import 'services/minutes_api.dart';
 import 'services/office_api.dart';
 import 'services/theme_controller.dart';
@@ -36,6 +38,8 @@ Future<void> main() async {
   Get.put(api, permanent: true);
   Get.put(OfficeApi(api), permanent: true);
   Get.put(MinutesApi(api), permanent: true);
+  Get.put(CalendarApi(api), permanent: true);
+  Get.put(HolidayApi(), permanent: true);
   final auth = Get.put(AuthService(api), permanent: true);
   await auth.restore();
 

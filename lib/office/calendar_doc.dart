@@ -1,0 +1,214 @@
+// The "Calendar" item in an Office. Saved in the Office JSON like the other items:
+//
+//   { id, kind: 'calendar', name, createdAt, updatedAt,
+//     pages: [ {objects: [], lines: {}} ],        // so older website code that expects pages is happy
+//     calendar: {
+//       holidays: { enabled, country: 'SG', countryName: 'Singapore',
+//                   years: { '2026': [ {date: '2026-01-01', name: "New Year's Day"} ] } },
+//       events: [ { id, title, date: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD' (last day, optional),
+//                   allDay, start: 'HH:mm', end: 'HH:mm', location, notes, color,
+//                   guests: [ {name, email} ], sequence, invitedAt } ] } }
+//
+// Times are the phone's local time; invitations send them as UTC.
+
+import 'package:intl/intl.dart';
+
+import '../models/user.dart';
+import 'minutes_share.dart' show ymd;
+import 'office_doc.dart';
+
+/// Event colours: name -> ARGB.
+const Map<String, int> kEventColors = {
+  'coral': 0xFFEA7F74,
+  'teal': 0xFF4FB3C9,
+  'lavender': 0xFF9D8DE4,
+  'mint': 0xFF4CB98A,
+  'amber': 0xFFF0AE57,
+  'pink': 0xFFE58BBE,
+};
+
+Map<String, dynamic> newCalendarItem(String name) => newItem(ItemKind.calendar, name)..['calendar'] = <String, dynamic>{'events': <dynamic>[]};
+
+Map<String, dynamic> calendarOf(Map<String, dynamic> item) {
+  if (item['calendar'] is! Map<String, dynamic>) {
+    item['calendar'] = item['calendar'] is Map ? Map<String, dynamic>.from(item['calendar'] as Map) : <String, dynamic>{};
+  }
+  final cal = item['calendar'] as Map<String, dynamic>;
+  if (cal['events'] is! List) cal['events'] = <dynamic>[];
+  return cal;
+}
+
+List<Map<String, dynamic>> calendarEvents(Map<String, dynamic> item) => (calendarOf(item)['events'] as List).whereType<Map<String, dynamic>>().toList();
+
+/// Holiday settings, or null if the person hasn't chosen yet.
+Map<String, dynamic>? holidaySettings(Map<String, dynamic> item) {
+  final cal = calendarOf(item);
+  final h = cal['holidays'];
+  if (h is Map<String, dynamic>) return h;
+  if (h is Map) return cal['holidays'] = Map<String, dynamic>.from(h);
+  return null;
+}
+
+bool holidaysOn(Map<String, dynamic> item) => holidaySettings(item)?['enabled'] == true;
+
+DateTime dayOf(String ymdText) => DateTime.parse(ymdText);
+DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+/// The event's last day (same as its first unless it spans days).
+String lastDay(Map e) {
+  final end = strOf(e['endDate']);
+  return end.isNotEmpty && end.compareTo(strOf(e['date'])) > 0 ? end : strOf(e['date']);
+}
+
+bool occursOn(Map e, DateTime day) {
+  final d = ymd(day);
+  return strOf(e['date']).compareTo(d) <= 0 && lastDay(e).compareTo(d) >= 0;
+}
+
+/// Events on [day]: all-day first, then by start time.
+List<Map<String, dynamic>> eventsOn(Map<String, dynamic> item, DateTime day) {
+  final list = calendarEvents(item).where((e) => occursOn(e, day)).toList();
+  list.sort((a, b) {
+    final aa = a['allDay'] == true ? '' : strOf(a['start']);
+    final bb = b['allDay'] == true ? '' : strOf(b['start']);
+    return aa.compareTo(bb);
+  });
+  return list;
+}
+
+/// Public holidays on [day] (when holidays are on).
+List<Map<String, dynamic>> holidaysOnDay(Map<String, dynamic> item, DateTime day) {
+  if (!holidaysOn(item)) return const [];
+  final years = holidaySettings(item)!['years'];
+  if (years is! Map) return const [];
+  final list = years['${day.year}'];
+  if (list is! List) return const [];
+  final d = ymd(day);
+  return list.whereType<Map<String, dynamic>>().where((h) => h['date'] == d).toList();
+}
+
+/// Whether holidays for [year] still need fetching.
+bool needsHolidayYear(Map<String, dynamic> item, int year) {
+  if (!holidaysOn(item)) return false;
+  final years = holidaySettings(item)!['years'];
+  return years is! Map || years['$year'] is! List;
+}
+
+/// Saves the holidays of one year.
+void setHolidayYear(Map<String, dynamic> item, int year, List<Map<String, dynamic>> days) {
+  final h = holidaySettings(item)!;
+  if (h['years'] is! Map<String, dynamic>) h['years'] = <String, dynamic>{...?(h['years'] as Map?)?.cast<String, dynamic>()};
+  (h['years'] as Map<String, dynamic>)['$year'] = days;
+}
+
+/// Turns public holidays on for [country] (fetched years are cleared), or off.
+void setHolidays(Map<String, dynamic> item, {required bool enabled, String? country, String? countryName}) {
+  final cal = calendarOf(item);
+  final old = holidaySettings(item);
+  final sameCountry = old != null && old['country'] == country;
+  cal['holidays'] = <String, dynamic>{
+    'enabled': enabled,
+    'country': country ?? old?['country'],
+    'countryName': countryName ?? old?['countryName'],
+    'years': sameCountry ? (old['years'] ?? <String, dynamic>{}) : <String, dynamic>{},
+  };
+}
+
+Map<String, dynamic> newEvent({required DateTime day, String title = ''}) {
+  final now = DateTime.now();
+  final start = DateTime(day.year, day.month, day.day, now.hour + 1);
+  return {
+    'id': newId('ev'),
+    'title': title,
+    'date': ymd(day),
+    'endDate': '',
+    'allDay': false,
+    'start': DateFormat('HH:mm').format(start),
+    'end': DateFormat('HH:mm').format(start.add(const Duration(hours: 1))),
+    'location': '',
+    'notes': '',
+    'color': 'coral',
+    'guests': <dynamic>[],
+    'sequence': 0,
+  };
+}
+
+DateTime _at(String date, String hhmm) {
+  final d = dayOf(date);
+  final p = hhmm.split(':');
+  return DateTime(d.year, d.month, d.day, p.isNotEmpty ? int.tryParse(p[0]) ?? 0 : 0, p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0);
+}
+
+DateTime eventStart(Map e) => e['allDay'] == true ? dayOf(strOf(e['date'])) : _at(strOf(e['date']), strOf(e['start']));
+DateTime eventEnd(Map e) {
+  if (e['allDay'] == true) return dayOf(lastDay(e));
+  final end = _at(lastDay(e), strOf(e['end']).isEmpty ? strOf(e['start']) : strOf(e['end']));
+  final start = eventStart(e);
+  return end.isAfter(start) ? end : start.add(const Duration(hours: 1));
+}
+
+String _utc(DateTime d) => '${DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(d.toUtc())}Z';
+
+String _gmt(DateTime d) {
+  final o = d.timeZoneOffset;
+  final h = o.inMinutes.abs() ~/ 60, m = o.inMinutes.abs() % 60;
+  return 'GMT${o.isNegative ? '-' : '+'}$h${m == 0 ? '' : ':${m.toString().padLeft(2, '0')}'}';
+}
+
+/// "Tue, 20 Oct 2026, 9:30 – 10:30 AM (GMT+8)", "Mon, 2 – Tue, 3 Nov 2026 (all day)".
+String eventWhen(Map e) {
+  final s = eventStart(e), en = eventEnd(e);
+  final day = DateFormat('EEE, d MMM y');
+  final multi = lastDay(e) != strOf(e['date']);
+  if (e['allDay'] == true) {
+    return multi ? '${DateFormat('EEE, d MMM').format(s)} – ${day.format(en)} (all day)' : '${day.format(s)} (all day)';
+  }
+  final t = DateFormat.jm();
+  return multi
+      ? '${day.format(s)}, ${t.format(s)} – ${day.format(en)}, ${t.format(en)} (${_gmt(s)})'
+      : '${day.format(s)}, ${t.format(s)} – ${t.format(en)} (${_gmt(s)})';
+}
+
+/// The event as calendar.php expects it.
+Map<String, dynamic> eventForInvite(Map e) => {
+  'uid': strOf(e['id']),
+  'sequence': numOr(e['sequence'], 0).toInt(),
+  'title': strOf(e['title']),
+  'allDay': e['allDay'] == true,
+  'date': strOf(e['date']),
+  'endDate': lastDay(e) == strOf(e['date']) ? '' : lastDay(e),
+  'startUtc': e['allDay'] == true ? '' : _utc(eventStart(e)),
+  'endUtc': e['allDay'] == true ? '' : _utc(eventEnd(e)),
+  'location': strOf(e['location']),
+  'notes': strOf(e['notes']),
+  'when': eventWhen(e),
+};
+
+/// Public holidays as all-day events (for "Email this calendar").
+List<Map<String, dynamic>> holidayEvents(Map<String, dynamic> item) {
+  final h = holidaySettings(item);
+  if (h == null || h['enabled'] != true || h['years'] is! Map) return const [];
+  return [
+    for (final list in (h['years'] as Map).values)
+      if (list is List)
+        for (final d in list.whereType<Map>())
+          {
+            'uid': 'hol-${h['country']}-${d['date']}',
+            'sequence': 0,
+            'title': strOf(d['name']),
+            'allDay': true,
+            'date': strOf(d['date']),
+            'endDate': '',
+            'startUtc': '',
+            'endUtc': '',
+            'location': '',
+            'notes': 'Public holiday (${strOf(h['countryName'])})',
+            'when': '',
+          },
+  ];
+}
+
+List<({String name, String email})> guestsOf(Map e) => [
+  for (final g in listOf(e['guests']).whereType<Map>())
+    if (strOf(g['email']).isNotEmpty) (name: strOf(g['name']), email: strOf(g['email'])),
+];

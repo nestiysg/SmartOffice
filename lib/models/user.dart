@@ -35,7 +35,8 @@ class AppUser {
 enum ItemKind {
   note('note', 'notes', 'Note', 'notes'),
   design('design', 'designs', 'Design', 'designs'),
-  minutes('minutes', 'minutes', 'Meeting minutes', 'meeting minutes');
+  minutes('minutes', 'minutes', 'Meeting minutes', 'meeting minutes'),
+  calendar('calendar', 'calendars', 'Calendar', 'calendars');
 
   const ItemKind(this.id, this.limitKey, this.label, this.plural);
 
@@ -46,6 +47,12 @@ enum ItemKind {
   final String limitKey;
   final String label;
   final String plural;
+
+  /// Calendars only count towards storage, not the plan's item limits (count_kinds() on the server).
+  bool get counted => this != calendar;
+
+  /// The kinds the plan limits.
+  static List<ItemKind> get limited => values.where((k) => k.counted).toList();
 
   static ItemKind fromId(String? id) => ItemKind.values.firstWhere((k) => k.id == id, orElse: () => ItemKind.note);
 }
@@ -82,7 +89,7 @@ class Plan {
 
   bool get isFree => id == 'free';
 
-  int? limitFor(ItemKind kind) => unlimited ? null : limits[kind.limitKey];
+  int? limitFor(ItemKind kind) => unlimited || !kind.counted ? null : limits[kind.limitKey];
   int? get storageLimitBytes {
     final mb = unlimited ? null : limits['storageMb'];
     return mb == null ? null : mb * 1024 * 1024;

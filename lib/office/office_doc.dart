@@ -89,6 +89,7 @@ Map<String, int> countKinds(Map<String, dynamic> office) {
   final c = {'notes': 0, 'designs': 0, 'minutes': 0};
   for (final it in officeItems(office)) {
     final kind = ItemKind.fromId(it['kind'] as String?);
+    if (!kind.counted) continue;
     c[kind.limitKey] = c[kind.limitKey]! + (kind == ItemKind.minutes ? meetingCount(it) : 1);
   }
   return c;
@@ -96,6 +97,11 @@ Map<String, int> countKinds(Map<String, dynamic> office) {
 
 String itemSubtitle(Map<String, dynamic> item) {
   final kind = ItemKind.fromId(item['kind'] as String?);
+  if (kind == ItemKind.calendar) {
+    final cal = item['calendar'];
+    final n = cal is Map && cal['events'] is List ? (cal['events'] as List).length : 0;
+    return 'Calendar · $n event${n == 1 ? '' : 's'}';
+  }
   final pages = itemPages(item).length;
   final meetings = meetingCount(item);
   return [kind.label, if (meetings > 1) '$meetings meetings', '$pages page${pages == 1 ? '' : 's'}'].join(' · ');

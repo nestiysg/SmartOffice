@@ -16,7 +16,7 @@ class PlanUsageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[
-      for (final kind in ItemKind.values)
+      for (final kind in ItemKind.limited)
         _UsageBar(
           label: kind.plural[0].toUpperCase() + kind.plural.substring(1),
           used: plan.usage[kind.limitKey] ?? 0,

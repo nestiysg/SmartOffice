@@ -8,6 +8,7 @@ import '../../api/api_client.dart';
 import '../../app/theme.dart';
 import '../../models/user.dart';
 import '../../office/minutes_templates.dart';
+import '../../office/calendar_doc.dart';
 import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
@@ -16,6 +17,7 @@ import '../../widgets/fairy.dart';
 import '../editor/item_editor_page.dart';
 import '../editor/pdf_export.dart';
 import '../minutes/share_minutes_page.dart';
+import '../calendar/calendar_page.dart';
 import 'new_minutes_sheet.dart';
 import 'office_session.dart';
 import 'save_status.dart';
@@ -107,6 +109,10 @@ class _OfficePageState extends State<OfficePage> {
   }
 
   void _open(Map<String, dynamic> item, {bool startMinutes = false}) {
+    if (item['kind'] == ItemKind.calendar.id) {
+      Get.to(() => CalendarPage(session: session, itemId: strOf(item['id'])));
+      return;
+    }
     Get.to(() => ItemEditorPage(session: session, itemId: strOf(item['id']), startMinutes: startMinutes));
   }
 
@@ -121,6 +127,10 @@ class _OfficePageState extends State<OfficePage> {
       final r = await showNewMinutesSheet(context);
       if (r == null) return;
       item = createMinutesItem(r.name, r.when, r.template);
+    } else if (kind == ItemKind.calendar) {
+      final name = await textInputDialog('Name your calendar', initial: 'My Calendar', action: 'Create');
+      if (name == null) return;
+      item = newCalendarItem(name.isEmpty ? 'My Calendar' : name);
     } else {
       final stamp = DateFormat('dd MMM HH:mm').format(DateTime.now());
       final name = await textInputDialog(
@@ -150,6 +160,7 @@ class _OfficePageState extends State<OfficePage> {
             ItemKind.note => 'Lined pages to type and write on, with lists, tables and photos',
             ItemKind.design => 'Grid pages to sketch on: shapes, arrows, pen and text',
             ItemKind.minutes => 'Start a meeting: details, attendees, agenda, notes and actions, step by step',
+            ItemKind.calendar => 'Your events and public holidays, with email invitations to guests',
           }),
           onTap: () {
             Get.back();
@@ -247,7 +258,7 @@ class _OfficePageState extends State<OfficePage> {
                       itemBuilder: (_) => [
                         if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
                         const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                        const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+                        if (kind != ItemKind.calendar) const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
                         PopupMenuItem(
                           value: 'delete',
                           child: Text('Delete', style: TextStyle(color: AppColors.danger)),
@@ -276,6 +287,7 @@ class KindIcon extends StatelessWidget {
       ItemKind.note => (Icons.edit_note_rounded, [Color(0xFF8CCBE6), AppColors.blue]),
       ItemKind.design => (Icons.auto_awesome_mosaic_rounded, const [Color(0xFFD3C7F7), Color(0xFF9D8DE4)]),
       ItemKind.minutes => (Icons.groups_rounded, const [Color(0xFFFCC9A4), Color(0xFFEE8D72)]),
+      ItemKind.calendar => (Icons.calendar_month_rounded, const [Color(0xFF9FE0D8), Color(0xFF4FB3C9)]),
     };
     return ClayTile(icon: icon, colors: colors, size: size);
   }
