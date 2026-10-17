@@ -17,7 +17,7 @@ Future<NewMinutes?> showNewMinutesSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.sheet,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => const _NewMinutesSheet(),
   );
@@ -93,7 +93,7 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
               ],
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Template',
               style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
             ),

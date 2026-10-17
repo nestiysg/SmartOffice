@@ -152,7 +152,7 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                         children: [
-                          Text('Step ${_step + 1} of ${sections.length}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                          Text('Step ${_step + 1} of ${sections.length}', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 2),
                           Text(sec.title, style: heading(26, weight: FontWeight.w900)),
                           const SizedBox(height: 10),
@@ -174,7 +174,7 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
                           for (final h in sec.hints)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(h, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                              child: Text(h, style: TextStyle(color: AppColors.muted, fontSize: 13)),
                             ),
                           for (final p in sec.parts) ...[
                             switch (p) {
@@ -352,7 +352,7 @@ class _AnswerFieldState extends State<AnswerField> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.label, style: const TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(widget.label, style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
@@ -397,7 +397,7 @@ class _AnswerFieldState extends State<AnswerField> {
                         CircleAvatar(
                           radius: 13,
                           backgroundColor: AppColors.soft,
-                          child: Text(p.characters.first.toUpperCase(), style: const TextStyle(fontSize: 12, color: AppColors.deep)),
+                          child: Text(p.characters.first.toUpperCase(), style: TextStyle(fontSize: 12, color: AppColors.deep)),
                         ),
                         const SizedBox(width: 10),
                         Text(p),
@@ -478,7 +478,7 @@ class _RowsCard extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.sheet,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => _RowSheet(part: part, row: row, people: people, isNew: index == null, title: index == null ? _addLabel(part) : 'Edit'),
     );
@@ -525,7 +525,7 @@ class _RowsCard extends StatelessWidget {
                     : null,
                 title: Text(
                   part.rows[i][cols.first].isEmpty ? '—' : part.rows[i][cols.first],
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
                 ),
                 subtitle: cols.length > 1
                     ? Text(
@@ -536,7 +536,7 @@ class _RowsCard extends StatelessWidget {
                       )
                     : null,
                 trailing: onAsk == null
-                    ? const Icon(Icons.chevron_right, color: AppColors.muted)
+                    ? Icon(Icons.chevron_right, color: AppColors.muted)
                     : TextButton.icon(
                         onPressed: () => onAsk!(i),
                         icon: const Icon(Icons.auto_awesome, size: 18),
@@ -579,7 +579,7 @@ class _RowSheet extends StatelessWidget {
                   IconButton(
                     tooltip: 'Delete',
                     onPressed: () => Navigator.of(context).pop(_RowAction.delete),
-                    icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                    icon: Icon(Icons.delete_outline, color: AppColors.danger),
                   ),
               ],
             ),
@@ -653,7 +653,7 @@ class _NotesCardState extends State<_NotesCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.agenda.isNotEmpty) ...[
-            const Text('Start a note on an agenda item', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text('Start a note on an agenda item', style: TextStyle(color: AppColors.muted, fontSize: 13)),
             const SizedBox(height: 4),
             Wrap(
               spacing: 6,

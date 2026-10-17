@@ -99,7 +99,7 @@ Future<T?> optionSheet<T>(List<Widget> children) {
       ),
     ),
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.sheet,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
   );
 }
@@ -112,7 +112,7 @@ class BusyOverlay {
         canPop: false,
         child: Center(
           child: Material(
-            color: Colors.white,
+            color: AppColors.sheet,
             borderRadius: BorderRadius.circular(28),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(28, 18, 28, 22),

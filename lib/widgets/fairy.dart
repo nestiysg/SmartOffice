@@ -19,7 +19,9 @@ class Nestiy extends StatelessWidget {
   }
 }
 
-/// The soft fairy-sky background: blue to lavender-pink, with a few sparkles and glows.
+/// The website's backdrop: the soft fairy sky by day (blue to lavender-pink, with
+/// sparkles and glows), the twilight night in the dark theme (navy to violet, with
+/// stars and warm fairy-light glows).
 class FairyBackdrop extends StatelessWidget {
   const FairyBackdrop({super.key, required this.child, this.sparkles = true});
   final Widget child;
@@ -27,24 +29,29 @@ class FairyBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = AppColors.dark;
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.skyTop, AppColors.skyMid, AppColors.skyBottom],
-          stops: [0, 0.45, 1],
+          colors: dark
+              ? const [Color(0xFF0B1029), Color(0xFF141A44), Color(0xFF241A4A), Color(0xFF2C1C4E)]
+              : [AppColors.skyTop, AppColors.skyMid, AppColors.skyBottom],
+          stops: dark ? const [0, 0.42, 0.78, 1] : const [0, 0.45, 1],
         ),
       ),
-      child: sparkles ? CustomPaint(painter: _SparklePainter(), child: child) : child,
+      child: CustomPaint(painter: _SparklePainter(dark: dark, sparkles: sparkles), child: child),
     );
   }
 }
 
 class _SparklePainter extends CustomPainter {
+  _SparklePainter({required this.dark, required this.sparkles});
+  final bool dark, sparkles;
+
   @override
   void paint(Canvas canvas, Size size) {
-    // soft glows
     void glow(Offset c, double r, Color color) {
       canvas.drawCircle(
         c,
@@ -53,25 +60,36 @@ class _SparklePainter extends CustomPainter {
       );
     }
 
-    glow(Offset(size.width * 0.15, size.height * 0.12), size.width * 0.45, Colors.white.withValues(alpha: 0.55));
-    glow(Offset(size.width * 0.95, size.height * 0.55), size.width * 0.5, AppColors.pink.withValues(alpha: 0.22));
-    glow(Offset(size.width * 0.1, size.height * 0.9), size.width * 0.45, AppColors.lavender.withValues(alpha: 0.18));
+    if (dark) {
+      // warm peach glow top right, violet on the left, teal low down (theme-fairy.css)
+      glow(Offset(size.width * 0.9, -size.height * 0.04), size.width * 0.9, const Color(0x33FFBE82));
+      glow(Offset(-size.width * 0.06, size.height * 0.3), size.width, const Color(0x33A08CFF));
+      glow(Offset(size.width * 0.6, size.height * 1.08), size.width, const Color(0x2964BEDC));
+    } else {
+      glow(Offset(size.width * 0.15, size.height * 0.12), size.width * 0.45, Colors.white.withValues(alpha: 0.55));
+      glow(Offset(size.width * 0.95, size.height * 0.55), size.width * 0.5, AppColors.pink.withValues(alpha: 0.22));
+      glow(Offset(size.width * 0.1, size.height * 0.9), size.width * 0.45, AppColors.lavender.withValues(alpha: 0.18));
+    }
+    if (!sparkles) return;
 
-    // sparkles: same places every time (seeded), sparse so the screen stays clean
+    // stars / sparkles: same places every time (seeded), sparse so the screen stays clean
     final rnd = math.Random(7);
-    final dot = Paint()..color = Colors.white.withValues(alpha: 0.85);
-    for (var i = 0; i < 26; i++) {
+    final star = dark ? const Color(0xFFFFF6E6) : Colors.white;
+    for (var i = 0; i < (dark ? 46 : 26); i++) {
       final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      canvas.drawCircle(p, 0.8 + rnd.nextDouble() * 1.6, dot);
+      final tint = dark && i % 3 == 0 ? const Color(0xFFDCD4FF) : star;
+      canvas.drawCircle(p, (dark ? 0.6 : 0.8) + rnd.nextDouble() * (dark ? 1.2 : 1.6), Paint()..color = tint.withValues(alpha: dark ? 0.5 + rnd.nextDouble() * 0.4 : 0.85));
     }
     for (var i = 0; i < 7; i++) {
       final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      drawSparkle(canvas, p, 4 + rnd.nextDouble() * 5, Colors.white.withValues(alpha: 0.9));
+      final c = dark ? (i.isEven ? const Color(0xFFFFD9A8) : const Color(0xFFC8BDF2)) : Colors.white;
+      if (dark) glow(p, 14, c.withValues(alpha: 0.25));
+      drawSparkle(canvas, p, 4 + rnd.nextDouble() * 5, c.withValues(alpha: 0.9));
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(_SparklePainter old) => old.dark != dark || old.sparkles != sparkles;
 }
 
 /// A four-point twinkle.
@@ -100,13 +118,13 @@ class GlassCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [BoxShadow(color: const Color(0xFF8D8FC8).withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8))],
+        boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8))],
       ),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.9),
+        color: AppColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.95), width: 1.2),
+          side: BorderSide(color: AppColors.cardRim, width: 1.2),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -179,7 +197,7 @@ class NestiyMessage extends StatelessWidget {
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, height: 1.45, fontSize: 14.5),
+              style: TextStyle(color: AppColors.muted, height: 1.45, fontSize: 14.5),
             ),
           ],
           if (action != null) ...[const SizedBox(height: 16), action!],
@@ -207,16 +225,16 @@ class NestiyBubble extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 18),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: AppColors.card,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(20),
                 topRight: Radius.circular(20),
                 bottomRight: Radius.circular(20),
                 bottomLeft: Radius.circular(6),
               ),
-              boxShadow: [BoxShadow(color: const Color(0xFF8D8FC8).withValues(alpha: 0.14), blurRadius: 18, offset: const Offset(0, 6))],
+              boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.14), blurRadius: 18, offset: const Offset(0, 6))],
             ),
-            child: Text(text, style: const TextStyle(color: AppColors.ink, height: 1.4, fontSize: 14.5)),
+            child: Text(text, style: TextStyle(color: AppColors.ink, height: 1.4, fontSize: 14.5)),
           ),
         ),
       ],

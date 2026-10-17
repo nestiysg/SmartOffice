@@ -41,14 +41,14 @@ class PlanUsageCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Text('${plan.name} plan', style: heading(16))),
-                if (expiry != null) Text('until ${DateFormat.yMMMd().format(expiry)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                if (expiry != null) Text('until ${DateFormat.yMMMd().format(expiry)}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
               ],
             ),
             if (plan.expiredPlan != null && plan.expiredPlan!.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
                 'Your ${plan.expiredPlan} plan has ended. You can still open and edit everything you have.',
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
               ),
             ],
             if (!plan.unlimited) ...[
@@ -92,7 +92,7 @@ class _UsageBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(label, maxLines: 1, style: const TextStyle(fontSize: 13, color: AppColors.ink)),
+            Text(label, maxLines: 1, style: TextStyle(fontSize: 13, color: AppColors.ink)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

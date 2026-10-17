@@ -18,7 +18,7 @@ Future<void> showAskNestiy(BuildContext context, {required OfficeSession session
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.sheet,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => _AskNestiy(session: session, itemId: itemId, task: task),
   );
@@ -123,18 +123,18 @@ class _AskNestiyState extends State<_AskNestiy> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.text, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
+                  Text(t.text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
                   if (t.owner.isNotEmpty || t.dueText.isNotEmpty)
                     Text(
                       [if (t.owner.isNotEmpty) 'Owner: ${t.owner}', if (t.dueText.isNotEmpty) 'Due: ${t.dueText}'].join('  ·  '),
-                      style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
                     ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
             if (_busy)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Column(
                   children: [
@@ -167,8 +167,8 @@ class _AskNestiyState extends State<_AskNestiy> {
                 Container(
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
-                  child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                  decoration: BoxDecoration(color: AppColors.errorFill, borderRadius: BorderRadius.circular(14)),
+                  child: Text(_error!, style: TextStyle(color: AppColors.danger)),
                 ),
               FilledButton.icon(
                 onPressed: _ask,
@@ -180,14 +180,14 @@ class _AskNestiyState extends State<_AskNestiy> {
                 emailRe.hasMatch(t.email)
                     ? 'The report is also emailed to ${t.email}.'
                     : 'The report is also emailed to you. Add the owner’s email in the Attendees table to send it to them.',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
               ),
             ],
             if (report != null && !_busy) ...[
               const Divider(height: 32),
               Text('Nestiy’s report', style: heading(18)),
               if (report['sentTo'] != null)
-                Text('Emailed to ${report['sentTo']}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                Text('Emailed to ${report['sentTo']}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
               const SizedBox(height: 8),
               MarkdownBody(
                 data: (report['markdown'] as String?) ?? 'This report was written on the website. Open the minutes there to read it.',
@@ -198,7 +198,7 @@ class _AskNestiyState extends State<_AskNestiy> {
                 },
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Prepared by an AI assistant. Please check important details before acting on them.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
               ),

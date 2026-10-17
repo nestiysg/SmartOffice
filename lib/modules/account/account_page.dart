@@ -6,6 +6,7 @@ import '../../api/api_client.dart';
 import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../services/auth_service.dart';
+import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/plan_usage.dart';
@@ -47,7 +48,7 @@ class AccountPage extends StatelessWidget {
               decoration: const InputDecoration(labelText: 'New password', helperText: 'At least 6 characters.'),
             ),
             const SizedBox(height: 8),
-            const Text('You will be signed out on your other devices and on the website.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text('You will be signed out on your other devices and on the website.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
           ],
         ),
         actions: [
@@ -70,7 +71,7 @@ class AccountPage extends StatelessWidget {
     final ok = await Get.dialog<bool>(
       barrierColor: kDialogBarrier,
       AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 32),
+        icon: Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 32),
         title: const Text('Delete your account?'),
         content: SingleChildScrollView(
           child: Column(
@@ -143,7 +144,7 @@ class AccountPage extends StatelessWidget {
                         child: Text(u.name.isEmpty ? 'Add your name' : u.name, style: heading(24), overflow: TextOverflow.ellipsis),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.edit_rounded, size: 18, color: AppColors.muted),
+                      Icon(Icons.edit_rounded, size: 18, color: AppColors.muted),
                     ],
                   ),
                 ),
@@ -151,7 +152,7 @@ class AccountPage extends StatelessWidget {
                 Text(
                   u.email,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: AppColors.muted),
                 ),
                 const SizedBox(height: 20),
                 const SizedBox(height: 16),
@@ -162,7 +163,7 @@ class AccountPage extends StatelessWidget {
                     AppConfig.showWebUpgradeLink
                         ? 'Plans are managed in Smart Office on the Nestiy website. Your plan applies here too.'
                         : 'Your plan comes with your account and applies here and on the website.',
-                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ),
                 if (AppConfig.showWebUpgradeLink)
@@ -174,6 +175,8 @@ class AccountPage extends StatelessWidget {
                       label: const Text('Manage plan on the website'),
                     ),
                   ),
+                const SizedBox(height: 16),
+                const _AppearanceCard(),
                 const SizedBox(height: 16),
                 GlassCard(
                   padding: EdgeInsets.zero,
@@ -217,8 +220,8 @@ class AccountPage extends StatelessWidget {
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: const Icon(Icons.delete_forever_outlined, color: AppColors.danger),
-                        title: const Text('Delete account', style: TextStyle(color: AppColors.danger)),
+                        leading: Icon(Icons.delete_forever_outlined, color: AppColors.danger),
+                        title: Text('Delete account', style: TextStyle(color: AppColors.danger)),
                         onTap: _deleteAccount,
                       ),
                     ],
@@ -228,6 +231,40 @@ class AccountPage extends StatelessWidget {
             ),
           );
         }),
+      ),
+    );
+  }
+}
+
+/// Appearance: follow the phone, or always the light fairy sky / dark twilight theme.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final themes = Get.find<ThemeController>();
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Appearance', style: heading(17)),
+          const SizedBox(height: 10),
+          Obx(
+            () => SegmentedButton<ThemeChoice>(
+              segments: const [
+                ButtonSegment(value: ThemeChoice.system, icon: Icon(Icons.phone_iphone, size: 18), label: Text('Phone')),
+                ButtonSegment(value: ThemeChoice.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Light')),
+                ButtonSegment(value: ThemeChoice.dark, icon: Icon(Icons.dark_mode_outlined, size: 18), label: Text('Dark')),
+              ],
+              selected: {themes.choice.value},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => themes.set(v.first),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text('The same light and dark themes as the Nestiy website.', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+        ],
       ),
     );
   }

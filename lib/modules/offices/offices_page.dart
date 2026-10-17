@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
+import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/plan_usage.dart';
@@ -90,6 +91,7 @@ class _OfficesPageState extends State<OfficesPage> {
         title: const Text('My Offices'),
         backgroundColor: AppColors.skyTop,
         actions: [
+          const ThemeButton(),
           IconButton(
             tooltip: 'Account',
             icon: const Icon(Icons.account_circle_outlined),
@@ -122,9 +124,9 @@ class _OfficesPageState extends State<OfficesPage> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
-                          color: const Color(0xFFFFF4E4),
+                          color: AppColors.notice,
                           child: ListTile(
-                            leading: const Icon(Icons.lock_reset, color: AppColors.amber),
+                            leading: Icon(Icons.lock_reset, color: AppColors.amber),
                             title: const Text('Please choose a new password'),
                             subtitle: const Text('Your password was reset by an administrator.'),
                             onTap: () => Get.to(() => const AccountPage()),
@@ -164,7 +166,7 @@ class _OfficesPageState extends State<OfficesPage> {
                       padding: EdgeInsets.zero,
                       child: ListTile(
                         contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                        leading: const ClayTile(icon: Icons.home_work_rounded, colors: [Color(0xFFF6A79C), AppColors.primaryDeep]),
+                        leading: ClayTile(icon: Icons.home_work_rounded, colors: [Color(0xFFF6A79C), AppColors.primaryDeep]),
                         title: Text(o.name, style: heading(17, weight: FontWeight.w800)),
                         subtitle: Text(
                           '${o.itemCount} item${o.itemCount == 1 ? '' : 's'} · ${formatBytes(o.sizeBytes)} · ${DateFormat.yMMMd().format(o.updatedAt)}',
@@ -174,7 +176,7 @@ class _OfficesPageState extends State<OfficesPage> {
                           onSelected: (v) {
                             if (v == 'delete') _delete(o);
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'delete',
                               child: Text('Delete Office', style: TextStyle(color: AppColors.danger)),

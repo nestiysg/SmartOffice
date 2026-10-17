@@ -405,8 +405,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         ),
       if (obj['keep'] != true)
         ListTile(
-          leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-          title: Text('Delete $label', style: const TextStyle(color: AppColors.danger)),
+          leading: Icon(Icons.delete_outline, color: AppColors.danger),
+          title: Text('Delete $label', style: TextStyle(color: AppColors.danger)),
           onTap: () => Get.back(result: 'delete'),
         ),
     ]);
@@ -862,7 +862,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       ),
       for (final t in tasks)
         ListTile(
-          leading: const Icon(Icons.auto_awesome, color: AppColors.primaryDeep),
+          leading: Icon(Icons.auto_awesome, color: AppColors.primaryDeep),
           title: Text(t.text),
           subtitle: t.owner.isEmpty && t.dueText.isEmpty ? null : Text([if (t.owner.isNotEmpty) t.owner, if (t.dueText.isNotEmpty) 'due ${t.dueText}'].join(' · ')),
           onTap: () => Get.back(result: t),
@@ -955,19 +955,19 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         top: barTop,
         child: Material(
           elevation: 3,
-          color: Colors.white,
+          color: AppColors.sheet,
           borderRadius: BorderRadius.circular(20),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 12, right: 4),
                 child: Text('Drag to move', style: TextStyle(fontSize: 12, color: AppColors.muted)),
               ),
               IconButton(
                 tooltip: 'Delete',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
+                icon: Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
                 onPressed: () {
                   final list = page['objects'] as List;
                   final at = list.indexOf(o);
@@ -980,7 +980,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               IconButton(
                 tooltip: 'Done',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.check, color: AppColors.success, size: 20),
+                icon: Icon(Icons.check, color: AppColors.success, size: 20),
                 onPressed: () => setState(() => _selected = null),
               ),
             ],
@@ -1084,9 +1084,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 Container(
                   margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.sheet,
                     borderRadius: BorderRadius.circular(28),
-                    boxShadow: [BoxShadow(color: const Color(0xFF8D8FC8).withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
+                    border: Border.all(color: AppColors.cardRim),
+                    boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                   child: Row(
@@ -1160,7 +1161,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                     child: Text(
                       meeting,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: Color(0xFF7A5A16)),
+                      style: TextStyle(fontSize: 12, color: AppColors.amber),
                     ),
                   ),
                 ],
@@ -1169,9 +1170,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                   width: 36,
                   child: PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
-                    icon: const Icon(Icons.more_horiz, size: 20, color: AppColors.muted),
+                    icon: Icon(Icons.more_horiz, size: 20, color: AppColors.muted),
                     onSelected: (v) => _pageMenu(i, v),
-                    itemBuilder: (_) => const [
+                    itemBuilder: (_) => [
                       PopupMenuItem(value: 'insert', child: Text('Insert on this page…')),
                       PopupMenuItem(
                         value: 'delete',
@@ -1192,10 +1193,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               width: _pageW,
               height: _pageH,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.white, // paper stays white in both themes, like the website
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: active ? AppColors.lavender : Colors.white, width: active ? 2 : 1),
-                boxShadow: [BoxShadow(color: const Color(0xFF8D8FC8).withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 6))],
+                boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 6))],
               ),
               child: Stack(
                 clipBehavior: Clip.none,

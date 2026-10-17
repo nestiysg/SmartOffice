@@ -18,6 +18,8 @@ import 'package:smart_office/office/office_doc.dart';
 import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
+import 'package:smart_office/services/theme_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/widgets/fairy.dart';
 
@@ -120,8 +122,11 @@ void main() {
 
   setUpAll(loadFonts);
 
-  setUp(() {
+  setUp(() async {
     Get.reset();
+    SharedPreferences.setMockInitialValues({});
+    AppColors.dark = false;
+    await Get.put(ThemeController()).init();
     officeApi = FakeOfficeApi();
     auth = AuthService(ApiClient());
     auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan());
@@ -553,5 +558,39 @@ void main() {
     expect(find.text('All sent!'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+  });
+  testWidgets('dark theme, like the website', (tester) async {
+    await pumpApp(tester, const OfficesPage());
+    expect(AppColors.dark, isFalse);
+    await tester.tap(find.byTooltip('Dark theme'));
+    await tester.pumpAndSettle();
+    expect(AppColors.dark, isTrue);
+    expect(Get.find<ThemeController>().choice.value, ThemeChoice.dark);
+    expect(find.byTooltip('Light theme'), findsOneWidget);
+    await shot(tester, 'dark_offices');
+
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    (office['items'] as List)
+      ..add(newItem(ItemKind.note, 'Shopping'))
+      ..add(minutes);
+    Get.to(() => OfficePage(office: office, serverUpdatedAt: 5));
+    await tester.pumpAndSettle();
+    await shot(tester, 'dark_office');
+    final session = Get.find<OfficeSession>(tag: office['id'] as String);
+    Get.to(() => ItemEditorPage(session: session, itemId: minutes['id'] as String));
+    await tester.pumpAndSettle();
+    await shot(tester, 'dark_editor');
+    Get.to(() => MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    await tester.pumpAndSettle();
+    await shot(tester, 'dark_wizard');
+    Get.back();
+    Get.back();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+
+    Get.find<ThemeController>().set(ThemeChoice.light);
+    await tester.pumpAndSettle();
+    expect(AppColors.dark, isFalse);
   });
 }

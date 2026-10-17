@@ -93,7 +93,7 @@ class DrawOptionsBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: AppColors.sheet.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.line),
       ),
@@ -133,7 +133,7 @@ class DrawOptionsBar extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '$areaPoints corner${areaPoints == 1 ? '' : 's'}. Tap the first corner or Finish.',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                 ),
                 FilledButton.tonal(
@@ -146,7 +146,7 @@ class DrawOptionsBar extends StatelessWidget {
           else
             Text(
               s.measureArea ? 'Tap each corner of the area.' : 'Drag from one end to the other.',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
         ],
       ),
@@ -169,7 +169,7 @@ class DrawOptionsBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: AppColors.sheet.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.line),
       ),
@@ -228,7 +228,7 @@ class DrawOptionsBar extends StatelessWidget {
                   ),
                 )
               else
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Rub over a drawing to erase it.',
                     style: TextStyle(color: AppColors.muted, fontSize: 13),
@@ -263,7 +263,7 @@ class DrawOptionsBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          const Text('Two fingers to scroll and zoom', style: TextStyle(color: AppColors.muted, fontSize: 11)),
+          Text('Two fingers to scroll and zoom', style: TextStyle(color: AppColors.muted, fontSize: 11)),
         ],
       ),
     );

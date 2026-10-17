@@ -9,6 +9,7 @@ import 'modules/offices/offices_page.dart';
 import 'services/auth_service.dart';
 import 'services/minutes_api.dart';
 import 'services/office_api.dart';
+import 'services/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,8 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+
+  await Get.put(ThemeController(), permanent: true).init();
 
   final api = ApiClient();
   Get.put(api, permanent: true);

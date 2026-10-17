@@ -192,7 +192,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
             ),
             if (_capsError != null || (caps != null && !caps.email))
               Card(
-                color: const Color(0xFFFFF4E4),
+                color: AppColors.notice,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Text(
@@ -215,7 +215,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
                     onChanged: _canEmail ? (v) => setState(() => _sendMinutes = v) : null,
                   ),
                   if (_data.attendees.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.fromLTRB(8, 0, 0, 8),
                       child: Text('No attendees yet. Add people in Take minutes, or type emails below.', style: TextStyle(color: AppColors.muted)),
                     ),
@@ -228,7 +228,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
                           child: Text(
                             _data.attendees[i].name,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
+                            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
                           ),
                         ),
                         Expanded(
@@ -271,7 +271,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
             Text('Action items', style: heading(19)),
             const SizedBox(height: 6),
             if (_tasks.isEmpty)
-              const Text('No action items yet. Add them in Take minutes → Action items.', style: TextStyle(color: AppColors.muted)),
+              Text('No action items yet. Add them in Take minutes → Action items.', style: TextStyle(color: AppColors.muted)),
             for (final c in _tasks) ...[_taskCard(c, caps), const SizedBox(height: 10)],
           ],
         ),
@@ -282,7 +282,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
           child: FilledButton.icon(
             onPressed: _sending || !_canEmail ? null : _send,
             icon: _sending
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onPrimary))
                 : const Icon(Icons.send),
             label: Text(_sending ? 'Sending…' : 'Send'),
           ),
@@ -303,13 +303,13 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
           Row(
             children: [
               Expanded(
-                child: Text(t.text, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
+                child: Text(t.text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
               ),
               if (t.status.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(10)),
-                  child: Text(t.status, style: const TextStyle(fontSize: 12, color: AppColors.ink)),
+                  child: Text(t.status, style: TextStyle(fontSize: 12, color: AppColors.ink)),
                 ),
             ],
           ),

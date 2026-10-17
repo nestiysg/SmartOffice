@@ -62,7 +62,7 @@ class _OfficePageState extends State<OfficePage> {
       final keep = await Get.dialog<bool>(
         barrierColor: kDialogBarrier,
         AlertDialog(
-          icon: const Icon(Icons.sync_problem, color: AppColors.amber, size: 32),
+          icon: Icon(Icons.sync_problem, color: AppColors.amber, size: 32),
           title: const Text('Changed on another device'),
           content: const Text(
             'This Office was saved somewhere else (for example on the website) after you opened it. '
@@ -248,7 +248,7 @@ class _OfficePageState extends State<OfficePage> {
                         if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
                         const PopupMenuItem(value: 'rename', child: Text('Rename')),
                         const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Text('Delete', style: TextStyle(color: AppColors.danger)),
                         ),
@@ -273,7 +273,7 @@ class KindIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (IconData icon, List<Color> colors) = switch (kind) {
-      ItemKind.note => (Icons.edit_note_rounded, const [Color(0xFF8CCBE6), AppColors.blue]),
+      ItemKind.note => (Icons.edit_note_rounded, [Color(0xFF8CCBE6), AppColors.blue]),
       ItemKind.design => (Icons.auto_awesome_mosaic_rounded, const [Color(0xFFD3C7F7), Color(0xFF9D8DE4)]),
       ItemKind.minutes => (Icons.groups_rounded, const [Color(0xFFFCC9A4), Color(0xFFEE8D72)]),
     };

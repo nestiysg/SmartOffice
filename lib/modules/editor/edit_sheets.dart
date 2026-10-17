@@ -9,7 +9,7 @@ Future<T?> _sheet<T>(BuildContext context, Widget child) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.sheet,
     barrierColor: Colors.black12,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (ctx) => Padding(
@@ -103,7 +103,7 @@ class _LineEditorState extends State<_LineEditor> {
             children: [
               Text(
                 'Line ${_line + 1}',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
               ),
               const Spacer(),
               IconButton(tooltip: 'Line above', onPressed: _line > 0 ? () => _go(_line - 1) : null, icon: const Icon(Icons.keyboard_arrow_up)),
@@ -162,14 +162,14 @@ Future<TextEditResult?> showTextEditor(BuildContext context, {required String ti
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
                 ),
                 const Spacer(),
                 if (canDelete)
                   IconButton(
                     tooltip: 'Delete',
                     onPressed: () => Navigator.of(ctx).pop(TextEditResult('', delete: true)),
-                    icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                    icon: Icon(Icons.delete_outline, color: AppColors.danger),
                   ),
                 TextButton(onPressed: () => Navigator.of(ctx).pop(TextEditResult(ctrl.text)), child: const Text('Save')),
               ],
@@ -224,7 +224,7 @@ Future<CellEditResult?> showCellEditor(
                     child: Text(
                       label,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
                     ),
                   ),
                   PopupMenuButton<CellAction>(
@@ -234,7 +234,7 @@ Future<CellEditResult?> showCellEditor(
                     itemBuilder: (_) => [
                       const PopupMenuItem(value: CellAction.addRow, child: Text('Add row below')),
                       if (canDeleteRow) const PopupMenuItem(value: CellAction.deleteRow, child: Text('Delete this row')),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: CellAction.deleteTable,
                         child: Text('Delete table', style: TextStyle(color: AppColors.danger)),
                       ),
@@ -353,7 +353,7 @@ class _ListEditorState extends State<_ListEditor> {
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'List',
                 style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
               ),
@@ -362,7 +362,7 @@ class _ListEditorState extends State<_ListEditor> {
                 IconButton(
                   tooltip: 'Delete',
                   onPressed: () => Navigator.of(context).pop(ListEditResult(const [], ordered: _ordered, delete: true)),
-                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  icon: Icon(Icons.delete_outline, color: AppColors.danger),
                 ),
               TextButton(onPressed: _save, child: const Text('Save')),
             ],
@@ -430,7 +430,7 @@ class _TablePickerState extends State<_TablePicker> {
   Widget _stepper(String label, int value, int min, int max, ValueChanged<int> set) {
     return Row(
       children: [
-        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))),
+        Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))),
         IconButton.outlined(onPressed: value > min ? () => set(value - 1) : null, icon: const Icon(Icons.remove)),
         SizedBox(
           width: 44,
@@ -535,9 +535,9 @@ class _CalcEditorState extends State<_CalcEditor> {
         children: [
           Row(
             children: [
-              const Icon(Icons.calculate_outlined, color: AppColors.primaryDeep),
+              Icon(Icons.calculate_outlined, color: AppColors.primaryDeep),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Calculation',
                 style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
               ),
@@ -546,7 +546,7 @@ class _CalcEditorState extends State<_CalcEditor> {
                 IconButton(
                   tooltip: 'Delete',
                   onPressed: () => Navigator.of(context).pop(CalcEditResult('', '', delete: true)),
-                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                  icon: Icon(Icons.delete_outline, color: AppColors.danger),
                 ),
               TextButton(
                 onPressed: _expr.text.trim().isEmpty ? null : () => Navigator.of(context).pop(CalcEditResult(_label.text, _expr.text)),
@@ -597,7 +597,7 @@ class _CalcEditorState extends State<_CalcEditor> {
           ),
           if (widget.measurements.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text('Measurements on this page', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            Text('Measurements on this page', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
             const SizedBox(height: 4),
             Wrap(
               spacing: 6,
@@ -611,7 +611,7 @@ class _CalcEditorState extends State<_CalcEditor> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: const Color(0xFFEEEBFD), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(14)),
             child: Text(
               _expr.text.trim().isEmpty ? '= ' : (v == null ? 'Check the sum' : '= ${formatNumber(v)}'),
               key: const ValueKey('calc-result'),
