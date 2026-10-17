@@ -1,0 +1,11 @@
+# dart run flutter_launcher_icons
+# The official Nestiy logo (same files and settings as the Nestiy app, nestiysg/nestiymainapp).
+# Do not replace it with the Nestiy character.
+flutter_launcher_icons:
+  image_path: "assets/icon/logo.png"
+  android: "ic_launcher"
+  adaptive_icon_background: "assets/icon/logo_background.png"
+  adaptive_icon_foreground: "assets/icon/logo_foreground.png"
+  adaptive_icon_foreground_inset: 18
+  ios: true
+  remove_alpha_ios: true

@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:get/get.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+import '../api/api_client.dart';
+import '../models/user.dart';
+
+/// The signed-in Smart Office account. Same accounts as the website: sign-in
+/// goes through `api/auth.php`, which returns a token for the app.
+class AuthService extends GetxService {
+  AuthService(this.api);
+
+  final ApiClient api;
+  final _storage = const FlutterSecureStorage();
+  static const _tokenKey = 'nestiy_app_token';
+
+  final Rxn<AppUser> user = Rxn<AppUser>();
+  bool get signedIn => user.value != null;
+
+  GoogleSignIn? _google;
+  bool _checkingSession = false;
+
+  /// Restores the saved sign-in, if the server still accepts it.
+  Future<void> restore() async {
+    api.onUnauthorized = _onUnauthorized;
+    String? saved;
+    try {
+      saved = await _storage.read(key: _tokenKey);
+    } catch (_) {
+      saved = null;
+    }
+    if (saved == null) return;
+    api.token = saved;
+    try {
+      final res = await api.get('auth', 'me');
+      final u = res['user'];
+      if (u is Map) {
+        user.value = AppUser.fromJson(u.cast<String, dynamic>());
+      } else {
+        await _clear();
+      }
+    } on ApiException catch (e) {
+      // Offline: keep the token and let the person retry from the sign-in screen.
+      if (!e.offline) await _clear();
+    }
+  }
+
+  /// Reloads the account (plan, usage) from the server.
+  Future<void> refresh() async {
+    final res = await api.get('auth', 'me');
+    final u = res['user'];
+    if (u is Map) {
+      user.value = AppUser.fromJson(u.cast<String, dynamic>());
+    } else {
+      await _clear();
+    }
+  }
+
+  /// Updates just the plan part of the account after a save or delete.
+  void updatePlan(Map<String, dynamic>? planJson) {
+    final u = user.value;
+    if (u == null || planJson == null) return;
+    user.value = u.copyWith(plan: Plan.fromJson(planJson));
+  }
+
+  Future<void> login(String email, String password) async {
+    final res = await api.post('auth', 'login', {'email': email.trim().toLowerCase(), 'password': password});
+    await _finish(res);
+  }
+
+  Future<void> register({required String name, required String email, required String password}) async {
+    final res = await api.post('auth', 'register', {'email': email.trim().toLowerCase(), 'password': password});
+    await _finish(res);
+    if (name.trim().isNotEmpty) {
+      try {
+        await updateName(name.trim());
+      } catch (_) {
+        // The account exists; the name can be set later in Account.
+      }
+    }
+  }
+
+  /// Returns false if the person closed the Google sheet.
+  Future<bool> signInWithGoogle() async {
+    final google = await _googleClient();
+    await google.signOut().catchError((_) => null); // always show the account picker
+    final account = await google.signIn();
+    if (account == null) return false;
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null) {
+      throw ApiException('Google did not return a sign-in token. Please try again.');
+    }
+    final res = await api.post('auth', 'google', {'credential': idToken});
+    await _finish(res);
+    return true;
+  }
+
+  // The token Google gives the app must be addressed to the website's client ID,
+  // because that is what auth.php checks. The website tells us which one it uses.
+  Future<GoogleSignIn> _googleClient() async {
+    if (_google != null) return _google!;
+    final cfg = await api.get('auth', 'config');
+    final clientId = (cfg['googleClientId'] as String?) ?? '';
+    if (clientId.isEmpty) throw ApiException('Google sign-in is not set up on the Nestiy website yet.');
+    _google = GoogleSignIn(scopes: const ['email', 'profile'], serverClientId: clientId);
+    return _google!;
+  }
+
+  /// Returns false if the person closed the Apple sheet.
+  Future<bool> signInWithApple() async {
+    final rawNonce = _nonce();
+    AuthorizationCredentialAppleID cred;
+    try {
+      cred = await SignInWithApple.getAppleIDCredential(
+        scopes: const [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
+        nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
+      );
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) return false;
+      rethrow;
+    }
+    final token = cred.identityToken;
+    if (token == null) throw ApiException('Apple did not return a sign-in token. Please try again.');
+    // Apple shares the name only the first time someone signs in to the app.
+    final name = [cred.givenName, cred.familyName].whereType<String>().join(' ').trim();
+    final res = await api.post('auth', 'apple', {'identityToken': token, 'name': name, 'nonce': rawNonce});
+    await _finish(res);
+    return true;
+  }
+
+  Future<void> updateName(String name) async {
+    final res = await api.post('auth', 'update_name', {'name': name});
+    _setUser(res);
+  }
+
+  Future<void> changePassword(String current, String next) async {
+    final res = await api.post('auth', 'change_password', {'current': current, 'next': next});
+    // Changing the password signs out every device; the server sends this one a new token.
+    final t = res['token'] as String?;
+    if (t != null) await _saveToken(t);
+    _setUser(res);
+  }
+
+  Future<void> logout() async {
+    try {
+      await api.post('auth', 'logout');
+    } catch (_) {
+      // Signing out locally is what matters.
+    }
+    await _google?.signOut().catchError((_) => null);
+    await _clear();
+  }
+
+  /// Permanently deletes the account and everything saved in it (website too).
+  Future<void> deleteAccount({String? password}) async {
+    await api.post('auth', 'delete_account', {'confirm': 'DELETE', if (password != null && password.isNotEmpty) 'password': password});
+    await _google?.signOut().catchError((_) => null);
+    await _clear();
+  }
+
+  Future<void> _finish(Map<String, dynamic> res) async {
+    final t = res['token'] as String?;
+    if (t == null) throw ApiException('Sign-in failed: the server did not return a token. Please update the website.');
+    await _saveToken(t);
+    _setUser(res);
+  }
+
+  void _setUser(Map<String, dynamic> res) {
+    final u = res['user'];
+    if (u is Map) user.value = AppUser.fromJson(u.cast<String, dynamic>());
+  }
+
+  Future<void> _saveToken(String t) async {
+    api.token = t;
+    try {
+      await _storage.write(key: _tokenKey, value: t);
+    } catch (_) {
+      // Keychain unavailable: stay signed in for this run only.
+    }
+  }
+
+  Future<void> _clear() async {
+    api.token = null;
+    user.value = null;
+    try {
+      await _storage.delete(key: _tokenKey);
+    } catch (_) {}
+  }
+
+  // A 401 can also mean "wrong current password", so ask the server whether the
+  // sign-in itself has ended before signing out.
+  Future<void> _onUnauthorized() async {
+    if (_checkingSession || api.token == null) return;
+    _checkingSession = true;
+    try {
+      final res = await api.get('auth', 'me');
+      if (res['user'] == null) await _clear();
+    } catch (_) {
+      // Leave things as they are; the next request will tell.
+    } finally {
+      _checkingSession = false;
+    }
+  }
+
+  String _nonce([int length = 32]) {
+    const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final r = Random.secure();
+    return List.generate(length, (_) => chars[r.nextInt(chars.length)]).join();
+  }
+}

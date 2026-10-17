@@ -1,0 +1,234 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../api/api_client.dart';
+import '../../app/config.dart';
+import '../../app/theme.dart';
+import '../../services/auth_service.dart';
+import '../../widgets/dialogs.dart';
+import '../../widgets/fairy.dart';
+import '../../widgets/plan_usage.dart';
+
+/// The account (shared with the website): name, plan and usage, password, sign out, delete.
+class AccountPage extends StatelessWidget {
+  const AccountPage({super.key});
+
+  AuthService get _auth => Get.find<AuthService>();
+
+  Future<void> _editName() async {
+    final name = await textInputDialog('Your name', initial: _auth.user.value?.name ?? '', maxLength: 40);
+    if (name == null) return;
+    try {
+      await _auth.updateName(name);
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+  }
+
+  Future<void> _changePassword() async {
+    final current = TextEditingController(), next = TextEditingController();
+    final ok = await Get.dialog<bool>(
+      barrierColor: kDialogBarrier,
+      AlertDialog(
+        title: const Text('Change password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: current,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Current password'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: next,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'New password', helperText: 'At least 6 characters.'),
+            ),
+            const SizedBox(height: 8),
+            const Text('You will be signed out on your other devices and on the website.', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Get.back(result: true), child: const Text('Change')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await BusyOverlay.run(() => _auth.changePassword(current.text, next.text));
+      showMessage('Password changed.');
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+  }
+
+  Future<void> _deleteAccount() async {
+    final confirm = TextEditingController(), password = TextEditingController();
+    final ok = await Get.dialog<bool>(
+      barrierColor: kDialogBarrier,
+      AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded, color: AppColors.danger, size: 32),
+        title: const Text('Delete your account?'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently deletes your Nestiy account and everything saved in it: all Offices, notes, designs, '
+                'meeting minutes and trip plans, here and on the website. It cannot be undone. '
+                'A paid plan ends without a refund.',
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password', helperText: 'Leave empty if you sign in with Google or Apple.'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: confirm,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'Type DELETE to confirm'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            onPressed: () => Get.back(result: true),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (confirm.text.trim() != 'DELETE') {
+      showMessage('Type DELETE to confirm.', error: true);
+      return;
+    }
+    try {
+      await BusyOverlay.run(() => _auth.deleteAccount(password: password.text), label: 'Deleting…');
+      showMessage('Your account has been deleted.');
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Account')),
+      body: FairyBackdrop(
+        child: Obx(() {
+          final u = _auth.user.value;
+          if (u == null) return const SizedBox.shrink();
+          return RefreshIndicator(
+            onRefresh: () => _auth.refresh().catchError((_) {}),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              children: [
+                const Center(child: Nestiy(NestiyPose.wink, size: 130)),
+                GestureDetector(
+                  onTap: _editName,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(u.name.isEmpty ? 'Add your name' : u.name, style: heading(24), overflow: TextOverflow.ellipsis),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.edit_rounded, size: 18, color: AppColors.muted),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  u.email,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                PlanUsageCard(plan: u.plan),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                  child: Text(
+                    AppConfig.showWebUpgradeLink
+                        ? 'Plans are managed in Smart Office on the Nestiy website. Your plan applies here too.'
+                        : 'Your plan comes with your account and applies here and on the website.',
+                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
+                ),
+                if (AppConfig.showWebUpgradeLink)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(AppConfig.webOfficeUrl), mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.open_in_new, size: 18),
+                      label: const Text('Manage plan on the website'),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                GlassCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      ListTile(leading: const Icon(Icons.lock_outline), title: const Text('Change password'), onTap: _changePassword),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: const Text('Privacy policy'),
+                        onTap: () => launchUrl(Uri.parse(AppConfig.privacyUrl)),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.mail_outline),
+                        title: const Text('Contact support'),
+                        subtitle: const Text(AppConfig.supportEmail),
+                        onTap: () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, queryParameters: {'subject': 'Smart Office app'})),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GlassCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.logout),
+                        title: const Text('Sign out'),
+                        onTap: () async {
+                          if (await confirmDialog(
+                            'Sign out?',
+                            'You can sign in again with the same account at any time.',
+                            confirm: 'Sign out',
+                            danger: false,
+                          )) {
+                            await _auth.logout();
+                          }
+                        },
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.delete_forever_outlined, color: AppColors.danger),
+                        title: const Text('Delete account', style: TextStyle(color: AppColors.danger)),
+                        onTap: _deleteAccount,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}

@@ -1,0 +1,12 @@
+# dart run flutter_native_splash:create
+# The official Nestiy logo on white, the same as the Nestiy app.
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: assets/icon/logo_transparent.png
+  android_12:
+    image: assets/icon/logo_transparent.png
+    color: "#FFFFFF"
+    icon_background_color: "#FFFFFF"
+  android: true
+  ios: true
+  web: false
