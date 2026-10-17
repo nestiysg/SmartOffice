@@ -86,7 +86,21 @@
 					<string>com.googleusercontent.apps.599386397163-kppp3ba14jmk9f90olf4v2pridsd6o2p</string>
 				</array>
 			</dict>
+			<dict>
+				<!-- The website's "Back to the Smart Office app" button after buying a plan. -->
+				<key>CFBundleTypeRole</key>
+				<string>Viewer</string>
+				<key>CFBundleURLName</key>
+				<string>com.nestiy.smartoffice.return</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>nestiysmartoffice</string>
+				</array>
+			</dict>
 		</array>
+		<!-- nestiysmartoffice:// only brings the app back; it is not a page to open. -->
+		<key>FlutterDeepLinkingEnabled</key>
+		<false/>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

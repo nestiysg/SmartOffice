@@ -1,6 +1,15 @@
 /// A Smart Office account, as returned by `auth.php` (`public_user()` on the server).
 class AppUser {
-  AppUser({required this.id, required this.email, required this.name, required this.role, required this.mustChangePassword, required this.plan});
+  AppUser({
+    required this.id,
+    required this.email,
+    required this.name,
+    required this.role,
+    required this.mustChangePassword,
+    required this.plan,
+    this.country = '',
+    this.guest = false,
+  });
 
   final int id;
   final String email;
@@ -8,6 +17,12 @@ class AppUser {
   final String role;
   final bool mustChangePassword;
   final Plan plan;
+
+  /// ISO country code ("SG"); empty for older accounts and Google / Apple sign-ups until asked.
+  final String country;
+
+  /// Using the app without an account: nothing is saved to the server.
+  final bool guest;
 
   bool get isAdmin => role == 'admin';
   String get displayName => name.isNotEmpty ? name : email;
@@ -19,15 +34,18 @@ class AppUser {
     role: j['role'] as String? ?? 'user',
     mustChangePassword: j['mustChangePassword'] == true,
     plan: Plan.fromJson((j['plan'] as Map?)?.cast<String, dynamic>() ?? const {}),
+    country: j['country'] as String? ?? '',
   );
 
-  AppUser copyWith({Plan? plan, String? name, String? email, bool? mustChangePassword}) => AppUser(
+  AppUser copyWith({Plan? plan, String? name, String? email, bool? mustChangePassword, String? country}) => AppUser(
     id: id,
     email: email ?? this.email,
     name: name ?? this.name,
     role: role,
     mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     plan: plan ?? this.plan,
+    country: country ?? this.country,
+    guest: guest,
   );
 }
 

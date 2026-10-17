@@ -70,7 +70,9 @@ class AuthGate extends StatelessWidget {
         });
         return const LoginPage();
       }
-      return const OfficesPage();
+      final u = auth.user.value!;
+      // A new page when a guest signs in, so it lists the account's Offices.
+      return OfficesPage(key: ValueKey(u.guest ? 'guest' : 'user-${u.id}'));
     });
   }
 }

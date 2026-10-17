@@ -19,13 +19,13 @@ class AppConfig {
 
   /// Whether the app may point people to the website to buy or upgrade a plan.
   ///
-  /// Off by default. The App Store (guideline 3.1.1 / 3.1.3) and Google Play
-  /// (payments policy) can reject apps that send people to buy digital
-  /// subscriptions outside in-app purchase. Plans bought on the website still
-  /// work in the app either way, because limits come from the account. Turn
-  /// this on only once the store rules for your region allow it, e.g.
-  /// `--dart-define=WEB_UPGRADE_LINK=true`.
-  static const bool showWebUpgradeLink = bool.fromEnvironment('WEB_UPGRADE_LINK', defaultValue: false);
+  /// On (the owner's choice): "Go Pro" opens the website's plans, signed in.
+  /// Store rules differ by region: the App Store allows a link to buy on the web
+  /// in the US storefront; elsewhere Apple and Google may ask for their own
+  /// in-app purchase or link programmes. Build with
+  /// `--dart-define=WEB_UPGRADE_LINK=false` to hide the button for a store
+  /// review if needed; plans bought on the website still work in the app.
+  static const bool showWebUpgradeLink = bool.fromEnvironment('WEB_UPGRADE_LINK', defaultValue: true);
 
   /// The iOS OAuth client ID from Google Cloud (same project as the website's
   /// Google client ID). It must match `GIDClientID` and the URL scheme in

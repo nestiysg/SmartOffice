@@ -9,6 +9,7 @@ import '../../office/minutes_form.dart';
 import '../../office/minutes_share.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'ask_nestiy_sheet.dart';
@@ -90,6 +91,7 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
       barrierColor: kDialogBarrier,
     );
     if (share == null || !mounted) return;
+    if (share && !await requireAccount('Emailing minutes and reminders')) return;
     if (share) {
       Get.off(() => ShareMinutesPage(session: session, itemId: widget.itemId));
     } else {
@@ -100,6 +102,7 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
 
   /// Ask Nestiy about one row of an action-items table.
   Future<void> _askNestiy(RowsPart part, int index) async {
+    if (!await requireAccount('Ask Nestiy')) return;
     _dirty = true;
     _commit(); // the task needs its place in the saved table
     final row = part.rows[index];
@@ -121,6 +124,7 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
         row: (part.hasHeader ? 1 : 0) + index,
       ),
     );
+    if (!mounted) return;
     await showAskNestiy(context, session: session, itemId: widget.itemId, task: task);
   }
 

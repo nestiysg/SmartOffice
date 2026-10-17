@@ -46,7 +46,7 @@ void main() {
   test('API base comes from NESTIY_SITE', () => expect(AppConfig.apiBase, '$_site/api'));
 
   test('create an account from the app, with a token instead of a cookie', () async {
-    await auth.register(name: 'App Tester', email: email, password: 'secret123');
+    await auth.register(name: 'App Tester', email: email, password: 'secret123', country: 'SG');
     expect(api.token, matches(RegExp(r'^[a-f0-9]{64}$')));
     expect(auth.user.value!.email, email);
     expect(auth.user.value!.name, 'App Tester');
@@ -140,6 +140,44 @@ void main() {
     final me = await api.get('auth', 'me');
     expect(me['user'], isNull);
     api.token = null;
+    Get.reset();
+  });
+
+  test('the country is required to create an account, and can be changed', () async {
+    final a = AuthService(ApiClient());
+    expect(
+      () => a.api.post('auth', 'register', {'email': 'x$email', 'password': 'secret123'}),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('country'))),
+    );
+    await a.register(name: '', email: 'c$email', password: 'secret123', country: 'SG');
+    expect(a.user.value!.country, 'SG');
+    await a.updateCountry('AU');
+    expect(a.user.value!.country, 'AU');
+    final res = await a.api.post('auth', 'web_link', {'next': 'plans'});
+    expect(res['url'], contains('/api/auth.php?action=web_login&code='));
+  });
+
+  test('a guest works with the free limits, then signs up and keeps the work', () async {
+    Get.reset();
+    final guestApi = ApiClient();
+    final officeApi = Get.put<OfficeApi>(OfficeApi(guestApi));
+    final a = Get.put(AuthService(guestApi));
+    await a.continueAsGuest();
+    expect(a.isGuest, isTrue);
+    expect(a.user.value!.plan.limits['notes'], 2); // from billing.php?action=plans
+
+    final wp = newOffice('Guest office');
+    (wp['items'] as List).add(newItem(ItemKind.note, 'Guest note'));
+    await officeApi.save(wp);
+    expect((await officeApi.list()).single.name, 'Guest office');
+    expect(guestApi.token, isNull); // nothing went to the server
+
+    await a.register(name: 'Was a guest', email: 'g$email', password: 'secret123', country: 'SG');
+    expect(a.isGuest, isFalse);
+    expect(officeApi.guest, isNull);
+    final list = await officeApi.list();
+    expect(list.map((o) => o.name), ['Guest office']);
+    expect(a.user.value!.plan.usage['notes'], 1);
     Get.reset();
   });
 }

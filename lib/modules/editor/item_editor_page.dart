@@ -18,6 +18,7 @@ import '../../office/page_painter.dart';
 import '../../office/photo_cache.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../../office/minutes_form.dart' show AnswerKind, specFor;
 import '../../office/minutes_share.dart';
 import '../minutes/ask_nestiy_sheet.dart';
@@ -842,8 +843,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       case 'pdf':
         await sharePdf(it);
       case 'send':
+        if (!await requireAccount('Emailing minutes and reminders')) return;
         await Get.to(() => ShareMinutesPage(session: session, itemId: widget.itemId));
       case 'ask':
+        if (!await requireAccount('Ask Nestiy')) return;
         await _askAboutTask();
     }
   }

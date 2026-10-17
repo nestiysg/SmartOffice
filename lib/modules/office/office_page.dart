@@ -14,6 +14,7 @@ import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../editor/item_editor_page.dart';
 import '../editor/pdf_export.dart';
 import '../minutes/share_minutes_page.dart';
@@ -124,9 +125,19 @@ class _OfficePageState extends State<OfficePage> {
     }
     Map<String, dynamic>? item;
     if (kind == ItemKind.minutes) {
-      final r = await showNewMinutesSheet(context);
+      final r = await showNewMinutesSheet(context, earlier: session.items);
       if (r == null) return;
-      item = createMinutesItem(r.name, r.when, r.template);
+      item = createMinutesItem(r.name, r.when, r.template, previous: r.previous);
+      final prev = r.previous;
+      if (prev != null) {
+        // the previous file now lives inside the new one (one file per meeting series)
+        (session.office['items'] as List).remove(prev);
+        final carried = numOr(item['carried'], 0).toInt();
+        showMessage(
+          'Continued from “${strOf(prev['name'])}”${carried > 0 ? ': $carried open action item${carried == 1 ? '' : 's'} carried over' : ''}. '
+          'The earlier meeting is on the last pages.',
+        );
+      }
     } else if (kind == ItemKind.calendar) {
       final name = await textInputDialog('Name your calendar', initial: 'My Calendar', action: 'Create');
       if (name == null) return;
@@ -180,6 +191,7 @@ class _OfficePageState extends State<OfficePage> {
       case 'pdf':
         await sharePdf(item);
       case 'send':
+        if (!await requireAccount('Emailing minutes and reminders')) return;
         await Get.to(() => ShareMinutesPage(session: session, itemId: strOf(item['id'])));
       case 'delete':
         final ok = await confirmDialog('Delete?', 'Delete "${strOf(item['name'])}"? This also removes it from the website and cannot be undone.');
@@ -218,61 +230,70 @@ class _OfficePageState extends State<OfficePage> {
         ),
         floatingActionButton: FloatingActionButton.extended(onPressed: _showCreateSheet, icon: const Icon(Icons.add), label: const Text('New')),
         body: FairyBackdrop(
-          child: Obx(() {
-            session.revision.value;
-            final items = session.items..sort((a, b) => numOr(b['updatedAt'], 0).compareTo(numOr(a['updatedAt'], 0)));
-            if (items.isEmpty) {
-              return const Center(
-                child: SingleChildScrollView(
-                  child: NestiyMessage(
-                    pose: NestiyPose.working,
-                    title: 'Ready when you are',
-                    message: 'Tap New to start a note, a design or meeting minutes. I’ll keep it saved and in sync with the website.',
-                  ),
-                ),
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final item = items[i];
-                final kind = ItemKind.fromId(item['kind'] as String?);
-                final updated = DateTime.fromMillisecondsSinceEpoch(numOr(item['updatedAt'], 0).toInt());
-                return GlassCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                    leading: KindIcon(kind: kind),
-                    title: Text(
-                      strOf(item['name']),
-                      style: heading(16.5, weight: FontWeight.w800),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text('${itemSubtitle(item)} · ${DateFormat.yMMMd().format(updated)}'),
-                    onTap: () => _open(item),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) => _itemMenu(item, v),
-                      itemBuilder: (_) => [
-                        if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
-                        const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                        if (kind != ItemKind.calendar) const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete', style: TextStyle(color: AppColors.danger)),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          }),
+          child: Column(
+            children: [
+              const GuestBanner(),
+              Expanded(child: _itemsList()),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Widget _itemsList() {
+    return Obx(() {
+      session.revision.value;
+      final items = session.items..sort((a, b) => numOr(b['updatedAt'], 0).compareTo(numOr(a['updatedAt'], 0)));
+      if (items.isEmpty) {
+        return const Center(
+          child: SingleChildScrollView(
+            child: NestiyMessage(
+              pose: NestiyPose.working,
+              title: 'Ready when you are',
+              message: 'Tap New to start a note, a design or meeting minutes. I’ll keep it saved and in sync with the website.',
+            ),
+          ),
+        );
+      }
+      return ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) {
+          final item = items[i];
+          final kind = ItemKind.fromId(item['kind'] as String?);
+          final updated = DateTime.fromMillisecondsSinceEpoch(numOr(item['updatedAt'], 0).toInt());
+          return GlassCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+              leading: KindIcon(kind: kind),
+              title: Text(
+                strOf(item['name']),
+                style: heading(16.5, weight: FontWeight.w800),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text('${itemSubtitle(item)} · ${DateFormat.yMMMd().format(updated)}'),
+              onTap: () => _open(item),
+              trailing: PopupMenuButton<String>(
+                onSelected: (v) => _itemMenu(item, v),
+                itemBuilder: (_) => [
+                  if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
+                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  if (kind != ItemKind.calendar) const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text('Delete', style: TextStyle(color: AppColors.danger)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    });
   }
 }
 

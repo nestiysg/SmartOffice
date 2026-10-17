@@ -10,7 +10,10 @@ import '../../office/office_doc.dart';
 import '../../services/calendar_api.dart';
 import '../../services/holiday_api.dart';
 import '../../widgets/dialogs.dart';
+import '../../data/countries.dart' show countryName;
+import '../../services/auth_service.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'event_editor_page.dart';
@@ -88,6 +91,31 @@ class _CalendarPageState extends State<CalendarPage> {
     if (mounted) setState(() {});
   }
 
+  /// The account's country (or the phone's, for a guest).
+  String get _myCountry => Get.find<AuthService>().user.value?.country ?? '';
+
+  /// "Turn on": public holidays of the account's country, without asking again.
+  Future<void> _turnOnHolidays() async {
+    final it = item!;
+    final code = _myCountry;
+    if (code.isEmpty) {
+      await _holidays();
+      return;
+    }
+    final year = _month.year;
+    try {
+      final days = await BusyOverlay.run(() => Get.find<HolidayApi>().holidays(code, year), label: 'Finding holidays…');
+      setHolidays(it, enabled: true, country: code, countryName: countryName(code));
+      setHolidayYear(it, year, days);
+      session.changed(item: it);
+      if (mounted) setState(() => _holidayError = null);
+      _ensureHolidays();
+    } on HolidayException catch (e) {
+      showMessage('${e.message} Choose another country instead.', error: true);
+      await _holidays();
+    }
+  }
+
   Future<void> _holidays() async {
     final changed = await showHolidaySheet(context, session: session, itemId: widget.itemId);
     if (changed == true && mounted) {
@@ -108,6 +136,7 @@ class _CalendarPageState extends State<CalendarPage> {
       case 'holidays':
         await _holidays();
       case 'email':
+        if (!await requireAccount('Sending a calendar by email')) return;
         await _emailCalendar();
     }
   }
@@ -207,7 +236,9 @@ class _CalendarPageState extends State<CalendarPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
             children: [
-              if (holidaySettings(it) == null) _HolidayPrompt(onTurnOn: _holidays, onNo: () => _noHolidays(it)),
+              const GuestBanner(),
+              if (holidaySettings(it) == null)
+                _HolidayPrompt(country: countryName(_myCountry), onTurnOn: _turnOnHolidays, onNo: () => _noHolidays(it)),
               _monthCard(it),
               const SizedBox(height: 14),
               _dayAgenda(it),
@@ -399,7 +430,8 @@ class _CalendarPageState extends State<CalendarPage> {
 String ymdOf(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 class _HolidayPrompt extends StatelessWidget {
-  const _HolidayPrompt({required this.onTurnOn, required this.onNo});
+  const _HolidayPrompt({required this.country, required this.onTurnOn, required this.onNo});
+  final String country;
   final VoidCallback onTurnOn, onNo;
 
   @override
@@ -417,10 +449,13 @@ class _HolidayPrompt extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Add public holidays?', style: heading(16)),
-                  Text('Pick your country and I’ll mark them for you.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                  Text(
+                    country.isEmpty ? 'Pick your country and I’ll mark them for you.' : 'I’ll mark the public holidays in $country for you.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 13),
+                  ),
                   Row(
                     children: [
-                      TextButton(onPressed: onTurnOn, child: const Text('Choose country')),
+                      TextButton(onPressed: onTurnOn, child: Text(country.isEmpty ? 'Choose country' : 'Turn on')),
                       TextButton(
                         onPressed: onNo,
                         style: TextButton.styleFrom(foregroundColor: AppColors.muted),

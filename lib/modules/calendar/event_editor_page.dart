@@ -10,7 +10,9 @@ import '../../office/minutes_share.dart' show collectMinutes, emailRe, ymd;
 import '../../office/office_doc.dart';
 import '../../services/calendar_api.dart';
 import '../../widgets/dialogs.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
 
 /// Add or change an event; guests get an email invitation their calendar app adds.
@@ -44,6 +46,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   Map<String, dynamic>? get item => session.itemById(widget.itemId);
   bool get isNew => _original == null;
 
+  /// Invitations are emailed by the website, so they need an account.
+  bool get _guest => Get.find<AuthService>().isGuest;
+
   @override
   void initState() {
     super.initState();
@@ -60,7 +65,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
             'guests': [for (final g in listOf(o['guests']).whereType<Map>()) Map<String, dynamic>.from(g)],
           };
     // New events invite their guests; changes go to guests who were invited, so their calendars stay up to date.
-    _sendInvites = isNew || o?['invitedAt'] != null;
+    _sendInvites = !_guest && (isNew || o?['invitedAt'] != null);
   }
 
   @override
@@ -133,7 +138,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     setState(() {
       _guests.add({'name': name, 'email': addr});
       _guestEmail.clear();
-      _sendInvites = true;
+      _sendInvites = !_guest;
     });
   }
 
@@ -438,7 +443,14 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       ],
                     ),
                   ],
-                  if (guests.isNotEmpty)
+                  if (guests.isNotEmpty && _guest)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.lock_outline, color: AppColors.muted),
+                      title: const Text('Sign in to email invitations'),
+                      trailing: TextButton(onPressed: signInFromGuest, child: const Text('Sign in')),
+                    )
+                  else if (guests.isNotEmpty)
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,

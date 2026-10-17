@@ -9,7 +9,9 @@ import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
 import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../../widgets/plan_usage.dart';
 import '../account/account_page.dart';
 import '../office/office_page.dart';
@@ -32,6 +34,47 @@ class _OfficesPageState extends State<OfficesPage> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askCountry());
+  }
+
+  /// Older accounts and Google / Apple sign-ups have no country yet: ask once.
+  Future<void> _askCountry() async {
+    final u = _auth.user.value;
+    if (u == null || u.guest || u.country.isNotEmpty || !mounted) return;
+    String? country = deviceCountry();
+    await Get.dialog<void>(
+      barrierDismissible: false,
+      barrierColor: kDialogBarrier,
+      StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          icon: const Nestiy(NestiyPose.hello, size: 96),
+          title: const Text('Where are you based?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Your country goes with your account, so calendars can show your public holidays.'),
+              const SizedBox(height: 14),
+              CountryField(value: country, onChanged: (c) => setLocal(() => country = c)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                final c = country;
+                if (c == null || c.isEmpty) return;
+                try {
+                  await _auth.updateCountry(c);
+                  Get.back();
+                } on ApiException catch (e) {
+                  showMessage(e.message, error: true);
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -109,6 +152,7 @@ class _OfficesPageState extends State<OfficesPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
             children: [
+              const GuestBanner(),
               Obx(() {
                 final u = _auth.user.value;
                 if (u == null) return const SizedBox.shrink();
@@ -116,8 +160,9 @@ class _OfficesPageState extends State<OfficesPage> {
                 return Column(
                   children: [
                     NestiyBubble(
-                      text:
-                          '${first.isEmpty ? 'Hi there' : 'Hi $first'}! Pick an Office to keep working, or start a new one. Everything stays in sync with the website.',
+                      text: u.guest
+                          ? 'Hi there! Start an Office and try everything: notes, designs, meeting minutes and calendars.'
+                          : '${first.isEmpty ? 'Hi there' : 'Hi $first'}! Pick an Office to keep working, or start a new one. Everything stays in sync with the website.',
                     ),
                     const SizedBox(height: 4),
                     if (u.mustChangePassword)
@@ -151,12 +196,12 @@ class _OfficesPageState extends State<OfficesPage> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (offices.isEmpty)
-                const NestiyMessage(
+                NestiyMessage(
                   pose: NestiyPose.sleeping,
                   title: 'No Offices yet',
                   message:
-                      'An Office holds your notes, designs and meeting minutes. '
-                      'Tap New Office to start one; it appears on the website too.',
+                      'An Office holds your notes, designs, meeting minutes and calendars. '
+                      'Tap New Office to start one${_auth.isGuest ? '.' : '; it appears on the website too.'}',
                 )
               else
                 ...offices.map(

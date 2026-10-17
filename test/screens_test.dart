@@ -7,6 +7,8 @@ import 'package:get/get.dart';
 import 'package:smart_office/api/api_client.dart';
 import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/models/user.dart';
+import 'package:smart_office/main.dart' show AuthGate;
+import 'package:smart_office/modules/account/account_page.dart';
 import 'package:smart_office/modules/auth/login_page.dart';
 import 'package:smart_office/modules/editor/item_editor_page.dart';
 import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
@@ -129,7 +131,7 @@ void main() {
     await Get.put(ThemeController()).init();
     officeApi = FakeOfficeApi();
     auth = AuthService(ApiClient());
-    auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan());
+    auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan(), country: 'SG');
     Get.put<OfficeApi>(officeApi);
     Get.put<MinutesApi>(FakeMinutesApi());
     Get.put(auth);
@@ -592,5 +594,72 @@ void main() {
     Get.find<ThemeController>().set(ThemeChoice.light);
     await tester.pumpAndSettle();
     expect(AppColors.dark, isFalse);
+  });
+  testWidgets('use the app as a guest, with a warning, then go to sign in', (tester) async {
+    Get.delete<OfficeApi>(force: true);
+    Get.put<OfficeApi>(OfficeApi(ApiClient()));
+    auth.user.value = null;
+    await pumpApp(tester, const AuthGate());
+    await tester.tap(find.text('Try it without an account'));
+    await tester.pumpAndSettle();
+    expect(auth.isGuest, isTrue);
+    expect(find.byKey(const ValueKey('guest-banner')), findsOneWidget);
+    expect(find.textContaining('your work may be lost when you close the app'), findsOneWidget);
+    expect(find.text('Free plan'), findsOneWidget);
+    await shot(tester, 'guest_offices');
+
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('You’re a guest'), findsOneWidget);
+    await shot(tester, 'guest_account');
+    await tester.tap(find.text('Sign in or create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try it without an account'), findsNothing); // already a guest
+    await tester.tapOnText(find.textRange.ofSubstring('Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('country-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('country-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('country-search')), 'singa');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Singapore'));
+    await tester.pumpAndSettle();
+    expect(find.text('🇸🇬  Singapore'), findsOneWidget);
+    await shot(tester, 'register_country');
+  });
+
+  testWidgets('the account shows the country and Go Pro', (tester) async {
+    await pumpApp(tester, const AccountPage());
+    expect(find.text('Singapore'), findsOneWidget);
+    expect(find.byKey(const ValueKey('go-pro')), findsOneWidget);
+    expect(find.text('Go Pro'), findsOneWidget);
+    await shot(tester, 'account_pro');
+  });
+
+  testWidgets('a new meeting can continue from the last one', (tester) async {
+    final office = newOffice('Head office');
+    final prev = createMinutesItem('Weekly sync — 09 Oct', DateTime(2026, 10, 9, 9, 30), kMinutesTemplates.first);
+    (office['items'] as List).add(prev);
+    auth.user.value = auth.user.value!.copyWith(plan: Plan.fromJson({'id': 'pro', 'name': 'Pro', 'paid': true, 'unlimited': true}));
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Meeting minutes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue from an earlier meeting?'), findsOneWidget);
+    expect(find.textContaining('is attached below the new meeting'), findsOneWidget);
+    await shot(tester, 'continue_meeting');
+    await tester.dragUntilVisible(find.text('Start meeting'), find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start meeting'));
+    await tester.pumpAndSettle();
+    final items = officeItems(office);
+    expect(items.length, 1); // the earlier file now lives inside the new one
+    expect(meetingCount(items.single), 2);
+    Get.back();
+    await tester.pumpAndSettle();
+    Get.back();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
   });
 }

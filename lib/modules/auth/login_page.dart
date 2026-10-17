@@ -9,6 +9,7 @@ import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../services/auth_service.dart';
 import '../../services/theme_controller.dart';
+import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 
 /// Sign in or create an account. Accounts are the same as on the Smart Office website.
@@ -29,6 +30,8 @@ class _LoginPageState extends State<LoginPage> {
   bool _busy = false;
   bool _hidePassword = true;
   String? _error;
+  String? _country = deviceCountry();
+  bool _countryMissing = false;
 
   @override
   void dispose() {
@@ -46,6 +49,8 @@ class _LoginPageState extends State<LoginPage> {
     });
     try {
       await task();
+      // Opened from guest mode: back to the app once signed in.
+      if (mounted && _auth.signedIn && !_auth.isGuest && Navigator.of(context).canPop()) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -54,8 +59,14 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _submit() {
-    if (!_form.currentState!.validate()) return;
-    _run(() => _register ? _auth.register(name: _name.text, email: _email.text, password: _password.text) : _auth.login(_email.text, _password.text));
+    final formOk = _form.currentState!.validate();
+    setState(() => _countryMissing = _register && (_country ?? '').isEmpty);
+    if (!formOk || _countryMissing) return;
+    _run(
+      () => _register
+          ? _auth.register(name: _name.text, email: _email.text, password: _password.text, country: _country!)
+          : _auth.login(_email.text, _password.text),
+    );
   }
 
   void _forgotPassword() {
@@ -124,6 +135,15 @@ class _LoginPageState extends State<LoginPage> {
                           maxLength: 40,
                         ),
                         const SizedBox(height: 4),
+                        CountryField(
+                          value: _country,
+                          errorText: _countryMissing ? 'Please choose your country.' : null,
+                          onChanged: (c) => setState(() {
+                            _country = c;
+                            _countryMissing = false;
+                          }),
+                        ),
+                        const SizedBox(height: 14),
                       ],
                       TextFormField(
                         controller: _email,
@@ -219,6 +239,22 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                 ),
+                if (!Navigator.of(context).canPop()) ...[
+                  const SizedBox(height: 18),
+                  Center(
+                    child: TextButton.icon(
+                      key: const ValueKey('guest'),
+                      onPressed: _busy ? null : () => _run(_auth.continueAsGuest),
+                      icon: const Icon(Icons.explore_outlined),
+                      label: const Text('Try it without an account'),
+                    ),
+                  ),
+                  Text(
+                    'As a guest your work stays on this phone only until you close the app.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Center(
                   child: TextButton(

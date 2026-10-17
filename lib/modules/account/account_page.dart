@@ -8,7 +8,10 @@ import '../../app/theme.dart';
 import '../../services/auth_service.dart';
 import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
+import '../../data/countries.dart';
+import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../../widgets/plan_usage.dart';
 
 /// The account (shared with the website): name, plan and usage, password, sign out, delete.
@@ -64,6 +67,57 @@ class AccountPage extends StatelessWidget {
     } on ApiException catch (e) {
       showMessage(e.message, error: true);
     }
+  }
+
+  Future<void> _changeCountry() async {
+    final c = await pickCountry(Get.context!, current: _auth.user.value?.country);
+    if (c == null) return;
+    try {
+      await BusyOverlay.run(() => _auth.updateCountry(c));
+      showMessage('Country saved.');
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+  }
+
+  Future<void> _goPro() async {
+    try {
+      await BusyOverlay.run(_auth.openPlansOnWeb, label: 'Opening the website…');
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+  }
+
+  Widget _guestView() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      children: [
+        const Center(child: Nestiy(NestiyPose.hello, size: 130)),
+        Text('You’re a guest', textAlign: TextAlign.center, style: heading(24)),
+        const SizedBox(height: 6),
+        Text(
+          'Everything works, but your work stays on this phone only until you close the app. '
+          'Sign in or create a free account to keep it safe and use it on the website too.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 18),
+        FilledButton(onPressed: signInFromGuest, child: const Text('Sign in or create an account')),
+        const SizedBox(height: 10),
+        OutlinedButton(
+          onPressed: () async {
+            if (await confirmDialog('Leave guest mode?', 'What you made as a guest will be deleted.', confirm: 'Leave')) {
+              _auth.endGuest();
+            }
+          },
+          child: const Text('Leave guest mode'),
+        ),
+        const SizedBox(height: 16),
+        PlanUsageCard(plan: _auth.user.value!.plan),
+        const SizedBox(height: 16),
+        const _AppearanceCard(),
+      ],
+    );
   }
 
   Future<void> _deleteAccount() async {
@@ -129,6 +183,7 @@ class AccountPage extends StatelessWidget {
         child: Obx(() {
           final u = _auth.user.value;
           if (u == null) return const SizedBox.shrink();
+          if (u.guest) return _guestView();
           return RefreshIndicator(
             onRefresh: () => _auth.refresh().catchError((_) {}),
             child: ListView(
@@ -154,27 +209,35 @@ class AccountPage extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(color: AppColors.muted),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 10),
+                Center(
+                  child: ActionChip(
+                    key: const ValueKey('account-country'),
+                    avatar: Text(u.country.isEmpty ? '🌍' : countryFlag(u.country)),
+                    label: Text(u.country.isEmpty ? 'Add your country' : countryName(u.country)),
+                    onPressed: _changeCountry,
+                  ),
+                ),
                 const SizedBox(height: 16),
                 PlanUsageCard(plan: u.plan),
+                if (AppConfig.showWebUpgradeLink && !u.plan.unlimited) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const ValueKey('go-pro'),
+                    onPressed: _goPro,
+                    icon: const Icon(Icons.workspace_premium_outlined),
+                    label: Text(u.plan.paid ? 'Extend or change your plan' : 'Go Pro'),
+                  ),
+                ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                   child: Text(
                     AppConfig.showWebUpgradeLink
-                        ? 'Plans are managed in Smart Office on the Nestiy website. Your plan applies here too.'
+                        ? 'Plans are bought securely on the Nestiy website (we open it signed in). When you come back, your plan works here straight away.'
                         : 'Your plan comes with your account and applies here and on the website.',
                     style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ),
-                if (AppConfig.showWebUpgradeLink)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () => launchUrl(Uri.parse(AppConfig.webOfficeUrl), mode: LaunchMode.externalApplication),
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Manage plan on the website'),
-                    ),
-                  ),
                 const SizedBox(height: 16),
                 const _AppearanceCard(),
                 const SizedBox(height: 16),

@@ -97,7 +97,7 @@ void main() {
       AppColors.dark = false;
       await Get.put(ThemeController()).init();
       final auth = AuthService(ApiClient());
-      auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan());
+      auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan(), country: 'SG');
       Get.put(auth);
       final officeApi = FakeOfficeApi();
       Get.put<OfficeApi>(officeApi);
@@ -129,9 +129,9 @@ void main() {
       expect(find.text('Add public holidays?'), findsOneWidget);
       await shot(tester, 'calendar_empty');
 
-      await tester.tap(find.text('Choose country'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Singapore'));
+      // the account's country is used straight away: no country to pick
+      expect(find.text('I’ll mark the public holidays in Singapore for you.'), findsOneWidget);
+      await tester.tap(find.text('Turn on'));
       await tester.pumpAndSettle();
       expect(holidaysOn(cal), isTrue);
       expect(holidaySettings(cal)!['countryName'], 'Singapore');

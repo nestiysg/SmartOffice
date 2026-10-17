@@ -48,7 +48,7 @@ them from there if the character changes. Document pages stay white paper, like 
 
 ## Before the first release
 
-1. **Website**: upload the API from `nestiysg/WebSite`, branch `claude/youthful-noether-jrxjms` (release 51 or later: list styles need 49, "Ask Nestiy" questions 50, calendar invitations 51).
+1. **Website**: upload the API from `nestiysg/WebSite`, branch `claude/youthful-noether-jrxjms` (release 52 or later: list styles need 49, "Ask Nestiy" questions 50, calendar invitations 51, country and Go Pro links 52).
    Keep your live `api/config.php` and only add
    `'apple_client_ids' => ['com.nestiy.smartoffice'],`. New tables are created automatically.
 2. **Bundle ID**: `com.nestiy.smartoffice` on both platforms. If you choose another, change it in

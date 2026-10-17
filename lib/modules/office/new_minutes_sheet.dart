@@ -2,29 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
+import '../../office/minutes_followup.dart';
 import '../../office/minutes_templates.dart';
+import '../../office/office_doc.dart';
 
 class NewMinutes {
-  NewMinutes(this.name, this.when, this.template);
+  NewMinutes(this.name, this.when, this.template, [this.previous]);
   final String name;
   final DateTime when;
   final MinutesTemplate template;
+
+  /// The minutes this meeting continues (attached below it), if any.
+  final Map<String, dynamic>? previous;
 }
 
 /// Name, date, time and template for new meeting minutes (the website's "New minutes" dialog).
-Future<NewMinutes?> showNewMinutesSheet(BuildContext context) {
+/// [earlier]: the Office's meeting minutes, to continue a meeting series from.
+Future<NewMinutes?> showNewMinutesSheet(BuildContext context, {List<Map<String, dynamic>> earlier = const []}) {
   return showModalBottomSheet<NewMinutes>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: AppColors.sheet,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-    builder: (_) => const _NewMinutesSheet(),
+    builder: (_) => _NewMinutesSheet(earlier: minutesForFollowUp(earlier)),
   );
 }
 
 class _NewMinutesSheet extends StatefulWidget {
-  const _NewMinutesSheet();
+  const _NewMinutesSheet({required this.earlier});
+  final List<Map<String, dynamic>> earlier;
 
   @override
   State<_NewMinutesSheet> createState() => _NewMinutesSheetState();
@@ -34,11 +41,31 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
   late final TextEditingController _name;
   DateTime _when = DateTime.now();
   MinutesTemplate _template = kMinutesTemplates.first;
+  Map<String, dynamic>? _prev;
 
   @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: 'Meeting — ${DateFormat('dd MMM').format(_when)}');
+    // Like the website: the latest minutes are offered to continue from.
+    if (widget.earlier.isNotEmpty) _pickPrevious(widget.earlier.first);
+  }
+
+  void _pickPrevious(Map<String, dynamic>? prev) {
+    _prev = prev;
+    if (prev == null) return;
+    // the next meeting's date / time from the previous minutes, if they were filled in
+    final next = nextMeetingOf(prev, _when);
+    if (next != null) _when = next;
+    _name.text = followUpName(strOf(prev['name']), _when);
+    _template = kMinutesTemplates.firstWhere((t) => t.key == prev['template'], orElse: () => _template);
+  }
+
+  String _hint(Map<String, dynamic> prev) {
+    final n = meetingCount(prev);
+    return 'Attendees, meeting details, open action items and pending decisions are copied from “${strOf(prev['name'])}”. '
+        'It ${n > 1 ? '(with its ${n - 1} earlier meeting${n > 2 ? 's' : ''}) ' : ''}is attached below the new meeting, '
+        'so the series stays in one file of ${n + 1} meetings.';
   }
 
   @override
@@ -71,6 +98,36 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
           children: [
             Text('Start a meeting', style: heading(20)),
             const SizedBox(height: 16),
+            if (widget.earlier.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                key: const ValueKey('continue-from'),
+                initialValue: strOf(_prev?['id']),
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Continue from an earlier meeting?'),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('No, start a new meeting series')),
+                  for (final m in widget.earlier)
+                    DropdownMenuItem(
+                      value: strOf(m['id']),
+                      child: Text(
+                        [
+                          strOf(m['name']),
+                          if (minutesDateOf(m).isNotEmpty) minutesDateOf(m),
+                          if (meetingCount(m) > 1) '${meetingCount(m)} meetings',
+                        ].join(' · '),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (id) => setState(() => _pickPrevious(widget.earlier.where((m) => m['id'] == id).firstOrNull)),
+              ),
+              if (_prev != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Text(_hint(_prev!), style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                ),
+              const SizedBox(height: 14),
+            ],
             TextField(
               controller: _name,
               decoration: const InputDecoration(labelText: 'Meeting name'),
@@ -117,7 +174,7 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
             FilledButton(
               onPressed: () {
                 final name = _name.text.trim().isEmpty ? 'Meeting' : _name.text.trim();
-                Navigator.of(context).pop(NewMinutes(name, _when, _template));
+                Navigator.of(context).pop(NewMinutes(name, _when, _template, _prev));
               },
               child: const Text('Start meeting'),
             ),

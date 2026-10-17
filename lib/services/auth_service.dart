@@ -8,13 +8,20 @@ import 'package:get/get.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../api/api_client.dart';
+import '../office/office_doc.dart';
+import '../widgets/country_picker.dart' show deviceCountry;
+import '../widgets/dialogs.dart' show showMessage;
+import 'office_api.dart';
 import '../app/config.dart';
 import '../models/user.dart';
 
 /// The signed-in Smart Office account. Same accounts as the website: sign-in
 /// goes through `api/auth.php`, which returns a token for the app.
-class AuthService extends GetxService {
+class AuthService extends GetxService with WidgetsBindingObserver {
   AuthService(this.api);
 
   final ApiClient api;
@@ -22,7 +29,105 @@ class AuthService extends GetxService {
   static const _tokenKey = 'nestiy_app_token';
 
   final Rxn<AppUser> user = Rxn<AppUser>();
+
+  /// Signed in, or using the app as a guest.
   bool get signedIn => user.value != null;
+  bool get isGuest => user.value?.guest == true;
+
+  /// The website was opened to buy a plan: refresh it when the app comes back.
+  bool _awaitingWeb = false;
+
+  @override
+  void onInit() {
+    super.onInit();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _awaitingWeb && signedIn && !isGuest) {
+      _awaitingWeb = false;
+      refresh().catchError((_) {});
+    }
+  }
+
+  OfficeApi? get _offices => Get.isRegistered<OfficeApi>() ? Get.find<OfficeApi>() : null;
+
+  /* ---------------- guest ---------------- */
+
+  /// Uses the app without an account, with the free plan's limits from the website.
+  /// Nothing is saved to the server, so the work is lost when the app closes.
+  Future<void> continueAsGuest() async {
+    var limits = <String, dynamic>{'notes': 2, 'designs': 2, 'minutes': 2, 'storageMb': 10};
+    try {
+      final res = await api.get('billing', 'plans');
+      final free = res['free'];
+      if (free is Map) limits = {...limits, ...free.cast<String, dynamic>()};
+    } catch (_) {
+      // Offline: the usual free limits.
+    }
+    final store = GuestStore(limits);
+    _offices?.guest = store;
+    user.value = AppUser(
+      id: 0,
+      email: '',
+      name: '',
+      role: 'user',
+      mustChangePassword: false,
+      plan: Plan.fromJson(store.planJson()),
+      country: deviceCountry() ?? '',
+      guest: true,
+    );
+  }
+
+  /// Leaves guest mode (its Offices are dropped).
+  void endGuest() {
+    _offices?.guest = null;
+    user.value = null;
+  }
+
+  /// After signing in from guest mode: put what was made as a guest into the account.
+  Future<void> _keepGuestWork(GuestStore? store) async {
+    final office = _offices;
+    if (store == null || office == null) return;
+    final list = store.offices.values.where((o) => officeItems(o).isNotEmpty).toList();
+    if (list.isEmpty) return;
+    var saved = 0;
+    String? problem;
+    for (final o in list) {
+      try {
+        final r = await office.save(o);
+        updatePlan(r.plan);
+        saved++;
+      } on ApiException catch (e) {
+        problem = e.message;
+      }
+    }
+    showMessage(
+      problem == null
+          ? 'Your guest work is now saved in your account ($saved Office${saved == 1 ? '' : 's'}).'
+          : 'Saved $saved of ${list.length} guest Offices. $problem',
+      error: problem != null,
+    );
+  }
+
+  /* ---------------- plans on the website ---------------- */
+
+  /// Opens the website's plans already signed in (a one-time link); the plan is
+  /// refreshed when the person comes back to the app.
+  Future<void> openPlansOnWeb() async {
+    final res = await api.post('auth', 'web_link', {'next': 'plans'});
+    final url = res['url'] as String?;
+    if (url == null) throw ApiException('The website did not return a link. Please update the website.');
+    _awaitingWeb = true;
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
 
   GoogleSignIn? _google;
   bool _checkingSession = false;
@@ -54,6 +159,11 @@ class AuthService extends GetxService {
 
   /// Reloads the account (plan, usage) from the server.
   Future<void> refresh() async {
+    if (isGuest) {
+      final g = _offices?.guest;
+      if (g != null) updatePlan(g.planJson());
+      return;
+    }
     final res = await api.get('auth', 'me');
     final u = res['user'];
     if (u is Map) {
@@ -75,8 +185,8 @@ class AuthService extends GetxService {
     await _finish(res);
   }
 
-  Future<void> register({required String name, required String email, required String password}) async {
-    final res = await api.post('auth', 'register', {'email': email.trim().toLowerCase(), 'password': password});
+  Future<void> register({required String name, required String email, required String password, required String country}) async {
+    final res = await api.post('auth', 'register', {'email': email.trim().toLowerCase(), 'password': password, 'country': country});
     await _finish(res);
     if (name.trim().isNotEmpty) {
       try {
@@ -140,6 +250,11 @@ class AuthService extends GetxService {
     return true;
   }
 
+  Future<void> updateCountry(String country) async {
+    final res = await api.post('auth', 'update_country', {'country': country});
+    _setUser(res);
+  }
+
   Future<void> updateName(String name) async {
     final res = await api.post('auth', 'update_name', {'name': name});
     _setUser(res);
@@ -173,8 +288,11 @@ class AuthService extends GetxService {
   Future<void> _finish(Map<String, dynamic> res) async {
     final t = res['token'] as String?;
     if (t == null) throw ApiException('Sign-in failed: the server did not return a token. Please update the website.');
+    final guestStore = _offices?.guest;
+    _offices?.guest = null;
     await _saveToken(t);
     _setUser(res);
+    await _keepGuestWork(guestStore);
   }
 
   void _setUser(Map<String, dynamic> res) {
@@ -193,6 +311,7 @@ class AuthService extends GetxService {
 
   Future<void> _clear() async {
     api.token = null;
+    _offices?.guest = null;
     user.value = null;
     try {
       await _storage.delete(key: _tokenKey);

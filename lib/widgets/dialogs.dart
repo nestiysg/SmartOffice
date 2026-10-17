@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../app/config.dart';
+import '../api/api_client.dart';
 import '../app/theme.dart';
+import '../services/auth_service.dart';
 import '../models/user.dart';
 import 'fairy.dart';
-
-import 'package:url_launcher/url_launcher.dart';
 
 void showMessage(String message, {bool error = false}) {
   final ctx = Get.context;
@@ -64,24 +64,32 @@ Future<String?> textInputDialog(String title, {String initial = '', String label
 /// Explains a plan limit. Plans are bought on the website, never in the app;
 /// the "manage" link only shows when [AppConfig.showWebUpgradeLink] is on.
 Future<void> showPlanLimit(String message, Plan plan) {
+  final auth = Get.find<AuthService>();
+  final canBuy = AppConfig.showWebUpgradeLink && !auth.isGuest;
   return Get.dialog(
     barrierColor: kDialogBarrier,
     AlertDialog(
       icon: const Nestiy(NestiyPose.oops, size: 120),
       title: Text('${plan.name} plan limit', textAlign: TextAlign.center),
       content: Text(
-        AppConfig.showWebUpgradeLink
-            ? '$message\n\nYou can change your plan in Smart Office on the Nestiy website, then use the same account here.'
+        auth.isGuest
+            ? '$message\n\nCreate a free account to keep your work, and go Pro on the Nestiy website for more.'
+            : canBuy
+            ? '$message\n\nGo Pro on the Nestiy website for more, then come back here: your plan works in the app straight away.'
             : message,
       ),
       actions: [
-        if (AppConfig.showWebUpgradeLink)
+        if (canBuy)
           TextButton(
-            onPressed: () {
+            onPressed: () async {
               Get.back();
-              launchUrl(Uri.parse(AppConfig.webOfficeUrl), mode: LaunchMode.externalApplication);
+              try {
+                await auth.openPlansOnWeb();
+              } on ApiException catch (e) {
+                showMessage(e.message, error: true);
+              }
             },
-            child: const Text('Open website'),
+            child: const Text('Go Pro'),
           ),
         TextButton(onPressed: () => Get.back(), child: const Text('OK')),
       ],

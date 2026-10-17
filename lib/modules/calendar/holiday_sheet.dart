@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../app/theme.dart';
 import '../../office/calendar_doc.dart';
 import '../../office/office_doc.dart';
+import '../../services/auth_service.dart';
 import '../../services/holiday_api.dart';
 import '../../widgets/fairy.dart';
 import '../office/office_session.dart';
@@ -45,7 +46,8 @@ class _HolidaySheetState extends State<_HolidaySheet> {
     final h = holidaySettings(item!);
     // Opening this means they want holidays: start switched on.
     _enabled = h == null || h['enabled'] == true || strOf(h['country']).isEmpty;
-    _country = strOf(h?['country']).isEmpty ? HolidayApi.deviceCountry() : strOf(h!['country']);
+    final mine = Get.find<AuthService>().user.value?.country ?? '';
+    _country = strOf(h?['country']).isNotEmpty ? strOf(h!['country']) : (mine.isNotEmpty ? mine : HolidayApi.deviceCountry());
     _load();
   }
 
@@ -160,7 +162,7 @@ class _HolidaySheetState extends State<_HolidaySheet> {
                         controller: scroll,
                         children: [
                           if (q.isEmpty && suggested.isNotEmpty) ...[
-                            _header('Your country'),
+                            _header('Your account’s country'),
                             for (final c in suggested) _tile(c),
                             _header('All countries'),
                           ],

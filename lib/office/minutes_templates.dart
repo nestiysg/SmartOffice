@@ -4,6 +4,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/user.dart';
+import 'minutes_followup.dart';
 import 'office_doc.dart';
 import 'page_layout.dart';
 
@@ -337,10 +338,18 @@ void _layoutTemplate(Map<String, dynamic> item, List<Map<String, dynamic>> objs)
 }
 
 /// A new meeting-minutes item, laid out from [template] like the website does.
-Map<String, dynamic> createMinutesItem(String name, DateTime when, MinutesTemplate template) {
+/// With [previous], it continues that meeting series (see minutes_followup.dart):
+/// `carried` is how many open action items came over.
+Map<String, dynamic> createMinutesItem(String name, DateTime when, MinutesTemplate template, {Map<String, dynamic>? previous}) {
   final item = newItem(ItemKind.minutes, name)..['template'] = template.key;
   final date = DateFormat('EEE, d MMMM y').format(when);
   final time = DateFormat.jm().format(when);
-  _layoutTemplate(item, template.build(name, date, time));
+  final objs = template.build(name, date, time);
+  final carried = previous != null ? fillFromPrevious(objs, previous) : 0;
+  _layoutTemplate(item, objs);
+  if (previous != null) {
+    attachPrevious(item, previous, {'name': name, 'date': date});
+    item['carried'] = carried;
+  }
   return item;
 }
