@@ -66,7 +66,14 @@ class _OfficesPageState extends State<OfficesPage> {
                   await _auth.updateCountry(c);
                   Get.back();
                 } on ApiException catch (e) {
-                  showMessage(e.message, error: true);
+                  if (e.isOutdatedServer) {
+                    // The website isn't updated yet: use the country on this phone for now
+                    // (and ask again once the website can keep it).
+                    _auth.user.value = _auth.user.value?.copyWith(country: c);
+                    Get.back();
+                  } else {
+                    showMessage(e.message, error: true);
+                  }
                 }
               },
               child: const Text('Save'),

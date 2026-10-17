@@ -1,5 +1,7 @@
 import 'dart:io' show Platform;
 
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -7,9 +9,18 @@ import '../data/countries.dart';
 
 /// The phone's country ("SG" from en_SG), to suggest first; null if unknown.
 String? deviceCountry() {
-  final parts = Platform.localeName.split(RegExp(r'[_\-.]'));
-  final code = parts.length > 1 && parts[1].length == 2 ? parts[1].toUpperCase() : null;
-  return code != null && kCountries.any((c) => c.$1 == code) ? code : null;
+  bool known(String? c) => c != null && kCountries.any((k) => k.$1 == c);
+  // The phone's region setting (e.g. "SG" for English (Singapore)).
+  for (final l in PlatformDispatcher.instance.locales) {
+    final c = l.countryCode?.toUpperCase();
+    if (known(c)) return c;
+  }
+  // Fallback: "en_SG", "en-SG", "zh_Hans_SG"…
+  final m = RegExp(r'[_\-]([A-Za-z]{2})(?=$|[_\-.@])').allMatches(Platform.localeName).map((m) => m.group(1)!.toUpperCase());
+  for (final c in m) {
+    if (known(c)) return c;
+  }
+  return null;
 }
 
 /// A searchable list of countries; returns the chosen code.

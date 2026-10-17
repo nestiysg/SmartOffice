@@ -20,6 +20,9 @@ class ApiException implements Exception {
   bool get isConflict => code == 'conflict';
   bool get isUnauthorized => status == 401;
 
+  /// The website doesn't have this action yet (an older release than the app expects).
+  bool get isOutdatedServer => status == 404 && data?['error'] == 'Unknown action.';
+
   @override
   String toString() => message;
 }
@@ -88,8 +91,11 @@ class ApiClient {
       );
     }
     if (res.statusCode >= 400 || data['ok'] == false) {
+      final outdated = res.statusCode == 404 && data['error'] == 'Unknown action.';
       final e = ApiException(
-        (data['error'] as String?) ?? 'Request failed (${res.statusCode}).',
+        outdated
+            ? 'This needs the latest update of the Nestiy website. Please try again after the website is updated.'
+            : (data['error'] as String?) ?? 'Request failed (${res.statusCode}).',
         status: res.statusCode,
         code: (data['code'] as String?) ?? '',
         data: data,
