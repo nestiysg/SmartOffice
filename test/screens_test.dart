@@ -24,6 +24,8 @@ import 'package:smart_office/services/office_api.dart';
 import 'package:smart_office/services/theme_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
+import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
+import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/widgets/fairy.dart';
 
 /// Stands in for the server: keeps saves in memory.
@@ -52,6 +54,21 @@ class FakeMinutesApi extends MinutesApi {
 
   @override
   Future<MinutesCaps> capabilities() async => const MinutesCaps(email: true, support: true);
+
+  @override
+  Future<SupportReport> support({
+    required String title,
+    required String meetingDate,
+    required String task,
+    required String owner,
+    required String email,
+    required String due,
+    required String context,
+    String question = '',
+  }) async {
+    calls.add('support:$task');
+    return SupportReport('## Plan\n\n1. Call three movers.', '', email.isEmpty ? null : email);
+  }
 
   @override
   Future<({List<String> sent, List<String> failed})> sendMinutes({
@@ -675,6 +692,46 @@ void main() {
     await tester.pumpAndSettle();
     Get.back();
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Ask Nestiy asks once before sending anything to the AI', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    final tables = itemPages(minutes).expand(pageObjects).where((o) => o['type'] == 'table').toList();
+    final actions = tables.firstWhere((t) => (t['cells'] as List).first[1] == 'Action')['cells'] as List;
+    actions[1] = ['1', 'Book the venue', 'Ann', '24 Oct', 'Not started'];
+    (office['items'] as List).add(minutes);
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    final session = Get.find<OfficeSession>(tag: office['id'] as String);
+    final api = Get.find<MinutesApi>() as FakeMinutesApi;
+    final task = collectMinutes(minutes).tasks.first;
+    Future<void> open() async {
+      showAskNestiy(tester.element(find.byType(OfficePage)), session: session, itemId: minutes['id'] as String, task: task);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.auto_awesome).last);
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('Send this to an AI service?'), findsOneWidget);
+    expect(find.textContaining('Anthropic (Claude)'), findsOneWidget);
+    await shot(tester, 'ai_consent');
+    await tester.tap(find.byKey(const ValueKey('ai-consent-no')));
+    await tester.pumpAndSettle();
+    expect(api.calls, isEmpty); // nothing sent without permission
+
+    await tester.tap(find.byIcon(Icons.auto_awesome).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai-consent-yes')));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['support:Book the venue']);
+
+    // asked only once
+    await tester.tap(find.byIcon(Icons.auto_awesome).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Send this to an AI service?'), findsNothing);
+    expect(api.calls.length, 2);
     await tester.pump(const Duration(seconds: 2));
   });
 }

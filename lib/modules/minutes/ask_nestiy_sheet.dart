@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/api_client.dart';
+import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../office/minutes_share.dart';
 import '../../services/minutes_api.dart';
@@ -29,6 +31,42 @@ Map<String, dynamic>? savedReport(Map<String, dynamic> item, String key) {
   final all = item['supportReports'];
   final r = all is Map ? all[key] : null;
   return r is Map ? r.cast<String, dynamic>() : null;
+}
+
+const _aiConsentKey = 'ai_consent_v1';
+
+/// Asks once before anything is sent to the AI provider (App Store guideline 5.1.2(i)).
+Future<bool> aiConsent() async {
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getBool(_aiConsentKey) == true) return true;
+  final ok = await Get.dialog<bool>(
+    barrierColor: kDialogBarrier,
+    AlertDialog(
+      icon: const Nestiy(NestiyPose.idea, size: 72),
+      title: const Text('Send this to an AI service?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'To write the report, Nestiy sends the task, your question and the text of these meeting minutes '
+            '(including attendee names) to our AI provider, Anthropic (Claude). It is used only to prepare this report.',
+          ),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => launchUrl(Uri.parse(AppConfig.privacyUrl)),
+            child: const Text('Privacy policy'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(key: const ValueKey('ai-consent-no'), onPressed: () => Get.back(result: false), child: const Text('Not now')),
+        TextButton(key: const ValueKey('ai-consent-yes'), onPressed: () => Get.back(result: true), child: const Text('Allow')),
+      ],
+    ),
+  );
+  if (ok == true) await prefs.setBool(_aiConsentKey, true);
+  return ok == true;
 }
 
 class _AskNestiy extends StatefulWidget {
@@ -66,6 +104,7 @@ class _AskNestiyState extends State<_AskNestiy> {
     final item = widget.session.itemById(widget.itemId);
     if (item == null) return;
     FocusScope.of(context).unfocus();
+    if (!await aiConsent() || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
