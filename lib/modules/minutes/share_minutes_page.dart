@@ -17,6 +17,7 @@ import '../../office/calendar_doc.dart';
 import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../calendar/calendar_sync.dart';
+import '../office/office_page.dart';
 import 'ask_nestiy_sheet.dart';
 
 /// "Finish meeting & share": email the minutes as a PDF to the attendees, send
@@ -216,6 +217,8 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
       ),
       barrierColor: kDialogBarrier,
     );
+    // Sent: back to the Office (if something failed, stay here to fix it and send again).
+    if (mounted && log.every((l) => l.$2)) Get.until((r) => r.settings.name == OfficePage.route || r.isFirst);
   }
 
   @override

@@ -27,6 +27,9 @@ import 'save_status.dart';
 class OfficePage extends StatefulWidget {
   const OfficePage({super.key, required this.office, required this.serverUpdatedAt, this.isNew = false});
 
+  /// Route name, so screens deeper in can go back to the Office.
+  static const route = '/office';
+
   final Map<String, dynamic> office;
   final int? serverUpdatedAt;
   final bool isNew;

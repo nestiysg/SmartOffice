@@ -102,7 +102,7 @@ class _OfficesPageState extends State<OfficesPage> {
   Future<void> _open(String id) async {
     try {
       final loaded = await BusyOverlay.run(() => _officeApi.get(id), label: 'Opening…');
-      await Get.to(() => OfficePage(office: loaded.office, serverUpdatedAt: loaded.serverUpdatedAt));
+      await Get.to(() => OfficePage(office: loaded.office, serverUpdatedAt: loaded.serverUpdatedAt), routeName: OfficePage.route);
     } on ApiException catch (e) {
       showMessage(e.message, error: true);
     }
@@ -113,7 +113,7 @@ class _OfficesPageState extends State<OfficesPage> {
     final name = await textInputDialog('New Office', initial: 'My Office', action: 'Create');
     if (name == null) return;
     final office = newOffice(name.isEmpty ? 'My Office' : name);
-    await Get.to(() => OfficePage(office: office, serverUpdatedAt: null, isNew: true));
+    await Get.to(() => OfficePage(office: office, serverUpdatedAt: null, isNew: true), routeName: OfficePage.route);
     _load();
   }
 

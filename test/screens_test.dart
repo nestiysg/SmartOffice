@@ -551,8 +551,10 @@ void main() {
     (office['items'] as List)
       ..add(minutes)
       ..add(cal);
-    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
-    await pumpApp(tester, ShareMinutesPage(session: session, itemId: minutes['id'] as String));
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    final officeSession = Get.find<OfficeSession>(tag: office['id'] as String);
+    Get.to(() => ShareMinutesPage(session: officeSession, itemId: minutes['id'] as String));
+    await tester.pumpAndSettle();
     await shot(tester, 'share_minutes');
     final api = Get.find<MinutesApi>() as FakeMinutesApi;
     // Building the PDF needs the platform, so only check the reminder here.
@@ -569,6 +571,10 @@ void main() {
     expect(find.text('All sent!'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    // sent: back on the Office's page
+    expect(find.byType(ShareMinutesPage), findsNothing);
+    expect(find.text('Weekly sync'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
   testWidgets('dark theme, like the website', (tester) async {
     await pumpApp(tester, const OfficesPage());
