@@ -73,13 +73,17 @@ Leave it empty for the first version.
 
 Upload these in order, 01 to 09:
 
-| Device slot in App Store Connect | Folder | Size |
-| --- | --- | --- |
-| iPhone 6.9" Display | `store/appstore/iphone/` | 1320 × 2868 |
-| iPad 13" Display | `store/appstore/ipad/` | 2064 × 2752 |
+| Tab in App Store Connect | Folder | Size | |
+| --- | --- | --- | --- |
+| iPhone with Dynamic Island (medium display) | `store/appstore/iphone/` | 1206 × 2622 | required |
+| iPad 13" display | `store/appstore/ipad/` | 2064 × 2752 | required (the app runs on iPad) |
+| iPhone with Dynamic Island (large display) | `store/appstore/iphone-large/` | 1320 × 2868 | optional |
+| iPhone Duo | — | — | optional (required from April 2027 with the iOS 27.1 SDK) |
+| Apple Watch | — | — | not needed (no Watch app) |
 
-App Store Connect scales the 6.9" set down for smaller iPhones, so the 6.5" and 6.7" slots can stay
-empty. `store/raw/` has the same screens without captions.
+App Store Connect scales screenshots down for smaller iPhones. The Header and Search Results
+images (Product Page → Header and Search Results) are optional: leave them empty and the App Store
+shows the screenshots. `store/raw/` has the same screens without captions.
 
 To make them again after the app changes:
 

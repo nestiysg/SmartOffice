@@ -3,8 +3,8 @@
     flutter test test/store_screenshots_test.dart --update-goldens --dart-define=STORE_SHOTS=../store/raw
     python3 store/frame.py
 
-Writes store/appstore/{iphone,ipad}/NN-name.png at the sizes App Store Connect asks for
-(iPhone 6.9": 1320 x 2868, iPad 13": 2064 x 2752).
+Writes store/appstore/{iphone,iphone-large,ipad}/NN-name.png at the sizes App Store Connect asks for
+(iPhone with Dynamic Island, medium: 1206 x 2622 (required); large: 1320 x 2868; iPad 13": 2064 x 2752).
 """
 
 from pathlib import Path
@@ -32,7 +32,8 @@ SHOTS = {
 
 DEVICES = {
     # canvas, screen width, top padding, corner radius, headline size, status bar scale
-    "iphone": dict(size=(1320, 2868), screen_w=1050, pad=110, radius=96, h1=104, h2=50, nestiy=250, status=3),
+    "iphone": dict(size=(1206, 2622), screen_w=960, pad=100, radius=88, h1=95, h2=46, nestiy=228, status=3),
+    "iphone-large": dict(size=(1320, 2868), screen_w=1050, pad=110, radius=96, h1=104, h2=50, nestiy=250, status=3),
     "ipad": dict(size=(2064, 2752), screen_w=1620, pad=110, radius=60, h1=120, h2=58, nestiy=300, status=2),
 }
 

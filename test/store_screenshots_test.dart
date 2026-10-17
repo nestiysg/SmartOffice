@@ -3,7 +3,7 @@
 //   flutter test test/store_screenshots_test.dart --update-goldens \
 //     --dart-define=STORE_SHOTS=store/raw
 //
-// Writes store/raw/{iphone,ipad}/NN-name.png (skipped without STORE_SHOTS).
+// Writes store/raw/{iphone,iphone-large,ipad}/NN-name.png (skipped without STORE_SHOTS).
 // store/frame.py then adds the captions.
 
 import 'package:flutter/material.dart';
@@ -57,7 +57,8 @@ class _StoreOfficeApi extends OfficeApi {
 
 /// The devices App Store Connect asks for: (folder, logical size, pixel ratio, safe area).
 const _devices = [
-  ('iphone', Size(440, 956), 3.0, EdgeInsets.only(top: 62, bottom: 34)), // 6.9" → 1320 × 2868
+  ('iphone', Size(402, 874), 3.0, EdgeInsets.only(top: 62, bottom: 34)), // Dynamic Island, medium → 1206 × 2622 (required)
+  ('iphone-large', Size(440, 956), 3.0, EdgeInsets.only(top: 62, bottom: 34)), // Dynamic Island, large → 1320 × 2868
   ('ipad', Size(1032, 1376), 2.0, EdgeInsets.only(top: 24, bottom: 20)), // 13" → 2064 × 2752
 ];
 
