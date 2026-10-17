@@ -81,9 +81,14 @@ Upload these in order, 01 to 09:
 | iPhone Duo | — | — | optional (required from April 2027 with the iOS 27.1 SDK) |
 | Apple Watch | — | — | not needed (no Watch app) |
 
-App Store Connect scales screenshots down for smaller iPhones. The Header and Search Results
-images (Product Page → Header and Search Results) are optional: leave them empty and the App Store
-shows the screenshots. `store/raw/` has the same screens without captions.
+App Store Connect scales screenshots down for smaller iPhones. Product Page Information → Header and Search Results (`python3 store/creative.py` makes them):
+
+| Tab | File | Size |
+| --- | --- | --- |
+| Header | `store/appstore/creative/header.png` | 3840 × 1646 (21:9) |
+| Search Results | `store/appstore/creative/search-results.png` | 3840 × 2560 (3:2) |
+
+Both are optional. Without them the App Store shows the screenshots. `store/raw/` has the same screens without captions.
 
 To make them again after the app changes:
 
