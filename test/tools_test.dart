@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_office/office/calc.dart';
 import 'package:smart_office/office/drawing.dart';
+import 'package:smart_office/office/holiday_themes.dart';
 import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
@@ -92,5 +93,26 @@ void main() {
     expect(parseDue('Fri', ref), '2026-10-23');
     expect(parseDue('5 Jan', ref), '2027-01-05'); // already well past this year: next January
     expect(parseDue('someday', ref), '');
+  });
+
+  test('holiday themes for Nestiy', () {
+    expect(holidayTheme('Christmas Day'), 'christmas');
+    expect(holidayTheme('Boxing Day'), 'christmas');
+    expect(holidayTheme("New Year's Day"), 'new-year');
+    expect(holidayTheme('Chinese New Year'), 'lunar-new-year');
+    expect(holidayTheme('Lunar New Year'), 'lunar-new-year');
+    expect(holidayTheme('Deepavali'), 'deepavali');
+    expect(holidayTheme('Hari Raya Puasa'), 'eid');
+    expect(holidayTheme('Eid al-Adha'), 'eid');
+    expect(holidayTheme('Vesak Day'), 'vesak');
+    expect(holidayTheme('Good Friday'), 'good-friday');
+    expect(holidayTheme('Easter Monday'), 'easter');
+    expect(holidayTheme('Labour Day'), 'labour-day');
+    expect(holidayTheme('National Day'), 'national-day');
+    expect(holidayTheme('Independence Day'), 'national-day');
+    expect(holidayTheme('Thanksgiving Day'), 'thanksgiving');
+    expect(holidayTheme('Mid-Autumn Festival'), 'mid-autumn');
+    expect(holidayTheme('Holi'), 'holi');
+    expect(holidayTheme('Whit Monday'), 'generic');
   });
 }

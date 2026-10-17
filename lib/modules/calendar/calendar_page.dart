@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../api/api_client.dart';
 import '../../app/theme.dart';
 import '../../office/calendar_doc.dart';
+import '../../office/holiday_themes.dart';
 import '../../office/minutes_share.dart' show emailRe;
 import '../../office/office_doc.dart';
 import '../../services/calendar_api.dart';
@@ -406,8 +407,8 @@ class _CalendarPageState extends State<CalendarPage> {
                   ],
                 ),
               ),
-              // a tiny Nestiy celebrating on public holidays
-              if (hols.isNotEmpty && inMonth) const Positioned(top: -3, right: -3, child: Nestiy(NestiyPose.celebrate, size: 20)),
+              // a tiny Nestiy dressed for the holiday
+              if (hols.isNotEmpty && inMonth) Positioned(top: -4, right: -4, child: HolidayNestiy(name: strOf(hols.first['name']), size: 22)),
             ],
           ),
         ),
@@ -508,7 +509,7 @@ class _HolidayCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Nestiy(NestiyPose.celebrate, size: 58),
+          HolidayNestiy(name: strOf(holiday['name']), size: 72),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -602,4 +603,21 @@ class _EventCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nestiy dressed for a public holiday (presents under a tree for Christmas, a lantern
+/// for Mid-Autumn…), or celebrating for any other holiday.
+class HolidayNestiy extends StatelessWidget {
+  const HolidayNestiy({super.key, required this.name, this.size = 64});
+  final String name;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    holidayAsset(name),
+    width: size,
+    height: size,
+    filterQuality: FilterQuality.medium,
+    errorBuilder: (_, _, _) => Nestiy(NestiyPose.celebrate, size: size),
+  );
 }
