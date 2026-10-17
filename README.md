@@ -48,7 +48,7 @@ them from there if the character changes. Document pages stay white paper, like 
 
 ## Before the first release
 
-1. **Website**: upload the API from `nestiysg/WebSite`, branch `claude/youthful-noether-jrxjms` (release 48 or later).
+1. **Website**: upload the API from `nestiysg/WebSite`, branch `claude/youthful-noether-jrxjms` (release 50 or later: list styles need 49, "Ask Nestiy" questions need 50).
    Keep your live `api/config.php` and only add
    `'apple_client_ids' => ['com.nestiy.smartoffice'],`. New tables are created automatically.
 2. **Bundle ID**: `com.nestiy.smartoffice` on both platforms. If you choose another, change it in

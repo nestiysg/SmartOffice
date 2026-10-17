@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../office/calc.dart';
 import '../../office/page_layout.dart' show kBullets;
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) {
@@ -198,7 +199,13 @@ class CellEditResult {
   final String text;
 }
 
-Future<CellEditResult?> showCellEditor(BuildContext context, {required String label, required String initial, required bool canDeleteRow}) {
+Future<CellEditResult?> showCellEditor(
+  BuildContext context, {
+  required String label,
+  required String initial,
+  required bool canDeleteRow,
+  List<String> suggestions = const [],
+}) {
   final ctrl = TextEditingController(text: initial);
   return _sheet<CellEditResult>(
     context,
@@ -237,6 +244,22 @@ Future<CellEditResult?> showCellEditor(BuildContext context, {required String la
                   TextButton(onPressed: () => done(CellAction.save), child: const Text('Done')),
                 ],
               ),
+              if (suggestions.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6, right: 8),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final n in suggestions)
+                        ActionChip(
+                          avatar: const Icon(Icons.person_outline, size: 16),
+                          label: Text(n),
+                          onPressed: () => ctrl.text = n,
+                        ),
+                    ],
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: TextField(
@@ -441,6 +464,159 @@ class _TablePickerState extends State<_TablePicker> {
           FilledButton(
             onPressed: () => Navigator.of(context).pop((rows: _rows, cols: _cols, header: _header)),
             child: const Text('Insert table'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ---------------- calculation boxes ---------------- */
+
+class CalcEditResult {
+  CalcEditResult(this.label, this.expr, {this.delete = false});
+  final String label, expr;
+  final bool delete;
+}
+
+/// A sum with a live answer; [measurements] are numbers on the page to tap in.
+Future<CalcEditResult?> showCalcEditor(
+  BuildContext context, {
+  String label = '',
+  String expr = '',
+  List<({String label, String value})> measurements = const [],
+  bool canDelete = false,
+}) {
+  return _sheet<CalcEditResult>(context, _CalcEditor(label: label, expr: expr, measurements: measurements, canDelete: canDelete));
+}
+
+class _CalcEditor extends StatefulWidget {
+  const _CalcEditor({required this.label, required this.expr, required this.measurements, required this.canDelete});
+  final String label, expr;
+  final List<({String label, String value})> measurements;
+  final bool canDelete;
+
+  @override
+  State<_CalcEditor> createState() => _CalcEditorState();
+}
+
+class _CalcEditorState extends State<_CalcEditor> {
+  late final _label = TextEditingController(text: widget.label);
+  late final _expr = TextEditingController(text: widget.expr);
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _expr.dispose();
+    super.dispose();
+  }
+
+  void _insert(String t) {
+    final sel = _expr.selection;
+    final text = _expr.text;
+    final at = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    final pad = RegExp(r'^[0-9.π√]').hasMatch(t) || t == '(' || t == ')' ? t : ' $t ';
+    _expr.value = TextEditingValue(
+      text: text.replaceRange(at, end, pad),
+      selection: TextSelection.collapsed(offset: at + pad.length),
+    );
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = evaluate(_expr.text);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.calculate_outlined, color: AppColors.primaryDeep),
+              const SizedBox(width: 8),
+              const Text(
+                'Calculation',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+              ),
+              const Spacer(),
+              if (widget.canDelete)
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: () => Navigator.of(context).pop(CalcEditResult('', '', delete: true)),
+                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                ),
+              TextButton(
+                onPressed: _expr.text.trim().isEmpty ? null : () => Navigator.of(context).pop(CalcEditResult(_label.text, _expr.text)),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+          TextField(
+            controller: _label,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Label (optional), e.g. Floor area', isDense: true),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            key: const ValueKey('calc-expr'),
+            controller: _expr,
+            autofocus: widget.expr.isEmpty,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            style: const TextStyle(fontSize: 20, fontFeatures: [FontFeature.tabularFigures()]),
+            decoration: const InputDecoration(labelText: 'Sum', hintText: '4.2 × 3.5 + 2'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final op in ['+', '−', '×', '÷', '(', ')', '%', '^', '√', 'π'])
+                SizedBox(
+                  width: 46,
+                  height: 40,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => _insert(op),
+                    child: Text(op, style: const TextStyle(fontSize: 18)),
+                  ),
+                ),
+              SizedBox(
+                width: 46,
+                height: 40,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => setState(() => _expr.clear()),
+                  child: const Text('C', style: TextStyle(fontSize: 16)),
+                ),
+              ),
+            ],
+          ),
+          if (widget.measurements.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Text('Measurements on this page', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final m in widget.measurements)
+                  ActionChip(avatar: const Icon(Icons.straighten, size: 16), label: Text(m.label), onPressed: () => _insert(m.value)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(color: const Color(0xFFEEEBFD), borderRadius: BorderRadius.circular(14)),
+            child: Text(
+              _expr.text.trim().isEmpty ? '= ' : (v == null ? 'Check the sum' : '= ${formatNumber(v)}'),
+              key: const ValueKey('calc-result'),
+              style: heading(24, color: v == null && _expr.text.trim().isNotEmpty ? AppColors.danger : AppColors.deep),
+            ),
           ),
         ],
       ),

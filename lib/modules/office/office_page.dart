@@ -15,6 +15,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../editor/item_editor_page.dart';
 import '../editor/pdf_export.dart';
+import '../minutes/share_minutes_page.dart';
 import 'new_minutes_sheet.dart';
 import 'office_session.dart';
 import 'save_status.dart';
@@ -167,6 +168,8 @@ class _OfficePageState extends State<OfficePage> {
         session.changed(item: item);
       case 'pdf':
         await sharePdf(item);
+      case 'send':
+        await Get.to(() => ShareMinutesPage(session: session, itemId: strOf(item['id'])));
       case 'delete':
         final ok = await confirmDialog('Delete?', 'Delete "${strOf(item['name'])}"? This also removes it from the website and cannot be undone.');
         if (!ok) return;
@@ -241,10 +244,11 @@ class _OfficePageState extends State<OfficePage> {
                     onTap: () => _open(item),
                     trailing: PopupMenuButton<String>(
                       onSelected: (v) => _itemMenu(item, v),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'rename', child: Text('Rename')),
-                        PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
-                        PopupMenuItem(
+                      itemBuilder: (_) => [
+                        if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
+                        const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                        const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+                        const PopupMenuItem(
                           value: 'delete',
                           child: Text('Delete', style: TextStyle(color: AppColors.danger)),
                         ),

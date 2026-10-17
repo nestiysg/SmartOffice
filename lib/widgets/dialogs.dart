@@ -93,11 +93,12 @@ Future<void> showPlanLimit(String message, Plan plan) {
 Future<T?> optionSheet<T>(List<Widget> children) {
   return Get.bottomSheet<T>(
     SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
     ),
+    isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
   );

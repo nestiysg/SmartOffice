@@ -16,7 +16,10 @@ import 'package:smart_office/modules/offices/offices_page.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
 import 'package:smart_office/services/auth_service.dart';
+import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
+import 'package:smart_office/modules/minutes/share_minutes_page.dart';
+import 'package:smart_office/office/drawing.dart';
 import 'package:smart_office/widgets/fairy.dart';
 
 /// Stands in for the server: keeps saves in memory.
@@ -35,6 +38,40 @@ class FakeOfficeApi extends OfficeApi {
   Future<SaveResult> save(Map<String, dynamic> office, {int? baseUpdatedAt}) async {
     saved.add(office);
     return SaveResult(++_t, null);
+  }
+}
+
+/// Stands in for minutes.php: records what would be emailed.
+class FakeMinutesApi extends MinutesApi {
+  FakeMinutesApi() : super(ApiClient());
+  final calls = <String>[];
+
+  @override
+  Future<MinutesCaps> capabilities() async => const MinutesCaps(email: true, support: true);
+
+  @override
+  Future<({List<String> sent, List<String> failed})> sendMinutes({
+    required String title,
+    required String meetingDate,
+    required String filename,
+    required String pdfBase64,
+    required List<({String name, String email})> recipients,
+    String note = '',
+  }) async {
+    calls.add('minutes:${recipients.map((r) => r.email).join(',')}');
+    return (sent: [for (final r in recipients) r.email], failed: <String>[]);
+  }
+
+  @override
+  Future<void> sendReminder({
+    required String title,
+    required String meetingDate,
+    required String task,
+    required String owner,
+    required String email,
+    required String due,
+  }) async {
+    calls.add('reminder:$email:$due:$task');
   }
 }
 
@@ -90,6 +127,7 @@ void main() {
     auth = AuthService(ApiClient());
     auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan());
     Get.put<OfficeApi>(officeApi);
+    Get.put<MinutesApi>(FakeMinutesApi());
     Get.put(auth);
   });
 
@@ -373,5 +411,148 @@ void main() {
     final notes = itemPages(minutes).expand(pageObjects).firstWhere((o) => o['type'] == 'text' && o['text'] == 'Budget: approved for Q4');
     expect(notes, isNotNull);
     expect(session.saveState.value, SaveState.saved);
+  });
+  testWidgets('move and resize a photo', (tester) async {
+    final office = newOffice('Head office');
+    final note = newItem(ItemKind.note, 'Site visit');
+    final photo = <String, dynamic>{'id': 'img_1', 'type': 'image', 'x': 100.0, 'y': 200.0, 'w': 300.0, 'h': 200.0, 'src': ''};
+    (itemPages(note)[0]['objects'] as List).add(photo);
+    (office['items'] as List).add(note);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, ItemEditorPage(session: session, itemId: note['id'] as String));
+    final box = tester.getRect(find.byKey(const ValueKey('page-0')));
+    final s = box.width / 794;
+    await tester.tapAt(Offset(box.left + 250 * s, box.top + 300 * s));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selection')), findsOneWidget);
+    await shot(tester, 'photo_selected');
+
+    await tester.drag(find.byKey(const ValueKey('selection')), Offset(100 * s, 50 * s));
+    await tester.pumpAndSettle();
+    expect((photo['x'] as num).toDouble(), closeTo(200, 3));
+    expect((photo['y'] as num).toDouble(), greaterThan(220));
+
+    final h0 = (photo['h'] as num).toDouble();
+    await tester.drag(find.byKey(const ValueKey('resize-handle')), Offset(150 * s, 0));
+    await tester.pumpAndSettle();
+    expect((photo['w'] as num).toDouble(), greaterThan(400));
+    expect((photo['h'] as num).toDouble() / (photo['w'] as num).toDouble(), closeTo(h0 / 300, 0.01));
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect((photo['w'] as num).toDouble(), 300);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('measure a length and an area, then add them up', (tester) async {
+    final office = newOffice('Head office');
+    final design = newItem(ItemKind.design, 'Floor plan')..['measureScale'] = 100;
+    (office['items'] as List).add(design);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, ItemEditorPage(session: session, itemId: design['id'] as String));
+    await tester.tap(find.text('Measure'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 : 100'), findsOneWidget);
+    final box = tester.getRect(find.byKey(const ValueKey('page-0')));
+    final s = box.width / 794;
+    Offset at(double x, double y) => Offset(box.left + x * s, box.top + y * s);
+    final g = await tester.startGesture(at(100, 100));
+    await g.moveTo(at(300, 100));
+    await tester.pump();
+    await g.moveTo(at(478, 100));
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    final dim = pageObjects(itemPages(design)[0]).single;
+    expect(dim['type'], 'dimension');
+    expect(dim['label'], '10.00 m');
+
+    await tester.tap(find.text('Area'));
+    await tester.pumpAndSettle();
+    for (final p in [at(100, 300), at(478, 300), at(478, 678)]) {
+      await tester.tapAt(p);
+      await tester.pumpAndSettle();
+    }
+    await tester.tapAt(at(100, 678));
+    await tester.pumpAndSettle();
+    expect(find.text('4 corners. Tap the first corner or Finish.'), findsOneWidget);
+    await shot(tester, 'measure_area');
+    await tester.tap(find.text('Finish'));
+    await tester.pumpAndSettle();
+    final area = pageObjects(itemPages(design)[0]).last;
+    expect(area['type'], 'area');
+    expect(area['label'], '100.00 m²');
+
+    await tester.tap(find.text('Type'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Insert'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calculation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ActionChip, '100.00 m²'));
+    await tester.tap(find.text('÷'));
+    await tester.tap(find.widgetWithText(ActionChip, '10.00 m'));
+    await tester.pumpAndSettle();
+    expect(find.text('= 10'), findsOneWidget);
+    await shot(tester, 'calc_editor');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final calc = pageObjects(itemPages(design)[0]).last;
+    expect(calc['text'], '100.00 ÷ 10.00 = 10');
+    await shot(tester, 'design_measured');
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('owners are picked from the attendees', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    final attendees = itemPages(minutes).expand(pageObjects).where((o) => o['type'] == 'table').elementAt(1)['cells'] as List;
+    attendees[1] = ['Ann Lee', 'PM', 'ann@example.com', 'Present'];
+    attendees[2] = ['Bo Tan', 'Dev', '', 'Present'];
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    await tester.dragUntilVisible(find.text('6. Action items'), find.byType(ListView).first, const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6. Action items'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add action'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Action'), 'Book the venue');
+    await tester.tap(find.byTooltip('Choose an attendee'));
+    await tester.pumpAndSettle();
+    await shot(tester, 'owner_picker');
+    await tester.tap(find.text('Bo Tan').last);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Bo Tan'), findsOneWidget);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ask Nestiy'), findsOneWidget);
+    await shot(tester, 'wizard_actions');
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('email the minutes and send calendar reminders', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    final tables = itemPages(minutes).expand(pageObjects).where((o) => o['type'] == 'table').toList();
+    (tables[1]['cells'] as List)[1] = ['Ann Lee', 'PM', 'ann@example.com', 'Present'];
+    (tables[1]['cells'] as List)[2] = ['Bo Tan', 'Dev', '', 'Present'];
+    final actions = tables.firstWhere((t) => (t['cells'] as List).first[1] == 'Action')['cells'] as List;
+    actions[1] = ['1', 'Book the venue', 'Ann', '24 Oct', 'Not started'];
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, ShareMinutesPage(session: session, itemId: minutes['id'] as String));
+    await shot(tester, 'share_minutes');
+    final api = Get.find<MinutesApi>() as FakeMinutesApi;
+    // Building the PDF needs the platform, so only check the reminder here.
+    await tester.tap(find.text('Email the minutes as a PDF'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(api.calls, ['reminder:ann@example.com:2026-10-24:Book the venue']);
+    expect(find.text('All sent!'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
   });
 }

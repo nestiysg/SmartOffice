@@ -57,16 +57,18 @@ class ApiClient {
     return _send(() => _http.get(_uri(endpoint, action, query), headers: _headers));
   }
 
-  Future<Map<String, dynamic>> post(String endpoint, String action, [Map<String, dynamic>? body]) {
+  /// [timeout] is longer for slow actions such as Nestiy Support reports.
+  Future<Map<String, dynamic>> post(String endpoint, String action, [Map<String, dynamic>? body, Duration timeout = const Duration(seconds: 60)]) {
     return _send(
       () => _http.post(_uri(endpoint, action, null), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode(body ?? const {})),
+      timeout: timeout,
     );
   }
 
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() request) async {
+  Future<Map<String, dynamic>> _send(Future<http.Response> Function() request, {Duration timeout = const Duration(seconds: 60)}) async {
     http.Response res;
     try {
-      res = await request().timeout(const Duration(seconds: 60));
+      res = await request().timeout(timeout);
     } catch (_) {
       throw ApiException('Cannot reach the Nestiy server. Check your internet connection.', offline: true);
     }

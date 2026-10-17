@@ -412,7 +412,7 @@ void _drawObject(Canvas canvas, Map<String, dynamic> o, Map<String, ui.Image> im
       canvas.drawPath(path, _fill(parseColor(o['fill']) ?? const Color.fromRGBO(224, 162, 62, 0.18)));
       canvas.drawPath(dashPath(path, dashArray: CircularIntervalList([5.0, 4.0])), _stroke(parseColor(o['stroke']) ?? const Color(0xFFE0A23E), 1.6));
       final c = pts.reduce((a, b) => a + b) / pts.length.toDouble();
-      _labelBadge(canvas, strOf(o['label']), c, const Color(0xFF7A5A16), Colors.white);
+      if (strOf(o['label']).isNotEmpty) _labelBadge(canvas, strOf(o['label']), c, const Color(0xFF7A5A16), Colors.white);
   }
   if (layered) canvas.restore();
 }

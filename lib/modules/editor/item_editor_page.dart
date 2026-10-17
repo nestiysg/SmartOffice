@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../app/theme.dart';
+import '../../office/calc.dart';
 import '../../office/drawing.dart';
 import '../../office/office_doc.dart';
 import '../../office/page_edits.dart';
@@ -16,7 +18,11 @@ import '../../office/page_painter.dart';
 import '../../office/photo_cache.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
+import '../../office/minutes_form.dart' show AnswerKind, specFor;
+import '../../office/minutes_share.dart';
+import '../minutes/ask_nestiy_sheet.dart';
 import '../minutes/meeting_wizard_page.dart';
+import '../minutes/share_minutes_page.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'draw_toolbar.dart';
@@ -84,6 +90,14 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   Map<String, dynamic>? _erasePage;
 
   final List<_Op> _undo = [], _redo = [];
+
+  /// Area being measured: corners tapped so far, on page [_areaPage].
+  final List<Offset> _areaPts = [];
+  int _areaPage = -1;
+
+  /// A photo or drawing picked up to move (and resize), with where it was.
+  ({int page, Map<String, dynamic> obj})? _selected;
+  Map<String, dynamic>? _dragFrom;
 
   OfficeSession get session => widget.session;
   Map<String, dynamic>? get item => session.itemById(widget.itemId);
@@ -175,6 +189,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     final hit = hitTest(pageObjects(page), pos, tolerance: 10 / math.max(0.2, _pageW / kPageW * _zoomScale), filter: (o) => _tappable.contains(o['type']));
     if (hit != null) {
       switch (hit['type']) {
+        case 'text' when hit['calc'] is Map:
+          _editCalc(pi, hit);
         case 'text':
           _editText(pi, hit);
         case 'list':
@@ -183,8 +199,14 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
           final cell = cellAt(hit, pos);
           if (cell != null) _editCell(pi, hit, cell.$1, cell.$2);
         case 'image':
-          _objectMenu(pi, hit);
+          setState(() => _selected = (page: pi, obj: hit));
+          return;
       }
+      setState(() => _selected = null);
+      return;
+    }
+    if (_selected != null) {
+      setState(() => _selected = null); // a tap beside the photo puts it down
       return;
     }
     final g = LineGeom.of(kind);
@@ -285,9 +307,12 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       setState(() => _highlight = (page: pi, rect: rect));
       _reveal(pi, rect);
       final cells = tableCells(t);
+      final label = cellLabel(t, row, col);
       final res = await showCellEditor(
         context,
-        label: cellLabel(t, row, col),
+        label: label,
+        // "Owner", "Presenter"…: offer the attendees' names.
+        suggestions: kind == 'minutes' && specFor(label).kind == AnswerKind.person ? [for (final a in collectMinutes(item!).attendees) a.name] : const [],
         initial: row < cells.length && col < cells[row].length ? cells[row][col] : '',
         canDeleteRow: cells.length > 1 && !(t['header'] == true && row == 0),
       );
@@ -366,6 +391,12 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       _ => 'shape',
     };
     final choice = await optionSheet<String>([
+      if (obj['keep'] != true)
+        ListTile(
+          leading: const Icon(Icons.open_with),
+          title: Text(isResizable(obj) ? 'Move or resize $label' : 'Move $label'),
+          onTap: () => Get.back(result: 'move'),
+        ),
       if (type == 'text' || type == 'list')
         ListTile(
           leading: const Icon(Icons.edit_outlined),
@@ -380,7 +411,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         ),
     ]);
     if (mounted) setState(() => _highlight = null);
-    if (choice == 'edit') {
+    if (choice == 'move') {
+      setState(() => _selected = (page: pi, obj: obj));
+    } else if (choice == 'edit') {
       type == 'list' ? _editList(pi, obj) : _editText(pi, obj);
     } else if (choice == 'delete') {
       final list = page['objects'] as List;
@@ -473,6 +506,13 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _erasePage = page;
         _live.cursorR = _tools.width;
         _erase(p);
+      case EditorTool.measure:
+        if (!_tools.measureArea) {
+          _live.obj = newDimension(p, p, scaleOf(item!));
+        } else if (_areaPage != pi) {
+          _areaPts.clear();
+          _areaPage = pi;
+        }
       case EditorTool.type:
         break;
     }
@@ -488,6 +528,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         updateShape(_live.obj!, _drawStart, p);
       case EditorTool.eraser:
         _erase(p);
+      case EditorTool.measure:
+        if (_tools.measureArea) return; // corners are taps
+        updateDimension(_live.obj!, p, scaleOf(item!));
       case EditorTool.type:
         return;
     }
@@ -544,13 +587,51 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
           _erased.clear();
           _changed();
         }
+      case EditorTool.measure:
+        if (!_tools.measureArea) {
+          final o = _live.obj!;
+          _live.clear();
+          if ((_lastPoint - _drawStart).distance >= 6) {
+            (page['objects'] as List).add(o);
+            _recordAdd(page, [o]);
+            _changed();
+          }
+        } else {
+          _areaTap(pi, _drawStart);
+        }
       case EditorTool.type:
         _live.clear();
     }
   }
 
+  /// A tap while measuring an area: add a corner, or close the shape on the first corner.
+  void _areaTap(int pi, Offset p) {
+    if (_areaPts.length >= 3 && (p - _areaPts.first).distance < 16 / math.max(0.3, _pageW / kPageW * _zoomScale)) {
+      _finishArea();
+      return;
+    }
+    setState(() => _areaPts.add(p));
+    _live
+      ..page = pi
+      ..obj = newArea(_areaPts, scaleOf(item!))
+      ..tick();
+  }
+
+  void _finishArea() {
+    if (_areaPts.length < 3 || _areaPage < 0) return;
+    final page = itemPages(item!)[_areaPage];
+    final o = newArea(_areaPts, scaleOf(item!));
+    (page['objects'] as List).add(o);
+    _recordAdd(page, [o]);
+    _areaPts.clear();
+    _areaPage = -1;
+    _live.clear();
+    _changed();
+  }
+
   void _cancelDraw() {
     _drawPointer = null;
+    if (_tools.tool == EditorTool.measure && _tools.measureArea) return; // keep the corners tapped so far
     if (_tools.tool == EditorTool.eraser) {
       _endDraw(); // what was erased stays erased (and can be undone)
     } else {
@@ -561,6 +642,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   void _setTool(EditorTool t) {
     setState(() {
       _tools.select(t == _tools.tool && t != EditorTool.type ? EditorTool.type : t);
+      _selected = null;
+      _areaPts.clear();
+      _areaPage = -1;
+      _live.clear();
       _pointers.clear();
       _drawPointer = null;
     });
@@ -586,6 +671,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         ('bullets', Icons.format_list_bulleted, 'Bulleted list'),
         ('numbers', Icons.format_list_numbered, 'Numbered list'),
         ('table', Icons.table_chart_outlined, 'Table'),
+        ('calc', Icons.calculate_outlined, 'Calculation'),
         ('shapes', Icons.category_outlined, 'Shapes and arrows'),
         ('photo', Icons.add_a_photo_outlined, 'Photo'),
         ('page', Icons.note_add_outlined, 'New page'),
@@ -603,6 +689,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         await _addList(choice == 'numbers');
       case 'table':
         await _addTable();
+      case 'calc':
+        await _addCalc();
       case 'shapes':
         _setTool(EditorTool.shape);
       case 'photo':
@@ -624,6 +712,34 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     if (res == null || res.items.isEmpty) return;
     final obj = newList(kind, res.items, ordered: res.ordered, style: res.style);
     _placed(placeBlock(item!, _active, [obj]), [obj]);
+  }
+
+  Future<void> _addCalc() async {
+    final res = await showCalcEditor(context, measurements: measurementsOn(itemPages(item!)[_active]));
+    if (res == null || res.expr.trim().isEmpty) return;
+    final obj = newCalcBox(kind, res.label, res.expr);
+    _placed(placeBlock(item!, _active, [obj]), [obj]);
+  }
+
+  Future<void> _editCalc(int pi, Map<String, dynamic> obj) async {
+    final page = itemPages(item!)[pi];
+    final calc = obj['calc'] as Map;
+    setState(() => _highlight = (page: pi, rect: bboxOf(obj)));
+    final res = await showCalcEditor(
+      context,
+      label: strOf(calc['label']),
+      expr: strOf(calc['expr']),
+      measurements: measurementsOn(page),
+      canDelete: true,
+    );
+    if (mounted) setState(() => _highlight = null);
+    if (res == null) return;
+    if (res.delete) {
+      removeObject(page, obj);
+    } else {
+      updateCalcBox(obj, res.label, res.expr);
+    }
+    _changed();
   }
 
   Future<void> _addTable() async {
@@ -725,7 +841,34 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       case 'pdf':
         await sharePdf(it);
+      case 'send':
+        await Get.to(() => ShareMinutesPage(session: session, itemId: widget.itemId));
+      case 'ask':
+        await _askAboutTask();
     }
+  }
+
+  /// Pick an action item, then Ask Nestiy about it.
+  Future<void> _askAboutTask() async {
+    final tasks = collectMinutes(item!).tasks;
+    if (tasks.isEmpty) {
+      showMessage('Add action items first (Minutes → Action items), then ask Nestiy about one.');
+      return;
+    }
+    final t = await optionSheet<MinutesTask>([
+      Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        child: Text('Which task shall I help with?', style: heading(19)),
+      ),
+      for (final t in tasks)
+        ListTile(
+          leading: const Icon(Icons.auto_awesome, color: AppColors.primaryDeep),
+          title: Text(t.text),
+          subtitle: t.owner.isEmpty && t.dueText.isEmpty ? null : Text([if (t.owner.isNotEmpty) t.owner, if (t.dueText.isNotEmpty) 'due ${t.dueText}'].join(' · ')),
+          onTap: () => Get.back(result: t),
+        ),
+    ]);
+    if (t != null && mounted) await showAskNestiy(context, session: session, itemId: widget.itemId, task: t);
   }
 
   Future<void> _takeMinutes() async {
@@ -736,6 +879,115 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     final it = item;
     if (it != null) await PhotoCache.instance.loadAll(itemPages(it));
     if (mounted) setState(() {});
+  }
+
+  /* ---------------- moving and resizing ---------------- */
+
+  void _grab(Map<String, dynamic> o) => _dragFrom = geometryOf(o);
+
+  void _drop(Map<String, dynamic> o) {
+    final from = _dragFrom;
+    _dragFrom = null;
+    if (from == null) return;
+    final to = geometryOf(o);
+    _record(_Op(() => restoreGeometry(o, from), () => restoreGeometry(o, to)));
+    _changed();
+  }
+
+  List<Widget> _selectionOverlay(Map<String, dynamic> page, Map<String, dynamic> o) {
+    if (!pageObjects(page).contains(o)) return const [];
+    final s = _pageW / kPageW;
+    final b = bboxOf(o);
+    final r = Rect.fromLTRB(b.left * s, b.top * s, b.right * s, b.bottom * s);
+    const handle = 30.0;
+    // Inside the page, so it can be tapped: above the object, else below it.
+    final barTop = r.top > 50 ? r.top - 46 : math.min(r.bottom + 8, _pageH - 48);
+    return [
+      Positioned.fromRect(
+        rect: r,
+        child: GestureDetector(
+          key: const ValueKey('selection'),
+          behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down, // the whole finger movement moves it
+          onPanStart: (_) => _grab(o),
+          onPanUpdate: (d) {
+            translateObject(o, d.delta.dx / s, d.delta.dy / s);
+            setState(() => _localRev++);
+          },
+          onPanEnd: (_) => _drop(o),
+          child: Container(
+            decoration: BoxDecoration(border: Border.all(color: AppColors.lavender, width: 2)),
+          ),
+        ),
+      ),
+      if (isResizable(o))
+        Positioned(
+          left: r.right - handle / 2,
+          top: r.bottom - handle / 2,
+          width: handle,
+          height: handle,
+          child: GestureDetector(
+            key: const ValueKey('resize-handle'),
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onPanStart: (_) => _grab(o),
+            onPanUpdate: (d) {
+              resizeObject(o, numOr(o['w'], 0) + d.delta.dx / s, numOr(o['h'], 0) + d.delta.dy / s);
+              setState(() => _localRev++);
+            },
+            onPanEnd: (_) => _drop(o),
+            child: Center(
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF8E7FE0), width: 2.5),
+                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      Positioned(
+        left: math.max(0, math.min(r.left, _pageW - 210)),
+        top: barTop,
+        child: Material(
+          elevation: 3,
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 12, right: 4),
+                child: Text('Drag to move', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+              ),
+              IconButton(
+                tooltip: 'Delete',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.delete_outline, color: AppColors.danger, size: 20),
+                onPressed: () {
+                  final list = page['objects'] as List;
+                  final at = list.indexOf(o);
+                  list.remove(o);
+                  _record(_Op(() => list.insert(math.min(at, list.length), o), () => list.remove(o)));
+                  _selected = null;
+                  _changed();
+                },
+              ),
+              IconButton(
+                tooltip: 'Done',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.check, color: AppColors.success, size: 20),
+                onPressed: () => setState(() => _selected = null),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 
   /* ---------------- build ---------------- */
@@ -765,9 +1017,13 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               SaveStatus(session: session),
             PopupMenuButton<String>(
               onSelected: _menu,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Text('Rename')),
-                PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+              itemBuilder: (_) => [
+                if (kind == 'minutes') ...const [
+                  PopupMenuItem(value: 'send', child: Text('Email & reminders')),
+                  PopupMenuItem(value: 'ask', child: Text('Ask Nestiy about a task')),
+                ],
+                const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
               ],
             ),
           ],
@@ -809,7 +1065,22 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_drawing) DrawOptionsBar(settings: _tools, onChanged: () => setState(() {})),
+                if (_drawing)
+                  DrawOptionsBar(
+                    settings: _tools,
+                    onChanged: () => setState(() {
+                      _areaPts.clear();
+                      _areaPage = -1;
+                      _live.clear();
+                    }),
+                    scale: scaleOf(it),
+                    onScale: (v) {
+                      it['measureScale'] = v;
+                      _changed();
+                    },
+                    areaPoints: _areaPts.length,
+                    onFinishArea: _finishArea,
+                  ),
                 Container(
                   margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
                   decoration: BoxDecoration(
@@ -846,6 +1117,13 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                           label: 'Shapes',
                           selected: _tools.tool == EditorTool.shape,
                           onTap: () => _setTool(EditorTool.shape),
+                        ),
+                      if (kind == 'design')
+                        ToolButton(
+                          icon: Icons.straighten,
+                          label: 'Measure',
+                          selected: _tools.tool == EditorTool.measure,
+                          onTap: () => _setTool(EditorTool.measure),
                         ),
                       ToolButton(icon: Icons.add_circle_outline, label: 'Insert', onTap: _insertMenu),
                     ],
@@ -919,15 +1197,23 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 border: Border.all(color: active ? AppColors.lavender : Colors.white, width: active ? 2 : 1),
                 boxShadow: [BoxShadow(color: const Color(0xFF8D8FC8).withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 6))],
               ),
-              child: CustomPaint(
-                painter: PagePainter(
-                  kind: kind,
-                  page: page,
-                  images: PhotoCache.instance.images,
-                  revision: rev,
-                  highlight: hl != null && hl.page == i ? hl.rect : null,
-                ),
-                foregroundPainter: _LivePainter(_live, i),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: PagePainter(
+                        kind: kind,
+                        page: page,
+                        images: PhotoCache.instance.images,
+                        revision: rev,
+                        highlight: hl != null && hl.page == i ? hl.rect : null,
+                      ),
+                      foregroundPainter: _LivePainter(_live, i),
+                    ),
+                  ),
+                  if (_selected?.page == i && !_drawing) ..._selectionOverlay(page, _selected!.obj),
+                ],
               ),
             ),
           ),
@@ -950,6 +1236,11 @@ class _LivePainter extends CustomPainter {
     canvas.scale(size.width / kPageW);
     final o = layer.obj;
     if (o != null) paintObject(canvas, o, const {});
+    if (o != null && o['type'] == 'area') {
+      for (final p in pointsOf(o['pts'])) {
+        canvas.drawCircle(p, 5, Paint()..color = const Color(0xFFE0A23E));
+      }
+    }
     final c = layer.cursor;
     if (c != null) {
       canvas.drawCircle(c, layer.cursorR, Paint()..color = const Color(0x22B7A8EE));

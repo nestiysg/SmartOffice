@@ -4,7 +4,7 @@ import '../../app/theme.dart';
 import '../../office/drawing.dart';
 import '../../office/page_layout.dart' show parseColor;
 
-enum EditorTool { type, pen, marker, eraser, shape }
+enum EditorTool { type, pen, marker, eraser, shape, measure }
 
 /// Colours and sizes for each drawing tool, kept while the item is open.
 class DrawSettings {
@@ -22,6 +22,9 @@ class DrawSettings {
   double penWidth = 2, markerWidth = 8, shapeWidth = 3, eraserSize = 16;
   ShapeKind shape = ShapeKind.rect;
   bool fill = false;
+
+  /// Measure: lengths (drag) or areas (tap the corners).
+  bool measureArea = false;
 
   void select(EditorTool t) => tool = t;
 
@@ -48,9 +51,25 @@ class DrawSettings {
 
 /// Colours, sizes and shapes for the tool that is on, shown above the toolbar.
 class DrawOptionsBar extends StatelessWidget {
-  const DrawOptionsBar({super.key, required this.settings, required this.onChanged});
+  const DrawOptionsBar({
+    super.key,
+    required this.settings,
+    required this.onChanged,
+    this.scale = 1,
+    this.onScale,
+    this.areaPoints = 0,
+    this.onFinishArea,
+  });
   final DrawSettings settings;
   final VoidCallback onChanged;
+
+  /// Measure tool: the drawing scale (1 = actual size, 100 = 1:100).
+  final int scale;
+  final ValueChanged<int>? onScale;
+
+  /// Corners tapped so far for an area, and finishing it.
+  final int areaPoints;
+  final VoidCallback? onFinishArea;
 
   static const _shapeIcons = {
     ShapeKind.rect: Icons.crop_square,
@@ -68,10 +87,77 @@ class DrawOptionsBar extends StatelessWidget {
     onChanged();
   }
 
+  Widget _measureBar() {
+    final s = settings;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, icon: Icon(Icons.straighten, size: 18), label: Text('Length')),
+                    ButtonSegment(value: true, icon: Icon(Icons.pentagon_outlined, size: 18), label: Text('Area')),
+                  ],
+                  selected: {s.measureArea},
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  onSelectionChanged: (v) => _set(() => s.measureArea = v.first),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<int>(
+                tooltip: 'Drawing scale',
+                onSelected: onScale,
+                itemBuilder: (_) => [for (final k in kScales) PopupMenuItem(value: k, child: Text(k == 1 ? 'Actual size' : '1 : $k'))],
+                child: Chip(
+                  avatar: const Icon(Icons.aspect_ratio, size: 16),
+                  label: Text(scale == 1 ? 'Actual size' : '1 : $scale'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (s.measureArea && areaPoints > 0)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$areaPoints corner${areaPoints == 1 ? '' : 's'}. Tap the first corner or Finish.',
+                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ),
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+                  onPressed: areaPoints >= 3 ? onFinishArea : null,
+                  child: const Text('Finish'),
+                ),
+              ],
+            )
+          else
+            Text(
+              s.measureArea ? 'Tap each corner of the area.' : 'Drag from one end to the other.',
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = settings;
     final tool = s.tool;
+    if (tool == EditorTool.measure) return _measureBar();
     final colors = tool == EditorTool.marker ? DrawSettings.markerColors : DrawSettings.penColors;
     final widths = switch (tool) {
       EditorTool.marker => DrawSettings.markerWidths,

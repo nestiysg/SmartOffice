@@ -6,10 +6,13 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../office/minutes_form.dart';
+import '../../office/minutes_share.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
+import 'ask_nestiy_sheet.dart';
+import 'share_minutes_page.dart';
 
 /// Taking minutes one section at a time: details, attendees, agenda, notes,
 /// decisions, actions… Answers go into the same tables as the minutes pages,
@@ -67,10 +70,58 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
     setState(() => _step = step.clamp(0, _form.sections.length - 1));
   }
 
-  void _finish() {
+  Future<void> _finish() async {
+    _dirty = true;
     _commit();
-    Get.back();
-    showMessage('Minutes saved. Share them as a PDF from the menu.');
+    final share = await Get.dialog<bool>(
+      AlertDialog(
+        icon: const Nestiy(NestiyPose.celebrate, size: 96),
+        title: const Text('Minutes done!'),
+        content: const Text('Email them to the attendees and send calendar reminders for the action items now?'),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Later')),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Get.back(result: true),
+            child: const Text('Share & remind'),
+          ),
+        ],
+      ),
+      barrierColor: kDialogBarrier,
+    );
+    if (share == null || !mounted) return;
+    if (share) {
+      Get.off(() => ShareMinutesPage(session: session, itemId: widget.itemId));
+    } else {
+      Get.back();
+      showMessage('Minutes saved. Share them later from the ⋯ menu.');
+    }
+  }
+
+  /// Ask Nestiy about one row of an action-items table.
+  Future<void> _askNestiy(RowsPart part, int index) async {
+    _dirty = true;
+    _commit(); // the task needs its place in the saved table
+    final row = part.rows[index];
+    String col(RegExp re) {
+      final c = part.columns.indexWhere((n) => re.hasMatch(n.toLowerCase()));
+      return c < 0 ? '' : row[c].trim();
+    }
+
+    final data = collectMinutes(_form.item);
+    final key = '${strOfId(part.table)}:${(part.hasHeader ? 1 : 0) + index}';
+    final task = data.tasks.firstWhere(
+      (t) => t.key == key,
+      orElse: () => MinutesTask(
+        text: col(RegExp(r'^(action|next step|task)')),
+        owner: col(RegExp(r'^owner')),
+        dueText: col(RegExp(r'^due')),
+        status: col(RegExp(r'^status')),
+        tableId: strOfId(part.table),
+        row: (part.hasHeader ? 1 : 0) + index,
+      ),
+    );
+    await showAskNestiy(context, session: session, itemId: widget.itemId, task: task);
   }
 
   @override
@@ -127,8 +178,16 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
                             ),
                           for (final p in sec.parts) ...[
                             switch (p) {
-                              FieldsPart() => _FieldsCard(part: p, onChanged: _edited),
-                              RowsPart() => _RowsCard(part: p, title: sec.title, onChanged: () => setState(_edited)),
+                              FieldsPart() => _FieldsCard(part: p, people: _form.attendeeNames(), onChanged: _edited),
+                              RowsPart() => _RowsCard(
+                                part: p,
+                                title: sec.title,
+                                people: _form.attendeeNames(),
+                                onChanged: () => setState(_edited),
+                                onAsk: p.columns.any((n) => RegExp(r'^(action|next step|task)', caseSensitive: false).hasMatch(n))
+                                    ? (i) => _askNestiy(p, i)
+                                    : null,
+                              ),
                               NotesPart() => _NotesCard(part: p, agenda: _agendaItems(), onChanged: _edited),
                             },
                             const SizedBox(height: 12),
@@ -234,11 +293,21 @@ DateTime? _parseDate(String s) {
 
 /// One answer: text, a date or time picker, or choice chips.
 class AnswerField extends StatefulWidget {
-  const AnswerField({super.key, required this.label, required this.value, required this.onChanged, this.autofocus = false});
+  const AnswerField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.autofocus = false,
+    this.people = const [],
+  });
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
   final bool autofocus;
+
+  /// Attendees to pick from in "who" fields (Owner, Presenter, Chair…).
+  final List<String> people;
 
   @override
   State<AnswerField> createState() => _AnswerFieldState();
@@ -308,7 +377,39 @@ class _AnswerFieldState extends State<AnswerField> {
                 : IconButton(icon: const Icon(Icons.close), onPressed: () => _set('')),
           ),
         );
-      case AnswerKind.text:
+      case AnswerKind.person when widget.people.isNotEmpty:
+        return TextField(
+          controller: _ctrl,
+          autofocus: widget.autofocus,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            labelText: widget.label,
+            suffixIcon: PopupMenuButton<String>(
+              tooltip: 'Choose an attendee',
+              icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+              onSelected: _set,
+              itemBuilder: (_) => [
+                for (final p in widget.people)
+                  PopupMenuItem(
+                    value: p,
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 13,
+                          backgroundColor: AppColors.soft,
+                          child: Text(p.characters.first.toUpperCase(), style: const TextStyle(fontSize: 12, color: AppColors.deep)),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(p),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          onChanged: widget.onChanged,
+        );
+      case AnswerKind.text || AnswerKind.person:
         return TextField(
           controller: _ctrl,
           autofocus: widget.autofocus,
@@ -323,8 +424,9 @@ class _AnswerFieldState extends State<AnswerField> {
 }
 
 class _FieldsCard extends StatelessWidget {
-  const _FieldsCard({required this.part, required this.onChanged});
+  const _FieldsCard({required this.part, required this.people, required this.onChanged});
   final FieldsPart part;
+  final List<String> people;
   final VoidCallback onChanged;
 
   @override
@@ -339,6 +441,7 @@ class _FieldsCard extends StatelessWidget {
               child: AnswerField(
                 label: part.fields[i].label,
                 value: part.valueOf(i),
+                people: people,
                 onChanged: (v) {
                   part.setValue(i, v);
                   onChanged();
@@ -360,10 +463,14 @@ String _addLabel(RowsPart p) {
 }
 
 class _RowsCard extends StatelessWidget {
-  const _RowsCard({required this.part, required this.title, required this.onChanged});
+  const _RowsCard({required this.part, required this.title, required this.people, required this.onChanged, this.onAsk});
   final RowsPart part;
   final String title;
+  final List<String> people;
   final VoidCallback onChanged;
+
+  /// "Ask Nestiy" for action items.
+  final void Function(int index)? onAsk;
 
   Future<void> _edit(BuildContext context, int? index) async {
     final row = index == null ? List<String>.filled(part.columns.length, '', growable: true) : List<String>.from(part.rows[index]);
@@ -373,7 +480,7 @@ class _RowsCard extends StatelessWidget {
       useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => _RowSheet(part: part, row: row, isNew: index == null, title: index == null ? _addLabel(part) : 'Edit'),
+      builder: (ctx) => _RowSheet(part: part, row: row, people: people, isNew: index == null, title: index == null ? _addLabel(part) : 'Edit'),
     );
     if (res == null) return;
     final empty = part.inputCols.every((c) => row[c].trim().isEmpty);
@@ -428,7 +535,13 @@ class _RowsCard extends StatelessWidget {
                         ].join('\n'),
                       )
                     : null,
-                trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                trailing: onAsk == null
+                    ? const Icon(Icons.chevron_right, color: AppColors.muted)
+                    : TextButton.icon(
+                        onPressed: () => onAsk!(i),
+                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        label: const Text('Ask Nestiy'),
+                      ),
               ),
             ),
           ),
@@ -441,8 +554,9 @@ class _RowsCard extends StatelessWidget {
 enum _RowAction { save, saveAndAdd, delete }
 
 class _RowSheet extends StatelessWidget {
-  const _RowSheet({required this.part, required this.row, required this.isNew, required this.title});
+  const _RowSheet({required this.part, required this.row, required this.people, required this.isNew, required this.title});
   final RowsPart part;
+  final List<String> people;
   final List<String> row;
   final bool isNew;
   final String title;
@@ -472,7 +586,13 @@ class _RowSheet extends StatelessWidget {
             for (var k = 0; k < cols.length; k++)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: AnswerField(label: part.columns[cols[k]], value: row[cols[k]], autofocus: k == 0, onChanged: (v) => row[cols[k]] = v),
+                child: AnswerField(
+                  label: part.columns[cols[k]],
+                  value: row[cols[k]],
+                  people: people,
+                  autofocus: k == 0,
+                  onChanged: (v) => row[cols[k]] = v,
+                ),
               ),
             const SizedBox(height: 18),
             Row(
@@ -559,3 +679,5 @@ class _NotesCardState extends State<_NotesCard> {
     );
   }
 }
+
+String strOfId(Map<String, dynamic> o) => (o['id'] ?? '').toString();

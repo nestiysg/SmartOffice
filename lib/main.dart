@@ -7,6 +7,7 @@ import 'app/theme.dart';
 import 'modules/auth/login_page.dart';
 import 'modules/offices/offices_page.dart';
 import 'services/auth_service.dart';
+import 'services/minutes_api.dart';
 import 'services/office_api.dart';
 
 Future<void> main() async {
@@ -31,6 +32,7 @@ Future<void> main() async {
   final api = ApiClient();
   Get.put(api, permanent: true);
   Get.put(OfficeApi(api), permanent: true);
+  Get.put(MinutesApi(api), permanent: true);
   final auth = Get.put(AuthService(api), permanent: true);
   await auth.restore();
 

@@ -163,3 +163,112 @@ Map<String, dynamic> newInsertTable(String kind, int rows, int cols, {bool heade
   if (kind != 'minutes') t['headerFill'] = '#ECEBFB';
   return t;
 }
+
+/* ---------------- moving and resizing ---------------- */
+
+const _geomKeys = ['x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'points', 'pts', 'size'];
+
+/// A copy of where [o] is and how big, to put it back (undo).
+Map<String, dynamic> geometryOf(Map<String, dynamic> o) => {
+  for (final k in _geomKeys)
+    if (o.containsKey(k)) k: o[k] is List ? [for (final p in o[k] as List) p is Map ? Map.of(p) : p] : o[k],
+};
+
+void restoreGeometry(Map<String, dynamic> o, Map<String, dynamic> g) => o.addAll(geometryOf(g));
+
+/// Moves any object by (dx, dy) page units.
+void translateObject(Map<String, dynamic> o, double dx, double dy) {
+  if (o['x1'] != null) {
+    o['x1'] = _r(numOr(o['x1'], 0) + dx);
+    o['y1'] = _r(numOr(o['y1'], 0) + dy);
+    o['x2'] = _r(numOr(o['x2'], 0) + dx);
+    o['y2'] = _r(numOr(o['y2'], 0) + dy);
+  }
+  for (final key in ['points', 'pts']) {
+    final pts = o[key];
+    if (pts is List) {
+      o[key] = [
+        for (final p in pts.whereType<Map>()) {'x': _r(numOr(p['x'], 0) + dx), 'y': _r(numOr(p['y'], 0) + dy)},
+      ];
+    }
+  }
+  if (o['x'] != null) o['x'] = _r(numOr(o['x'], 0) + dx);
+  if (o['y'] != null) o['y'] = _r(numOr(o['y'], 0) + dy);
+}
+
+/// Photos and shapes can be resized by their corner; photos keep their proportions.
+bool isResizable(Map o) => o['type'] == 'image' || const {'rect', 'ellipse', 'triangle', 'star', 'hexagon', 'flow-rect', 'flow-diamond', 'flow-terminal'}.contains(o['type']);
+
+/// Resizes from the bottom-right corner to [w] page units wide (and [h] high for shapes).
+void resizeObject(Map<String, dynamic> o, double w, double h) {
+  if (o['type'] == 'image') {
+    final ratio = numOr(o['h'], 1) / math.max(1, numOr(o['w'], 1));
+    final nw = w.clamp(40.0, kPageW).toDouble();
+    o['w'] = _r(nw);
+    o['h'] = _r(nw * ratio);
+  } else {
+    o['w'] = _r(math.max(12, w));
+    o['h'] = _r(math.max(12, h));
+  }
+}
+
+/* ---------------- measuring (dimension / area, as on the website) ---------------- */
+
+/// Page units in one centimetre on paper (the website's default "37.8 px = 1 cm").
+const double kUnitsPerCm = 37.8;
+
+/// Drawing scales: real centimetres per centimetre on the page (1 = actual size).
+const List<int> kScales = [1, 10, 20, 50, 100, 200, 500];
+
+/// The scale this item measures at (`measureScale`, app only; the labels themselves are saved).
+int scaleOf(Map item) {
+  final v = numOr(item['measureScale'], 1).toInt();
+  return kScales.contains(v) ? v : 1;
+}
+
+String _fmt(double v, int digits) => v.toStringAsFixed(digits);
+
+/// "12.4 cm", or "3.25 m" for drawings at a scale.
+String lengthLabel(double units, int scale) {
+  final cm = units / kUnitsPerCm * scale;
+  if (scale == 1 || cm < 100) return '${_fmt(cm, 1)} cm';
+  return '${_fmt(cm / 100, 2)} m';
+}
+
+/// Polygon area: "52.3 cm²", or "14.70 m²" at a scale.
+String areaLabel(List<Offset> pts, int scale) {
+  var a2 = 0.0;
+  for (var i = 0; i < pts.length; i++) {
+    final j = (i + 1) % pts.length;
+    a2 += pts[i].dx * pts[j].dy - pts[j].dx * pts[i].dy;
+  }
+  final cm2 = a2.abs() / 2 / (kUnitsPerCm * kUnitsPerCm) * scale * scale;
+  if (scale == 1 || cm2 < 10000) return '${_fmt(cm2, 1)} cm²';
+  return '${_fmt(cm2 / 10000, 2)} m²';
+}
+
+Map<String, dynamic> newDimension(Offset a, Offset b, int scale) => {
+  'id': newId('dim'),
+  'type': 'dimension',
+  'x1': _r(a.dx),
+  'y1': _r(a.dy),
+  'x2': _r(b.dx),
+  'y2': _r(b.dy),
+  'stroke': '#0f241a',
+  'label': lengthLabel((b - a).distance, scale),
+};
+
+void updateDimension(Map<String, dynamic> o, Offset b, int scale) {
+  o['x2'] = _r(b.dx);
+  o['y2'] = _r(b.dy);
+  o['label'] = lengthLabel((b - Offset(numOr(o['x1'], 0), numOr(o['y1'], 0))).distance, scale);
+}
+
+Map<String, dynamic> newArea(List<Offset> pts, int scale) => {
+  'id': newId('area'),
+  'type': 'area',
+  'pts': [for (final p in pts) _pt(p)],
+  'label': pts.length >= 3 ? areaLabel(pts, scale) : '',
+  'stroke': '#e0a23e',
+  'fill': 'rgba(224,162,62,0.18)',
+};

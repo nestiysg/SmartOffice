@@ -13,13 +13,35 @@ import 'page_layout.dart';
 const _blockTypes = {'text', 'list', 'table', 'image'};
 
 /// What kind of answer a field or column takes.
-enum AnswerKind { text, date, time, choice }
+enum AnswerKind { text, date, time, choice, person }
 
 class FieldSpec {
   const FieldSpec(this.kind, [this.choices = const []]);
   final AnswerKind kind;
   final List<String> choices;
 }
+
+/// Labels and columns that name someone, picked from the attendees.
+const _personLabels = {
+  'owner',
+  'presenter',
+  'presented by',
+  'agreed by',
+  'moved',
+  'seconded',
+  'chair',
+  'chair / facilitator',
+  'chairperson',
+  'facilitator',
+  'minutes taken by',
+  'note taker',
+  'secretary',
+  'prepared by',
+  'approved by',
+  'project manager',
+  'follow-up sent by',
+  'team member',
+};
 
 /// Guesses the input for a label or column heading ("Date", "Status"…).
 FieldSpec specFor(String label) {
@@ -32,6 +54,7 @@ FieldSpec specFor(String label) {
   if (l == 'priority' || l == 'impact' || l == 'likelihood') return const FieldSpec(AnswerKind.choice, ['High', 'Medium', 'Low']);
   if (l == 'quorum present') return const FieldSpec(AnswerKind.choice, ['Yes', 'No']);
   if (l.contains('date') || l == 'next meeting') return const FieldSpec(AnswerKind.date);
+  if (_personLabels.contains(l)) return const FieldSpec(AnswerKind.person);
   if (l == 'time' || l == 'called to order' || l == 'adjourned at') return const FieldSpec(AnswerKind.time);
   return const FieldSpec(AnswerKind.text);
 }
@@ -211,6 +234,23 @@ class MinutesForm {
   }
 
   String get name => strOf(item['name']);
+
+  /// Everyone named in the attendee tables so far, for "who" fields.
+  List<String> attendeeNames() {
+    final out = <String>[];
+    for (final s in sections) {
+      for (final p in s.parts) {
+        if (p is! RowsPart) continue;
+        final c = p.columns.indexWhere((n) => n.toLowerCase() == 'name');
+        if (c < 0) continue;
+        for (final r in p.rows) {
+          final n = r[c].trim();
+          if (n.isNotEmpty && !out.contains(n)) out.add(n);
+        }
+      }
+    }
+    return out;
+  }
 
   void setName(String name) {
     item['name'] = name;
