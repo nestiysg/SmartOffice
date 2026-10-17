@@ -75,6 +75,7 @@ flutter:
   assets:
     - assets/images/
     - assets/nestiy/
+    - assets/nestiy/holidays/
 
   fonts:
     # Inter, the font the Smart Office website draws pages with, so text wraps the same way.
