@@ -189,12 +189,57 @@ void main() {
       await pump(tester);
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Send to another calendar'));
+      await tester.tap(find.text('Send all events by email'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Email address'), 'me@gmail.com');
       await tester.tap(find.text('Send'));
       await tester.pumpAndSettle();
       expect(calendarApi.calls, ['CALENDAR Team calendar 1 to=me@gmail.com']);
+      await tester.pump(const Duration(seconds: 4));
+    });
+    testWidgets('calendar settings send events to another calendar on add, change and delete', (tester) async {
+      setHolidays(cal, enabled: false);
+      await pump(tester);
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calendar settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sync-enabled')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('sync-email')), 'Me@Gmail.com');
+      await tester.tap(find.byKey(const ValueKey('sync-onUpdate'))); // not for changes
+      await tester.pumpAndSettle();
+      await shot(tester, 'calendar_settings');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(syncSettings(cal), containsPair('email', 'me@gmail.com'));
+      expect(syncSettings(cal)['onUpdate'], false);
+      expect(find.byTooltip('Sending to me@gmail.com'), findsOneWidget);
+
+      await tester.tap(find.text('Event'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('event-title')), 'Dentist');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(calendarApi.calls, ['REQUEST Dentist seq=0 to=me@gmail.com']);
+      expect(calendarEvents(cal).single['syncedAt'], isNotNull);
+
+      // a change is not sent (turned off)
+      await tester.tap(find.text('Dentist'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('event-title')), 'Dentist (moved)');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(calendarApi.calls.length, 1);
+
+      // deleting sends a cancellation
+      await tester.tap(find.text('Dentist (moved)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Delete event'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete').last);
+      await tester.pumpAndSettle();
+      expect(calendarApi.calls.last, 'CANCEL Dentist (moved) seq=1 to=me@gmail.com');
       await tester.pump(const Duration(seconds: 4));
     });
   });

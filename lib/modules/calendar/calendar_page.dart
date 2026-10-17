@@ -16,6 +16,7 @@ import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
+import 'calendar_settings_sheet.dart';
 import 'event_editor_page.dart';
 import 'holiday_sheet.dart';
 
@@ -138,12 +139,16 @@ class _CalendarPageState extends State<CalendarPage> {
       case 'email':
         if (!await requireAccount('Sending a calendar by email')) return;
         await _emailCalendar();
+      case 'settings':
+        if (!await requireAccount('Sending events to another calendar')) return;
+        if (mounted) await showCalendarSettings(context, session: session, itemId: widget.itemId);
+        if (mounted) setState(() {});
     }
   }
 
   Future<void> _emailCalendar() async {
     final it = item!;
-    final email = TextEditingController();
+    final email = TextEditingController(text: strOf(syncSettings(it)['email']));
     var withHolidays = false;
     final ok = await Get.dialog<bool>(
       barrierColor: kDialogBarrier,
@@ -220,8 +225,9 @@ class _CalendarPageState extends State<CalendarPage> {
             PopupMenuButton<String>(
               onSelected: _menu,
               itemBuilder: (_) => const [
+                PopupMenuItem(value: 'settings', child: Text('Calendar settings')),
                 PopupMenuItem(value: 'holidays', child: Text('Public holidays')),
-                PopupMenuItem(value: 'email', child: Text('Send to another calendar')),
+                PopupMenuItem(value: 'email', child: Text('Send all events by email')),
                 PopupMenuItem(value: 'rename', child: Text('Rename')),
               ],
             ),
@@ -293,6 +299,15 @@ class _CalendarPageState extends State<CalendarPage> {
                 if (_month.year != _today.year || _month.month != _today.month || _selected != _today)
                   TextButton.icon(onPressed: () => _pick(_today), icon: const Icon(Icons.today, size: 18), label: const Text('Today')),
                 const Spacer(),
+                if (syncSettings(it)['enabled'] == true)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: IconButton(
+                      tooltip: 'Sending to ${strOf(syncSettings(it)['email'])}',
+                      onPressed: () => _menu('settings'),
+                      icon: Icon(Icons.sync, color: AppColors.blue),
+                    ),
+                  ),
                 if (holiday?['enabled'] == true)
                   ActionChip(
                     avatar: const Nestiy(NestiyPose.celebrate, size: 22),

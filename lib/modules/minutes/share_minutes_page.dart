@@ -12,6 +12,11 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../editor/pdf_export.dart';
 import '../office/office_session.dart';
+import '../../models/user.dart';
+import '../../office/calendar_doc.dart';
+import '../../office/office_doc.dart';
+import '../../services/auth_service.dart';
+import '../calendar/calendar_sync.dart';
 import 'ask_nestiy_sheet.dart';
 
 /// "Finish meeting & share": email the minutes as a PDF to the attendees, send
@@ -46,12 +51,36 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
 
   Map<String, dynamic>? get item => widget.session.itemById(widget.itemId);
 
+  /// This Office's calendars, latest first; your own tasks also go into the chosen one.
+  List<Map<String, dynamic>> get _calendars =>
+      widget.session.items.where((i) => i['kind'] == ItemKind.calendar.id).toList()
+        ..sort((a, b) => numOr(b['updatedAt'], 0).compareTo(numOr(a['updatedAt'], 0)));
+  String? _calendarId;
+
+  /// A task owned by the person taking the minutes (their email, or their name).
+  bool _isMine(MinutesTask t) {
+    final u = Get.find<AuthService>().user.value;
+    if (u == null) return false;
+    if (u.email.isNotEmpty && t.email.toLowerCase() == u.email.toLowerCase()) return true;
+    final owner = t.owner.trim().toLowerCase(), name = u.name.trim().toLowerCase();
+    if (owner.isEmpty || name.isEmpty) return false;
+    return owner == name || owner == name.split(RegExp(r'\s+')).first;
+  }
+
   @override
   void initState() {
     super.initState();
     _data = collectMinutes(item!);
     _to = [for (final a in _data.attendees) a.email.isNotEmpty];
     _tasks = [for (final t in _data.tasks) _TaskChoice(t)];
+    // Your own tasks: reminders go to your email, and they go into your calendar.
+    final me = Get.find<AuthService>().user.value;
+    for (final c in _tasks) {
+      if (_isMine(c.task) && me != null && c.task.email.isEmpty) c.task.email = me.email;
+      if (_isMine(c.task) && c.task.due.isNotEmpty) c.remind = true;
+    }
+    final cals = _calendars;
+    if (cals.isNotEmpty) _calendarId = strOf(cals.first['id']);
     Get.find<MinutesApi>().capabilities().then(
       (c) => mounted ? setState(() => _caps = c) : null,
       onError: (Object e) => mounted ? setState(() => _capsError = e is ApiException ? e.message : 'Could not check what the server can send.') : null,
@@ -140,6 +169,19 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
           } on ApiException catch (e) {
             log.add(('Reminder not sent for “${t.text}”: ${e.message}', false));
           }
+        }
+      }
+      // Your own tasks also go into your calendar (and on to your other calendar, if it is set to).
+      final cal = _calendarId == null ? null : widget.session.itemById(_calendarId!);
+      if (cal != null) {
+        for (final c in reminders.where((c) => _isMine(c.task) && c.task.due.isNotEmpty)) {
+          final t = c.task;
+          final (ev, isNew) = upsertTaskEvent(cal, key: t.key, task: t.text, due: t.due, meeting: _data.title);
+          widget.session.changed(item: cal);
+          log.add(('${isNew ? 'Added to' : 'Updated in'} your calendar “${strOf(cal['name'])}” on ${DateFormat('d MMM').format(DateTime.parse(t.due))}: “${t.text}”', true));
+          final synced = await syncEvent(cal, ev, isNew ? CalendarChange.create : CalendarChange.update);
+          if (synced != null) log.add((synced, !synced.startsWith('Not sent')));
+          widget.session.changed(item: cal);
         }
       }
     } finally {
@@ -272,6 +314,7 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
             const SizedBox(height: 6),
             if (_tasks.isEmpty)
               Text('No action items yet. Add them in Take minutes → Action items.', style: TextStyle(color: AppColors.muted)),
+            if (_tasks.any((c) => _isMine(c.task))) _myCalendarRow(),
             for (final c in _tasks) ...[_taskCard(c, caps), const SizedBox(height: 10)],
           ],
         ),
@@ -291,6 +334,48 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
     );
   }
 
+  /// Where your own tasks go: one of this Office's calendars.
+  Widget _myCalendarRow() {
+    final cals = _calendars;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: GlassCard(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: cals.isEmpty
+            ? Row(
+                children: [
+                  Icon(Icons.event_note_outlined, color: AppColors.muted),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Add a Calendar to this Office and your own tasks will go into it too.',
+                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                    ),
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Icon(Icons.event_available, color: AppColors.blue),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: cals.length == 1
+                        ? Text('Your own tasks also go into “${strOf(cals.first['name'])}”.', style: TextStyle(color: AppColors.ink))
+                        : DropdownButtonFormField<String>(
+                            key: const ValueKey('my-calendar'),
+                            initialValue: _calendarId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Your own tasks also go into', isDense: true),
+                            items: [for (final c in cals) DropdownMenuItem(value: strOf(c['id']), child: Text(strOf(c['name'])))],
+                            onChanged: (v) => setState(() => _calendarId = v),
+                          ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
   Widget _taskCard(_TaskChoice c, MinutesCaps? caps) {
     final t = c.task;
     final names = [for (final a in _data.attendees) a.name];
@@ -305,6 +390,13 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
               Expanded(
                 child: Text(t.text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
               ),
+              if (_isMine(t))
+                Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.blue.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(10)),
+                  child: Text('You', style: TextStyle(fontSize: 12, color: AppColors.ink, fontWeight: FontWeight.w700)),
+                ),
               if (t.status.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

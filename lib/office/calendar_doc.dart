@@ -212,3 +212,62 @@ List<({String name, String email})> guestsOf(Map e) => [
   for (final g in listOf(e['guests']).whereType<Map>())
     if (strOf(g['email']).isNotEmpty) (name: strOf(g['name']), email: strOf(g['email'])),
 ];
+
+/* ---------------- sending events to another calendar (per calendar) ---------------- */
+
+/// What the calendar sends to another calendar (e.g. the person's Google or Outlook
+/// calendar) as email invitations: `{enabled, email, onCreate, onUpdate, onDelete}`.
+Map<String, dynamic> syncSettings(Map<String, dynamic> item) {
+  final cal = calendarOf(item);
+  final s = cal['sync'];
+  if (s is Map<String, dynamic>) return s;
+  return cal['sync'] = <String, dynamic>{
+    'enabled': false,
+    'email': '',
+    'onCreate': true,
+    'onUpdate': true,
+    'onDelete': true,
+    if (s is Map) ...s.cast<String, dynamic>(),
+  };
+}
+
+enum CalendarChange { create, update, delete }
+
+/// The other calendar's email when [change] should be sent there, else null.
+String? syncTarget(Map<String, dynamic> item, CalendarChange change, {Map? event}) {
+  final s = syncSettings(item);
+  final email = strOf(s['email']).trim();
+  if (s['enabled'] != true || email.isEmpty) return null;
+  final on = switch (change) {
+    CalendarChange.create => s['onCreate'] != false,
+    CalendarChange.update => s['onUpdate'] != false,
+    // only events the other calendar has
+    CalendarChange.delete => s['onDelete'] != false && event?['syncedAt'] != null,
+  };
+  return on ? email : null;
+}
+
+/* ---------------- tasks from meeting minutes ---------------- */
+
+/// Puts an action item (that is yours) on [item]'s calendar as an all-day event on its
+/// due date, or updates the one added before. Returns the event and whether it is new.
+(Map<String, dynamic>, bool) upsertTaskEvent(Map<String, dynamic> item, {required String key, required String task, required String due, required String meeting}) {
+  final id = 'task-${key.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '-')}';
+  final events = calendarOf(item)['events'] as List;
+  Map<String, dynamic>? e;
+  for (final x in events.whereType<Map<String, dynamic>>()) {
+    if (x['id'] == id) e = x;
+  }
+  final isNew = e == null;
+  final ev = e ?? (newEvent(day: dayOf(due))..['id'] = id);
+  ev
+    ..['title'] = 'Task: $task'
+    ..['date'] = due
+    ..['endDate'] = ''
+    ..['allDay'] = true
+    ..['color'] = 'amber'
+    ..['notes'] = 'Action item from the minutes of “$meeting”.';
+  if (!isNew && ev['syncedAt'] != null) ev['sequence'] = numOr(ev['sequence'], 0).toInt() + 1;
+  if (isNew) events.add(ev);
+  return (ev, isNew);
+}

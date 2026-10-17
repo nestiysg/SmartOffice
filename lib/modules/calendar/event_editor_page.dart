@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import 'calendar_sync.dart';
+
 import '../../api/api_client.dart';
 import '../../app/theme.dart';
 import '../../models/user.dart';
@@ -162,7 +164,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final guests = guestsOf(_e);
     final invitedBefore = listOf(_original?['invited']).map(strOf).toSet();
     final removed = invitedBefore.difference(guests.map((g) => g.email).toSet());
-    if (_sendInvites && guests.isNotEmpty && _original?['invitedAt'] != null) {
+    final change = isNew ? CalendarChange.create : CalendarChange.update;
+    final syncing = !_guest && syncTarget(it, change) != null;
+    if (!isNew && wasSent(_original!) && ((_sendInvites && guests.isNotEmpty) || removed.isNotEmpty || syncing)) {
       _e['sequence'] = numOr(_e['sequence'], 0).toInt() + 1; // calendars replace the earlier invitation
     }
 
@@ -194,6 +198,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
         target['invited'] = listOf(target['invited']).map(strOf).where((e) => !removed.contains(e)).toList();
         messages.add('Told ${removed.join(', ')} they’re no longer invited.');
       }
+      final synced = await syncEvent(it, target, change);
+      if (synced != null) messages.add(synced);
     } on ApiException catch (e) {
       messages.add('Saved, but the email wasn’t sent: ${e.message}');
     } finally {
@@ -221,7 +227,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
         ),
         actions: [
           TextButton(onPressed: () => Get.back(), child: const Text('Keep')),
-          if (invited.isNotEmpty) TextButton(onPressed: () => Get.back(result: 'cancel'), child: const Text('Delete & tell guests')),
+          if (invited.isNotEmpty)
+            TextButton(
+              onPressed: () => Get.back(result: 'cancel'),
+              child: const Text('Delete & tell guests'),
+            ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Get.back(result: 'delete'),
@@ -233,9 +243,11 @@ class _EventEditorPageState extends State<EventEditorPage> {
     if (choice == null) return;
     (calendarOf(it)['events'] as List).remove(o);
     session.changed(item: it);
+    if (choice == 'cancel' || syncTarget(it, CalendarChange.delete, event: o) != null) o['sequence'] = numOr(o['sequence'], 0).toInt() + 1;
+    final synced = await BusyOverlay.run(() => syncEvent(it, o, CalendarChange.delete), label: 'Updating your other calendar…');
+    if (synced != null) showMessage(synced, error: synced.startsWith('Not sent'));
     if (choice == 'cancel') {
       try {
-        o['sequence'] = numOr(o['sequence'], 0).toInt() + 1;
         await BusyOverlay.run(
           () => Get.find<CalendarApi>().sendInvite(
             calendar: strOf(it['name']),
@@ -261,7 +273,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
       children: [
         SizedBox(
           width: 56,
-          child: Text(label, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+          child: Text(
+            label,
+            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+          ),
         ),
         Expanded(
           child: OutlinedButton(

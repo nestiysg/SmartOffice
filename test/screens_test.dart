@@ -15,6 +15,7 @@ import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
 import 'package:smart_office/modules/office/office_page.dart';
 import 'package:smart_office/modules/office/office_session.dart';
 import 'package:smart_office/modules/offices/offices_page.dart';
+import 'package:smart_office/office/calendar_doc.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
 import 'package:smart_office/services/auth_service.dart';
@@ -546,7 +547,10 @@ void main() {
     (tables[1]['cells'] as List)[2] = ['Bo Tan', 'Dev', '', 'Present'];
     final actions = tables.firstWhere((t) => (t['cells'] as List).first[1] == 'Action')['cells'] as List;
     actions[1] = ['1', 'Book the venue', 'Ann', '24 Oct', 'Not started'];
-    (office['items'] as List).add(minutes);
+    final cal = newCalendarItem('My calendar');
+    (office['items'] as List)
+      ..add(minutes)
+      ..add(cal);
     final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
     await pumpApp(tester, ShareMinutesPage(session: session, itemId: minutes['id'] as String));
     await shot(tester, 'share_minutes');
@@ -557,6 +561,11 @@ void main() {
     await tester.tap(find.text('Send'));
     await tester.pumpAndSettle();
     expect(api.calls, ['reminder:ann@example.com:2026-10-24:Book the venue']);
+    // Ann is taking the minutes, so her task also goes into her calendar
+    final ev = calendarEvents(cal).single;
+    expect(ev['title'], 'Task: Book the venue');
+    expect(ev['date'], '2026-10-24');
+    expect(ev['allDay'], true);
     expect(find.text('All sent!'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
