@@ -19,7 +19,6 @@ import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
-import 'package:smart_office/office/drawing.dart';
 import 'package:smart_office/widgets/fairy.dart';
 
 /// Stands in for the server: keeps saves in memory.
