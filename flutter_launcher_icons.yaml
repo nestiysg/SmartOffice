@@ -1,6 +1,7 @@
 # dart run flutter_launcher_icons
-# Smart Office app icon: a mark derived from the Nestiy logo (green house roof + chimney)
-# over a notepad with a coral check. Sources: assets/icon/source/*.svg.
+# Smart Office app icon: a checklist and a light bulb on a blue square, supplied by the owner
+# (assets/icon/source/app_icon_original.jpg). app_icon.png is it cropped to fill the square;
+# the adaptive foreground is the checklist and bulb cut out of it, on the blue background.
 # The splash (flutter_native_splash.yaml) still uses the official logo, logo_transparent.png.
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
