@@ -22,6 +22,7 @@ import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
 import 'package:smart_office/services/theme_controller.dart';
+import 'package:smart_office/widgets/plan_usage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
@@ -205,6 +206,39 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(officeItems(office).length, 2);
+  });
+
+  testWidgets('the free plan allows one calendar when the website sets it', (tester) async {
+    final office = newOffice('Head office');
+    (office['items'] as List).add(newCalendarItem('Team calendar'));
+    auth.user.value = auth.user.value!.copyWith(
+      plan: Plan.fromJson({
+        'id': 'free',
+        'name': 'Free',
+        'limits': {'notes': 2, 'designs': 2, 'minutes': 2, 'calendars': 1, 'storageMb': 10},
+        'usage': {'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 0, 'bytes': 1000, 'byWorkplace': {}},
+      }),
+    );
+    expect(auth.user.value!.plan.limitFor(ItemKind.calendar), 1);
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calendar').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Free plan limit'), findsOneWidget);
+    expect(find.textContaining('1 of 1 calendars'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(officeItems(office).length, 1);
+
+    // an older website without a calendar limit: no limit, and no Calendars row
+    final old = freePlan();
+    expect(old.limitFor(ItemKind.calendar), isNull);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlanUsageCard(plan: old))));
+    expect(find.text('Calendars'), findsNothing);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlanUsageCard(plan: auth.user.value!.plan))));
+    expect(find.text('Calendars'), findsOneWidget);
+    expect(find.text('0 / 1'), findsOneWidget);
   });
 
   testWidgets('type on a note line, then it autosaves', (tester) async {
@@ -546,6 +580,10 @@ void main() {
     await tester.tap(find.byTooltip('Choose an attendee'));
     await tester.pumpAndSettle();
     await shot(tester, 'owner_picker');
+    // the list is as wide as the field it fills
+    final field = tester.getRect(find.widgetWithText(TextField, 'Owner'));
+    final menu = tester.getRect(find.ancestor(of: find.text('Bo Tan').last, matching: find.byType(Material)).first);
+    expect(menu.width, closeTo(field.width, 1));
     await tester.tap(find.text('Bo Tan').last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Bo Tan'), findsOneWidget);
@@ -734,6 +772,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Send this to an AI service?'), findsNothing);
     expect(api.calls.length, 2);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('with the keyboard open, Done and Next stay above it', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    expect(find.byKey(const ValueKey('keyboard-done')), findsNothing);
+    await tester.tap(find.widgetWithText(TextField, 'Location'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3); // the keyboard
+    await tester.pumpAndSettle();
+    final done = find.byKey(const ValueKey('keyboard-done'));
+    expect(done, findsOneWidget);
+    final next = find.text('Next: Attendees');
+    expect(tester.getRect(next).bottom, lessThan(844 - 336));
+    await shot(tester, 'keyboard_bar');
+    await tester.tap(done);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus?.context?.widget is EditableText, isFalse);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Attendees'), findsWidgets);
     await tester.pump(const Duration(seconds: 2));
   });
 }

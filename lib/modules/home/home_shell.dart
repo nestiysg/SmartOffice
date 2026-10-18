@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
 import '../../app/theme.dart';
@@ -54,6 +55,23 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+/// The tab icons: rounded line drawings, as in the approved design.
+const _icons = {
+  HomeTab.offices:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      '<path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9"/></svg>',
+  HomeTab.calendar:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">'
+      '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  HomeTab.newItem:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">'
+      '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
+  HomeTab.ask:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round">'
+      '<path d="M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z"/>'
+      '<path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+};
+
 class _TabBar extends StatelessWidget {
   const _TabBar({required this.tab, required this.onTap});
   final HomeTab tab;
@@ -62,7 +80,7 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthService>();
-    Widget item(HomeTab t, String label, IconData icon, IconData on, {Widget? custom}) {
+    Widget item(HomeTab t, String label, {Widget? custom}) {
       final active = tab == t;
       final color = active ? AppColors.primary : AppColors.muted;
       return Expanded(
@@ -74,9 +92,9 @@ class _TabBar extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                custom ?? Icon(active ? on : icon, size: 27, color: color),
+                custom ?? SvgPicture.string(_icons[t]!, width: 28, height: 28, colorFilter: ColorFilter.mode(color, BlendMode.srcIn)),
                 const SizedBox(height: 4),
-                Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+                Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
               ],
             ),
           ),
@@ -108,11 +126,11 @@ class _TabBar extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            item(HomeTab.offices, 'Offices', Icons.home_outlined, Icons.home_rounded),
-            item(HomeTab.calendar, 'Calendar', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-            item(HomeTab.newItem, 'New', Icons.add_box_outlined, Icons.add_box_rounded),
-            item(HomeTab.ask, 'Ask Nestiy', Icons.auto_awesome_outlined, Icons.auto_awesome),
-            item(HomeTab.account, 'Account', Icons.person_outline, Icons.person, custom: avatar),
+            item(HomeTab.offices, 'Offices'),
+            item(HomeTab.calendar, 'Calendar'),
+            item(HomeTab.newItem, 'New'),
+            item(HomeTab.ask, 'Ask Nestiy'),
+            item(HomeTab.account, 'Account', custom: avatar),
           ],
         ),
       ),

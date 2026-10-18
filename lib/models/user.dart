@@ -66,11 +66,8 @@ enum ItemKind {
   final String label;
   final String plural;
 
-  /// Calendars only count towards storage, not the plan's item limits (count_kinds() on the server).
-  bool get counted => this != calendar;
-
-  /// The kinds the plan limits.
-  static List<ItemKind> get limited => values.where((k) => k.counted).toList();
+  /// The kinds the plan limits (calendars too, when the website sets a limit for them).
+  static List<ItemKind> get limited => values;
 
   static ItemKind fromId(String? id) => ItemKind.values.firstWhere((k) => k.id == id, orElse: () => ItemKind.note);
 }
@@ -96,10 +93,11 @@ class Plan {
   final DateTime? expiresAt;
   final String? expiredPlan;
 
-  /// `notes`, `designs`, `minutes`, `storageMb` → limit, or null for unlimited.
+  /// `notes`, `designs`, `minutes`, `calendars`, `storageMb` → limit, or null for unlimited.
+  /// (A website that doesn't send `calendars` yet leaves calendars unlimited.)
   final Map<String, int?> limits;
 
-  /// `notes`, `designs`, `minutes`, `bytes` across all of this account's Offices.
+  /// `notes`, `designs`, `minutes`, `calendars`, `bytes` across all of this account's Offices.
   final Map<String, int> usage;
 
   /// The same counts for each saved Office, by Office id.
@@ -107,7 +105,7 @@ class Plan {
 
   bool get isFree => id == 'free';
 
-  int? limitFor(ItemKind kind) => unlimited || !kind.counted ? null : limits[kind.limitKey];
+  int? limitFor(ItemKind kind) => unlimited ? null : limits[kind.limitKey];
   int? get storageLimitBytes {
     final mb = unlimited ? null : limits['storageMb'];
     return mb == null ? null : mb * 1024 * 1024;
@@ -138,10 +136,11 @@ class Plan {
         'notes': lim(rawLimits['notes']),
         'designs': lim(rawLimits['designs']),
         'minutes': lim(rawLimits['minutes']),
+        'calendars': lim(rawLimits['calendars']),
         'storageMb': lim(rawLimits['storageMb']),
       },
       usage: {
-        for (final k in ['notes', 'designs', 'minutes', 'bytes']) k: (rawUsage[k] as num?)?.toInt() ?? 0,
+        for (final k in ['notes', 'designs', 'minutes', 'calendars', 'bytes']) k: (rawUsage[k] as num?)?.toInt() ?? 0,
       },
       usageByOffice: byOffice,
     );

@@ -54,7 +54,7 @@ ONE ACCOUNT, EVERYWHERE
 • Try it without an account first
 
 FREE TO START
-The free plan includes 2 notes, 2 designs, 2 meeting minutes and 10 MB of storage. Calendars don't count toward your limits.
+The free plan includes 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage.
 
 Questions or ideas? Write to hello@nestiy.com. We'd love to hear from you.
 

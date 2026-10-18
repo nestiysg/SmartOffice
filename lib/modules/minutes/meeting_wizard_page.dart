@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../office/minutes_form.dart';
 import '../../office/minutes_share.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/bottom_actions.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
@@ -136,7 +137,10 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) => _commit(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('Take minutes'), actions: [SaveStatus(session: session)]),
+        appBar: AppBar(
+          title: const Text('Take minutes'),
+          actions: [SaveStatus(session: session)],
+        ),
         body: FairyBackdrop(
           sparkles: false,
           child: sec == null
@@ -156,7 +160,10 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                         children: [
-                          Text('Step ${_step + 1} of ${sections.length}', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                          Text(
+                            'Step ${_step + 1} of ${sections.length}',
+                            style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+                          ),
                           const SizedBox(height: 2),
                           Text(sec.title, style: heading(26, weight: FontWeight.w900)),
                           const SizedBox(height: 10),
@@ -199,33 +206,19 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
                         ],
                       ),
                     ),
+                    BottomActions(
+                      secondary: _step > 0
+                          ? OutlinedButton.icon(onPressed: () => _go(_step - 1), icon: const Icon(Icons.arrow_back), label: const Text('Back'))
+                          : null,
+                      primary: FilledButton.icon(
+                        onPressed: last ? _finish : () => _go(_step + 1),
+                        icon: Icon(last ? Icons.check : Icons.arrow_forward),
+                        label: Text(last ? 'Finish' : 'Next: ${sections[_step + 1].title}', overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
                   ],
                 ),
         ),
-        bottomNavigationBar: sec == null
-            ? null
-            : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  child: Row(
-                    children: [
-                      if (_step > 0)
-                        Expanded(
-                          child: OutlinedButton.icon(onPressed: () => _go(_step - 1), icon: const Icon(Icons.arrow_back), label: const Text('Back')),
-                        ),
-                      if (_step > 0) const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: last ? _finish : () => _go(_step + 1),
-                          icon: Icon(last ? Icons.check : Icons.arrow_forward),
-                          label: Text(last ? 'Finish' : 'Next: ${sections[_step + 1].title}', overflow: TextOverflow.ellipsis),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
       ),
     );
   }
@@ -256,12 +249,7 @@ class _StepStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        LinearProgressIndicator(
-          value: (step + 1) / sections.length,
-          minHeight: 4,
-          backgroundColor: AppColors.soft,
-          color: AppColors.primary,
-        ),
+        LinearProgressIndicator(value: (step + 1) / sections.length, minHeight: 4, backgroundColor: AppColors.soft, color: AppColors.primary),
         SizedBox(
           height: 52,
           child: ListView.separated(
@@ -297,14 +285,7 @@ DateTime? _parseDate(String s) {
 
 /// One answer: text, a date or time picker, or choice chips.
 class AnswerField extends StatefulWidget {
-  const AnswerField({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.autofocus = false,
-    this.people = const [],
-  });
+  const AnswerField({super.key, required this.label, required this.value, required this.onChanged, this.autofocus = false, this.people = const []});
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
@@ -332,6 +313,45 @@ class _AnswerFieldState extends State<AnswerField> {
     widget.onChanged(v);
   }
 
+  final _fieldKey = GlobalKey();
+
+  /// The attendees in a list as wide as the field, just under it.
+  Future<void> _choosePerson() async {
+    final box = _fieldKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    final r = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    final v = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(Rect.fromLTWH(r.left, r.bottom + 4, r.width, 0), Offset.zero & overlay.size),
+      constraints: BoxConstraints.tightFor(width: r.width),
+      color: AppColors.sheet,
+      elevation: 8,
+      shadowColor: AppColors.shadow.withValues(alpha: 0.4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
+      items: [
+        for (final p in widget.people)
+          PopupMenuItem(
+            value: p,
+            height: 52,
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 15,
+                  backgroundColor: AppColors.soft,
+                  child: Text(p.characters.first.toUpperCase(), style: TextStyle(fontSize: 13, color: AppColors.deep)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(p, overflow: TextOverflow.ellipsis)),
+                if (p == _ctrl.text) Icon(Icons.check_rounded, color: AppColors.primaryDeep, size: 20),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (v != null) _set(v);
+  }
+
   Future<void> _pick() async {
     if (_spec.kind == AnswerKind.date) {
       final d = await showDatePicker(
@@ -356,15 +376,15 @@ class _AnswerFieldState extends State<AnswerField> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.label, style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(
+                widget.label,
+                style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: [
-                  for (final c in _spec.choices)
-                    ChoiceChip(label: Text(c), selected: _ctrl.text == c, onSelected: (on) => _set(on ? c : '')),
-                ],
+                children: [for (final c in _spec.choices) ChoiceChip(label: Text(c), selected: _ctrl.text == c, onSelected: (on) => _set(on ? c : ''))],
               ),
             ],
           ),
@@ -383,33 +403,13 @@ class _AnswerFieldState extends State<AnswerField> {
         );
       case AnswerKind.person when widget.people.isNotEmpty:
         return TextField(
+          key: _fieldKey,
           controller: _ctrl,
           autofocus: widget.autofocus,
           textCapitalization: TextCapitalization.words,
           decoration: InputDecoration(
             labelText: widget.label,
-            suffixIcon: PopupMenuButton<String>(
-              tooltip: 'Choose an attendee',
-              icon: const Icon(Icons.arrow_drop_down_circle_outlined),
-              onSelected: _set,
-              itemBuilder: (_) => [
-                for (final p in widget.people)
-                  PopupMenuItem(
-                    value: p,
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 13,
-                          backgroundColor: AppColors.soft,
-                          child: Text(p.characters.first.toUpperCase(), style: TextStyle(fontSize: 12, color: AppColors.deep)),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(p),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
+            suffixIcon: IconButton(tooltip: 'Choose an attendee', icon: const Icon(Icons.arrow_drop_down_circle_outlined), onPressed: _choosePerson),
           ),
           onChanged: widget.onChanged,
         );
@@ -541,11 +541,7 @@ class _RowsCard extends StatelessWidget {
                     : null,
                 trailing: onAsk == null
                     ? Icon(Icons.chevron_right, color: AppColors.muted)
-                    : TextButton.icon(
-                        onPressed: () => onAsk!(i),
-                        icon: const Icon(Icons.auto_awesome, size: 18),
-                        label: const Text('Ask Nestiy'),
-                      ),
+                    : TextButton.icon(onPressed: () => onAsk!(i), icon: const Icon(Icons.auto_awesome, size: 18), label: const Text('Ask Nestiy')),
               ),
             ),
           ),
@@ -590,13 +586,7 @@ class _RowSheet extends StatelessWidget {
             for (var k = 0; k < cols.length; k++)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: AnswerField(
-                  label: part.columns[cols[k]],
-                  value: row[cols[k]],
-                  people: people,
-                  autofocus: k == 0,
-                  onChanged: (v) => row[cols[k]] = v,
-                ),
+                child: AnswerField(label: part.columns[cols[k]], value: row[cols[k]], people: people, autofocus: k == 0, onChanged: (v) => row[cols[k]] = v),
               ),
             const SizedBox(height: 18),
             Row(
