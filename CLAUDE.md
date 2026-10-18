@@ -20,6 +20,6 @@ For the AI assistant and any new artwork, use the vector poses in `brand/nestiy/
 on-model; don't redraw the character by hand.
 
 **Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is
-the owner's own artwork (a checklist and a light bulb on a blue square,
+the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,
 `assets/icon/source/app_icon_original.jpg`), not the official logo. The splash screen and in-app
 logo places still use the official logo.

@@ -1,7 +1,8 @@
 # dart run flutter_launcher_icons
-# Smart Office app icon: a checklist and a light bulb on a blue square, supplied by the owner
-# (assets/icon/source/app_icon_original.jpg). app_icon.png is it cropped to fill the square;
-# the adaptive foreground is the checklist and bulb cut out of it, on the blue background.
+# Smart Office app icon: a checklist and a light bulb on a soft blue-to-pink square, supplied by
+# the owner (assets/icon/source/app_icon_original.jpg). app_icon.png is it cropped to fill the
+# square (the rounded corners filled with the gradient). Android's adaptive background is the
+# same artwork, smaller, on the gradient (inside the safe zone); the foreground is empty.
 # The splash (flutter_native_splash.yaml) still uses the official logo, logo_transparent.png.
 flutter_launcher_icons:
   image_path: "assets/icon/app_icon.png"
