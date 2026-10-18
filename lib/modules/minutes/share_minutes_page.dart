@@ -18,6 +18,7 @@ import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../calendar/calendar_sync.dart';
 import '../office/office_page.dart';
+import '../../widgets/bottom_actions.dart';
 import 'ask_nestiy_sheet.dart';
 
 /// "Finish meeting & share": email the minutes as a PDF to the attendees, send
@@ -166,7 +167,10 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
         } else {
           try {
             await api.sendReminder(title: _data.title, meetingDate: _data.meetingDate, task: t.text, owner: t.owner, email: t.email, due: t.due);
-            log.add(('Calendar reminder sent to ${t.owner.isNotEmpty ? t.owner : t.email} for ${DateFormat('d MMM').format(DateTime.parse(t.due))}: “${t.text}”', true));
+            log.add((
+              'Calendar reminder sent to ${t.owner.isNotEmpty ? t.owner : t.email} for ${DateFormat('d MMM').format(DateTime.parse(t.due))}: “${t.text}”',
+              true,
+            ));
           } on ApiException catch (e) {
             log.add(('Reminder not sent for “${t.text}”: ${e.message}', false));
           }
@@ -179,7 +183,10 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
           final t = c.task;
           final (ev, isNew) = upsertTaskEvent(cal, key: t.key, task: t.text, due: t.due, meeting: _data.title);
           widget.session.changed(item: cal);
-          log.add(('${isNew ? 'Added to' : 'Updated in'} your calendar “${strOf(cal['name'])}” on ${DateFormat('d MMM').format(DateTime.parse(t.due))}: “${t.text}”', true));
+          log.add((
+            '${isNew ? 'Added to' : 'Updated in'} your calendar “${strOf(cal['name'])}” on ${DateFormat('d MMM').format(DateTime.parse(t.due))}: “${t.text}”',
+            true,
+          ));
           final synced = await syncEvent(cal, ev, isNew ? CalendarChange.create : CalendarChange.update);
           if (synced != null) log.add((synced, !synced.startsWith('Not sent')));
           widget.session.changed(item: cal);
@@ -228,110 +235,113 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
       appBar: AppBar(title: const Text('Share & reminders')),
       body: FairyBackdrop(
         sparkles: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
           children: [
-            NestiyBubble(
-              pose: NestiyPose.wink,
-              text: 'I’ll email the minutes to everyone, send each owner a calendar reminder for their task, and help with any action item.',
-            ),
-            if (_capsError != null || (caps != null && !caps.email))
-              Card(
-                color: AppColors.notice,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    _capsError ?? 'Email isn’t set up on the Nestiy website yet, so minutes and reminders can’t be sent. (The site owner adds a mailbox in api/config.php.)',
-                  ),
-                ),
-              ),
-            const SizedBox(height: 8),
-            Text('Email the minutes', style: heading(19)),
-            const SizedBox(height: 6),
-            GlassCard(
-              padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.only(left: 8),
-                    title: const Text('Email the minutes as a PDF'),
-                    value: _sendMinutes && _canEmail,
-                    onChanged: _canEmail ? (v) => setState(() => _sendMinutes = v) : null,
+                  NestiyBubble(
+                    pose: NestiyPose.wink,
+                    text: 'I’ll email the minutes to everyone, send each owner a calendar reminder for their task, and help with any action item.',
                   ),
-                  if (_data.attendees.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(8, 0, 0, 8),
-                      child: Text('No attendees yet. Add people in Take minutes, or type emails below.', style: TextStyle(color: AppColors.muted)),
-                    ),
-                  for (var i = 0; i < _data.attendees.length; i++)
-                    Row(
-                      children: [
-                        Checkbox(value: _to[i], onChanged: (v) => setState(() => _to[i] = v ?? false)),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            _data.attendees[i].name,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
-                          ),
+                  if (_capsError != null || (caps != null && !caps.email))
+                    Card(
+                      color: AppColors.notice,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          _capsError ?? 'Email isn’t set up on the Nestiy website yet, so minutes and reminders can’t be sent. (The site owner adds a mailbox in api/config.php.)',
                         ),
-                        Expanded(
-                          flex: 3,
-                          child: TextFormField(
-                            initialValue: _data.attendees[i].email,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Text('Email the minutes', style: heading(19)),
+                  const SizedBox(height: 6),
+                  GlassCard(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SwitchListTile(
+                          contentPadding: const EdgeInsets.only(left: 8),
+                          title: const Text('Email the minutes as a PDF'),
+                          value: _sendMinutes && _canEmail,
+                          onChanged: _canEmail ? (v) => setState(() => _sendMinutes = v) : null,
+                        ),
+                        if (_data.attendees.isEmpty)
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(8, 0, 0, 8),
+                            child: Text('No attendees yet. Add people in Take minutes, or type emails below.', style: TextStyle(color: AppColors.muted)),
+                          ),
+                        for (var i = 0; i < _data.attendees.length; i++)
+                          Row(
+                            children: [
+                              Checkbox(value: _to[i], onChanged: (v) => setState(() => _to[i] = v ?? false)),
+                              Expanded(
+                                flex: 2,
+                                child: Text(
+                                  _data.attendees[i].name,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 3,
+                                child: TextFormField(
+                                  initialValue: _data.attendees[i].email,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autocorrect: false,
+                                  decoration: const InputDecoration(hintText: 'email', isDense: true),
+                                  onChanged: (v) => _attendeeEmail(i, v),
+                                ),
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: TextField(
+                            controller: _extra,
                             keyboardType: TextInputType.emailAddress,
                             autocorrect: false,
-                            decoration: const InputDecoration(hintText: 'email', isDense: true),
-                            onChanged: (v) => _attendeeEmail(i, v),
+                            decoration: const InputDecoration(labelText: 'Also send to (emails)', isDense: true),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: TextField(
+                            controller: _note,
+                            minLines: 1,
+                            maxLines: 4,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: const InputDecoration(labelText: 'Message (optional)', isDense: true),
                           ),
                         ),
                       ],
                     ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: TextField(
-                      controller: _extra,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      decoration: const InputDecoration(labelText: 'Also send to (emails)', isDense: true),
-                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: TextField(
-                      controller: _note,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Message (optional)', isDense: true),
-                    ),
-                  ),
+                  const SizedBox(height: 18),
+                  Text('Action items', style: heading(19)),
+                  const SizedBox(height: 6),
+                  if (_tasks.isEmpty) Text('No action items yet. Add them in Take minutes → Action items.', style: TextStyle(color: AppColors.muted)),
+                  if (_tasks.any((c) => _isMine(c.task))) _myCalendarRow(),
+                  for (final c in _tasks) ...[_taskCard(c, caps), const SizedBox(height: 10)],
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            Text('Action items', style: heading(19)),
-            const SizedBox(height: 6),
-            if (_tasks.isEmpty)
-              Text('No action items yet. Add them in Take minutes → Action items.', style: TextStyle(color: AppColors.muted)),
-            if (_tasks.any((c) => _isMine(c.task))) _myCalendarRow(),
-            for (final c in _tasks) ...[_taskCard(c, caps), const SizedBox(height: 10)],
+            BottomActions(
+              primary: FilledButton.icon(
+                onPressed: _sending || !_canEmail ? null : _send,
+                icon: _sending
+                    ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onPrimary))
+                    : const Icon(Icons.send),
+                label: Text(_sending ? 'Sending…' : 'Send'),
+              ),
+            ),
           ],
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-          child: FilledButton.icon(
-            onPressed: _sending || !_canEmail ? null : _send,
-            icon: _sending
-                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.onPrimary))
-                : const Icon(Icons.send),
-            label: Text(_sending ? 'Sending…' : 'Send'),
-          ),
         ),
       ),
     );
@@ -391,14 +401,20 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
           Row(
             children: [
               Expanded(
-                child: Text(t.text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
+                child: Text(
+                  t.text,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                ),
               ),
               if (_isMine(t))
                 Container(
                   margin: const EdgeInsets.only(right: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: AppColors.blue.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(10)),
-                  child: Text('You', style: TextStyle(fontSize: 12, color: AppColors.ink, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'You',
+                    style: TextStyle(fontSize: 12, color: AppColors.ink, fontWeight: FontWeight.w700),
+                  ),
                 ),
               if (t.status.isNotEmpty)
                 Container(
@@ -423,7 +439,13 @@ class _ShareMinutesPageState extends State<ShareMinutesPage> {
                         isExpanded: true,
                         decoration: const InputDecoration(labelText: 'Owner', isDense: true),
                         hint: Text(t.owner.isEmpty ? 'Choose' : t.owner),
-                        items: [for (final n in names) DropdownMenuItem(value: n, child: Text(n, overflow: TextOverflow.ellipsis))],
+                        items: [
+                          for (final n in names)
+                            DropdownMenuItem(
+                              value: n,
+                              child: Text(n, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
                         onChanged: (v) => setState(() {
                           t.owner = v ?? '';
                           t.email = emailFor(t.owner, _data.attendees);

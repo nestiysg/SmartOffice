@@ -546,6 +546,10 @@ void main() {
     await tester.tap(find.byTooltip('Choose an attendee'));
     await tester.pumpAndSettle();
     await shot(tester, 'owner_picker');
+    // the list is as wide as the field it fills
+    final field = tester.getRect(find.widgetWithText(TextField, 'Owner'));
+    final menu = tester.getRect(find.ancestor(of: find.text('Bo Tan').last, matching: find.byType(Material)).first);
+    expect(menu.width, closeTo(field.width, 1));
     await tester.tap(find.text('Bo Tan').last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Bo Tan'), findsOneWidget);
@@ -734,6 +738,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Send this to an AI service?'), findsNothing);
     expect(api.calls.length, 2);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('with the keyboard open, Done and Next stay above it', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    expect(find.byKey(const ValueKey('keyboard-done')), findsNothing);
+    await tester.tap(find.widgetWithText(TextField, 'Location'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3); // the keyboard
+    await tester.pumpAndSettle();
+    final done = find.byKey(const ValueKey('keyboard-done'));
+    expect(done, findsOneWidget);
+    final next = find.text('Next: Attendees');
+    expect(tester.getRect(next).bottom, lessThan(844 - 336));
+    await shot(tester, 'keyboard_bar');
+    await tester.tap(done);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus?.context?.widget is EditableText, isFalse);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Attendees'), findsWidgets);
     await tester.pump(const Duration(seconds: 2));
   });
 }
