@@ -584,6 +584,8 @@ void main() {
     final field = tester.getRect(find.widgetWithText(TextField, 'Owner'));
     final menu = tester.getRect(find.ancestor(of: find.text('Bo Tan').last, matching: find.byType(Material)).first);
     expect(menu.width, closeTo(field.width, 1));
+    expect(menu.top, greaterThanOrEqualTo(field.bottom)); // just under the field
+    expect(menu.top - field.bottom, lessThan(30));
     await tester.tap(find.text('Bo Tan').last);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Bo Tan'), findsOneWidget);
@@ -798,5 +800,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Attendees'), findsWidgets);
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the attendee list opens at the field after the keyboard closes', (tester) async {
+    final office = newOffice('Head office');
+    final minutes = createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
+    final attendees = itemPages(minutes).expand(pageObjects).where((o) => o['type'] == 'table').elementAt(1)['cells'] as List;
+    attendees[1] = ['Nilanka', 'Chair', '', 'Present'];
+    (office['items'] as List).add(minutes);
+    final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
+    await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    await tester.tap(find.text('3. Agenda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add agenda item'));
+    await tester.pumpAndSettle();
+    // typing the agenda item: the keyboard is up and the sheet sits above it
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Choose an attendee'));
+    await tester.pump(const Duration(milliseconds: 120));
+    tester.view.resetViewInsets(); // the keyboard goes away
+    await tester.pumpAndSettle();
+    final field = tester.getRect(find.widgetWithText(TextField, 'Presenter'));
+    final menu = tester.getRect(find.ancestor(of: find.text('Nilanka').last, matching: find.byType(Material)).first);
+    expect(menu.width, closeTo(field.width, 1));
+    // next to the field: under it, or above it when there's no room below
+    expect((menu.top - field.bottom).abs() < 30 || (field.top - menu.bottom).abs() < 30, isTrue);
+    await shot(tester, 'presenter_picker');
+    await tester.tap(find.text('Nilanka').last);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Nilanka'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
   });
 }
