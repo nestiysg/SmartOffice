@@ -47,7 +47,7 @@ class GuestStore {
 
   /// The free plan with usage counted over these Offices, as the server reports it.
   Map<String, dynamic> planJson() {
-    final total = <String, int>{'notes': 0, 'designs': 0, 'minutes': 0, 'bytes': 0};
+    final total = <String, int>{'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 0, 'bytes': 0};
     final by = <String, Map<String, int>>{};
     offices.forEach((id, o) {
       final c = {...countKinds(o), 'bytes': officeBytes(o)};

@@ -86,10 +86,9 @@ int meetingCount(Map item) {
 
 /// Same counting as count_kinds() in api/plans.php.
 Map<String, int> countKinds(Map<String, dynamic> office) {
-  final c = {'notes': 0, 'designs': 0, 'minutes': 0};
+  final c = {'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 0};
   for (final it in officeItems(office)) {
     final kind = ItemKind.fromId(it['kind'] as String?);
-    if (!kind.counted) continue;
     c[kind.limitKey] = c[kind.limitKey]! + (kind == ItemKind.minutes ? meetingCount(it) : 1);
   }
   return c;

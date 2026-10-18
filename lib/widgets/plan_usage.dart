@@ -17,12 +17,14 @@ class PlanUsageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[
       for (final kind in ItemKind.limited)
-        _UsageBar(
-          label: kind.plural[0].toUpperCase() + kind.plural.substring(1),
-          used: plan.usage[kind.limitKey] ?? 0,
-          limit: plan.limitFor(kind),
-          format: (n) => '$n',
-        ),
+        // calendars show once the website gives them a limit
+        if (kind != ItemKind.calendar || plan.limitFor(kind) != null)
+          _UsageBar(
+            label: kind.plural[0].toUpperCase() + kind.plural.substring(1),
+            used: plan.usage[kind.limitKey] ?? 0,
+            limit: plan.limitFor(kind),
+            format: (n) => '$n',
+          ),
       _UsageBar(label: 'Storage', used: plan.usage['bytes'] ?? 0, limit: plan.storageLimitBytes, format: formatBytes),
     ];
     final expiry = plan.expiresAt;
@@ -100,11 +102,7 @@ class _UsageBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: full ? AppColors.danger : AppColors.muted,
-                  fontWeight: full ? FontWeight.w600 : FontWeight.w400,
-                ),
+                style: TextStyle(fontSize: 13, color: full ? AppColors.danger : AppColors.muted, fontWeight: full ? FontWeight.w600 : FontWeight.w400),
               ),
             ),
           ],

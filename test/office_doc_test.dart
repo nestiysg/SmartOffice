@@ -51,7 +51,7 @@ void main() {
       items.add(newItem(ItemKind.design, 'd1'));
       items.add(newItem(ItemKind.minutes, 'm1')..['meetings'] = [{}, {}, {}]);
       items.add({'id': 'x', 'kind': 'mystery', 'pages': []}); // unknown kinds count as notes
-      expect(countKinds(office), {'notes': 3, 'designs': 1, 'minutes': 3});
+      expect(countKinds(office), {'notes': 3, 'designs': 1, 'minutes': 3, 'calendars': 0});
     });
 
     test('ids use only characters the server accepts', () {

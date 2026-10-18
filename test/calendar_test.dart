@@ -58,7 +58,7 @@ void main() {
   test('events by day, several days, and invitations in UTC', () {
     final cal = newCalendarItem('Team');
     expect(itemSubtitle(cal), 'Calendar · 0 events');
-    expect(countKinds({'items': [cal]}), {'notes': 0, 'designs': 0, 'minutes': 0}); // not a note
+    expect(countKinds({'items': [cal]}), {'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 1});
     final e = newEvent(day: DateTime(2026, 10, 20))
       ..['title'] = 'Offsite'
       ..['endDate'] = '2026-10-22'
