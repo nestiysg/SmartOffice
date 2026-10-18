@@ -317,13 +317,26 @@ class _AnswerFieldState extends State<AnswerField> {
 
   /// The attendees in a list as wide as the field, just under it.
   Future<void> _choosePerson() async {
+    // Close the keyboard first and wait for it to go: the sheet moves back down, so the
+    // field is somewhere else once it has gone.
+    final view = View.of(context);
+    FocusManager.instance.primaryFocus?.unfocus();
+    for (var i = 0; i < 20 && view.viewInsets.bottom > 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final box = _fieldKey.currentContext?.findRenderObject() as RenderBox?;
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (box == null || overlay == null) return;
     final r = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    // under the field, or above it when there isn't room below
+    final menuH = widget.people.length * 52.0 + 16;
+    final roomBelow = overlay.size.height - MediaQuery.paddingOf(context).bottom - 8 - (r.bottom + 4);
+    final top = menuH <= roomBelow ? r.bottom + 4 : r.top - 4 - menuH;
     final v = await showMenu<String>(
       context: context,
-      position: RelativeRect.fromRect(Rect.fromLTWH(r.left, r.bottom + 4, r.width, 0), Offset.zero & overlay.size),
+      position: RelativeRect.fromRect(Rect.fromLTWH(r.left, top, r.width, 0), Offset.zero & overlay.size),
       constraints: BoxConstraints.tightFor(width: r.width),
       color: AppColors.sheet,
       elevation: 8,
