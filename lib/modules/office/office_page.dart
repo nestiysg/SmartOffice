@@ -13,6 +13,9 @@ import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
 import '../../widgets/dialogs.dart';
+import '../../services/library.dart';
+import '../../services/plan_rules.dart' show officeBytes;
+import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../editor/item_editor_page.dart';
@@ -25,7 +28,15 @@ import 'save_status.dart';
 
 /// One Office: its notes, designs and meeting minutes.
 class OfficePage extends StatefulWidget {
-  const OfficePage({super.key, required this.office, required this.serverUpdatedAt, this.isNew = false});
+  const OfficePage({
+    super.key,
+    required this.office,
+    required this.serverUpdatedAt,
+    this.isNew = false,
+    this.openItemId,
+    this.create,
+    this.onOpen,
+  });
 
   /// Route name, so screens deeper in can go back to the Office.
   static const route = '/office';
@@ -33,6 +44,15 @@ class OfficePage extends StatefulWidget {
   final Map<String, dynamic> office;
   final int? serverUpdatedAt;
   final bool isNew;
+
+  /// Opens this item straight away.
+  final String? openItemId;
+
+  /// Starts a new item of this kind straight away.
+  final ItemKind? create;
+
+  /// Runs once the Office is open (for example to show Ask Nestiy for a task).
+  final void Function(OfficeSession session)? onOpen;
 
   @override
   State<OfficePage> createState() => _OfficePageState();
@@ -52,7 +72,16 @@ class _OfficePageState extends State<OfficePage> {
     );
     _problems = session.problems.stream.listen(_onProblem);
     if (widget.isNew) session.changed();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final open = widget.openItemId == null ? null : session.itemById(widget.openItemId!);
+      if (open != null) _open(open);
+      if (widget.create != null) _create(widget.create!);
+      widget.onOpen?.call(session);
+    });
   }
+
+  ItemKind? _filter;
 
   @override
   void dispose() {
@@ -213,34 +242,100 @@ class _OfficePageState extends State<OfficePage> {
         if (await _leave() && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Obx(() {
-            session.revision.value;
-            return GestureDetector(
-              onTap: _rename,
-              child: Text(session.name, overflow: TextOverflow.ellipsis),
-            );
-          }),
-          actions: [
-            SaveStatus(session: session),
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'rename') _rename();
-              },
-              itemBuilder: (_) => const [PopupMenuItem(value: 'rename', child: Text('Rename Office'))],
-            ),
-          ],
-        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         floatingActionButton: FloatingActionButton.extended(onPressed: _showCreateSheet, icon: const Icon(Icons.add), label: const Text('New')),
         body: FairyBackdrop(
-          child: Column(
-            children: [
-              const GuestBanner(),
-              Expanded(child: _itemsList()),
-            ],
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+                  child: Row(
+                    children: [
+                      RoundButton(icon: Icons.arrow_back_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+                      const Spacer(),
+                      SaveStatus(session: session),
+                      const SizedBox(width: 6),
+                      PopupMenuButton<String>(
+                        tooltip: 'Office menu',
+                        onSelected: (v) {
+                          if (v == 'rename') _rename();
+                        },
+                        itemBuilder: (_) => const [PopupMenuItem(value: 'rename', child: Text('Rename Office'))],
+                        child: const IgnorePointer(child: RoundButton(icon: Icons.more_horiz_rounded)),
+                      ),
+                    ],
+                  ),
+                ),
+                const GuestBanner(),
+                Expanded(child: _itemsList()),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  List<PopupMenuEntry<String>> _menuFor(Map<String, dynamic> item) {
+    final kind = ItemKind.fromId(item['kind'] as String?);
+    return [
+      if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
+      const PopupMenuItem(value: 'rename', child: Text('Rename')),
+      if (kind != ItemKind.calendar) const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+      PopupMenuItem(
+        value: 'delete',
+        child: Text('Delete', style: TextStyle(color: AppColors.danger)),
+      ),
+    ];
+  }
+
+  Widget _tile(Map<String, dynamic> item, {double size = 148}) {
+    final updated = DateTime.fromMillisecondsSinceEpoch(numOr(item['updatedAt'], 0).toInt());
+    return CoverTile(
+      key: ValueKey('item-${strOf(item['id'])}'),
+      size: size,
+      cover: ItemCover(item: item),
+      title: strOf(item['name']),
+      subtitle: itemLine(item),
+      badge: shortDate(updated) == 'Today' && ItemKind.fromId(item['kind'] as String?) != ItemKind.calendar ? 'Edited today' : null,
+      menu: TileMenu(key: ValueKey('item-menu-${strOf(item['id'])}'), items: _menuFor(item), onSelected: (v) => _itemMenu(item, v)),
+      onTap: () => _open(item),
+    );
+  }
+
+  /// "3 action items due this week" or the next event in this Office's calendars.
+  Widget? _comingUp(List<Map<String, dynamic>> items) {
+    final today = DateTime.now();
+    final mine = [for (final i in items) OfficeItem(strOf(session.office['id']), session.name, i)];
+    final tasks = openTasksIn(mine).where((t) => t.due != null && !t.due!.isAfter(today.add(const Duration(days: 7)))).toList();
+    if (tasks.isNotEmpty) {
+      final t = tasks.first;
+      return FeatureCard(
+        key: const ValueKey('coming-up'),
+        title: '${tasks.length} action item${tasks.length == 1 ? '' : 's'} due this week',
+        subtitle: TextSpan(
+          children: [
+            TextSpan(text: t.task.text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep)),
+            TextSpan(text: ' · due ${DateFormat('EEE d MMM').format(t.due!)}'),
+          ],
+        ),
+        art: TearCalendar.until(t.due!, today),
+        onTap: () {
+          if (!mounted) return;
+          Get.to(() => ShareMinutesPage(session: session, itemId: t.minutes.id));
+        },
+      );
+    }
+    final next = upcomingIn(mine, today, days: 14).where((e) => !e.holiday).firstOrNull;
+    if (next == null) return null;
+    return FeatureCard(
+      key: const ValueKey('coming-up'),
+      title: '${next.title} ${dateOnly(next.start) == dateOnly(today) ? 'is today' : 'is coming up'}',
+      subtitle: TextSpan(text: eventWhen(next.event)),
+      art: TearCalendar.until(next.start, today),
+      onTap: () => _open(next.calendar.item),
     );
   }
 
@@ -248,53 +343,76 @@ class _OfficePageState extends State<OfficePage> {
     return Obx(() {
       session.revision.value;
       final items = session.items..sort((a, b) => numOr(b['updatedAt'], 0).compareTo(numOr(a['updatedAt'], 0)));
+      final filter = _filter;
+      List<Map<String, dynamic>> ofKind(ItemKind k) => items.where((i) => ItemKind.fromId(i['kind'] as String?) == k).toList();
+      final header = <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+          child: GestureDetector(
+            onTap: _rename,
+            child: Text(session.name, style: heading(32, weight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 6, 22, 6),
+          child: Text(
+            '${items.length} item${items.length == 1 ? '' : 's'} · ${formatBytes(officeBytes(session.office))}',
+            style: TextStyle(color: AppColors.muted, fontSize: 14),
+          ),
+        ),
+        KindChips(selected: filter, onChanged: (k) => setState(() => _filter = k)),
+      ];
       if (items.isEmpty) {
-        return const Center(
-          child: SingleChildScrollView(
-            child: NestiyMessage(
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            ...header,
+            const SizedBox(height: 30),
+            const NestiyMessage(
               pose: NestiyPose.working,
               title: 'Ready when you are',
               message: 'Tap New to start a note, a design or meeting minutes. I’ll keep it saved and in sync with the website.',
             ),
-          ),
+          ],
         );
       }
-      return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, i) {
-          final item = items[i];
-          final kind = ItemKind.fromId(item['kind'] as String?);
-          final updated = DateTime.fromMillisecondsSinceEpoch(numOr(item['updatedAt'], 0).toInt());
-          return GlassCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-              leading: KindIcon(kind: kind),
-              title: Text(
-                strOf(item['name']),
-                style: heading(16.5, weight: FontWeight.w800),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text('${itemSubtitle(item)} · ${DateFormat.yMMMd().format(updated)}'),
-              onTap: () => _open(item),
-              trailing: PopupMenuButton<String>(
-                onSelected: (v) => _itemMenu(item, v),
-                itemBuilder: (_) => [
-                  if (kind == ItemKind.minutes) const PopupMenuItem(value: 'send', child: Text('Email & reminders')),
-                  const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                  if (kind != ItemKind.calendar) const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text('Delete', style: TextStyle(color: AppColors.danger)),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      if (filter != null) {
+        final list = ofKind(filter);
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            ...header,
+            const SizedBox(height: 14),
+            if (list.isEmpty)
+              NestiyMessage(pose: NestiyPose.sleeping, title: 'No ${filter.plural} here yet', message: 'Tap New to start one.')
+            else
+              TileGrid(count: list.length, builder: (size, i) => _tile(list[i], size: size)),
+          ],
+        );
+      }
+      final coming = _comingUp(items);
+      Widget section(String title, ItemKind kind) {
+        final list = ofKind(kind);
+        if (list.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionTitle(title, onMore: () => setState(() => _filter = kind)),
+            TileRow(children: [for (final i in list) _tile(i)]),
+          ],
+        );
+      }
+
+      return ListView(
+        padding: const EdgeInsets.only(bottom: 120),
+        children: [
+          ...header,
+          ?coming,
+          section('Meeting minutes', ItemKind.minutes),
+          section('Notes', ItemKind.note),
+          section('Designs', ItemKind.design),
+          section('Calendars', ItemKind.calendar),
+        ],
       );
     });
   }
@@ -307,12 +425,12 @@ class KindIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, List<Color> colors) = switch (kind) {
-      ItemKind.note => (Icons.edit_note_rounded, [Color(0xFF8CCBE6), AppColors.blue]),
-      ItemKind.design => (Icons.auto_awesome_mosaic_rounded, const [Color(0xFFD3C7F7), Color(0xFF9D8DE4)]),
-      ItemKind.minutes => (Icons.groups_rounded, const [Color(0xFFFCC9A4), Color(0xFFEE8D72)]),
-      ItemKind.calendar => (Icons.calendar_month_rounded, const [Color(0xFF9FE0D8), Color(0xFF4FB3C9)]),
-    };
-    return ClayTile(icon: icon, colors: colors, size: size);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(size * 0.3)),
+      padding: EdgeInsets.all(size * 0.14),
+      child: KindArt(kind, size: size * 0.72),
+    );
   }
 }

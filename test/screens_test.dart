@@ -26,7 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
 import 'package:smart_office/office/minutes_share.dart';
-import 'package:smart_office/widgets/fairy.dart';
 
 /// Stands in for the server: keeps saves in memory.
 class FakeOfficeApi extends OfficeApi {
@@ -271,9 +270,10 @@ void main() {
 
   testWidgets('deleting an item asks first', (tester) async {
     final office = newOffice('Head office');
-    (office['items'] as List).add(newItem(ItemKind.design, 'Floor plan'));
+    final design = newItem(ItemKind.design, 'Floor plan');
+    (office['items'] as List).add(design);
     await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.descendant(of: find.byType(GlassCard), matching: find.byType(PopupMenuButton<String>)));
+    await tester.tap(find.byKey(ValueKey('item-menu-${design['id']}')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
@@ -596,11 +596,10 @@ void main() {
   testWidgets('dark theme, like the website', (tester) async {
     await pumpApp(tester, const OfficesPage());
     expect(AppColors.dark, isFalse);
-    await tester.tap(find.byTooltip('Dark theme'));
+    Get.find<ThemeController>().set(ThemeChoice.dark);
     await tester.pumpAndSettle();
     expect(AppColors.dark, isTrue);
     expect(Get.find<ThemeController>().choice.value, ThemeChoice.dark);
-    expect(find.byTooltip('Light theme'), findsOneWidget);
     await shot(tester, 'dark_offices');
 
     final office = newOffice('Head office');
@@ -640,7 +639,7 @@ void main() {
     expect(find.text('Free plan'), findsOneWidget);
     await shot(tester, 'guest_offices');
 
-    await tester.tap(find.byTooltip('Account'));
+    await tester.tap(find.byKey(const ValueKey('tab-account')));
     await tester.pumpAndSettle();
     expect(find.text('You’re a guest'), findsOneWidget);
     await shot(tester, 'guest_account');
@@ -658,6 +657,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('🇸🇬  Singapore'), findsOneWidget);
     await shot(tester, 'register_country');
+    // GetX closes its listeners on a zero timer: let them run before the test ends
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 10));
   });
 
   testWidgets('the account shows the country and Go Pro', (tester) async {
@@ -676,7 +678,7 @@ void main() {
     await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
     await tester.tap(find.text('New'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Meeting minutes'));
+    await tester.tap(find.text('Meeting minutes').last);
     await tester.pumpAndSettle();
     expect(find.text('Continue from an earlier meeting?'), findsOneWidget);
     expect(find.textContaining('is attached below the new meeting'), findsOneWidget);

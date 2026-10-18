@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 import 'api/api_client.dart';
 import 'app/theme.dart';
 import 'modules/auth/login_page.dart';
-import 'modules/offices/offices_page.dart';
+import 'modules/home/home_shell.dart';
 import 'services/auth_service.dart';
 import 'services/calendar_api.dart';
 import 'services/holiday_api.dart';
@@ -72,7 +72,7 @@ class AuthGate extends StatelessWidget {
       }
       final u = auth.user.value!;
       // A new page when a guest signs in, so it lists the account's Offices.
-      return OfficesPage(key: ValueKey(u.guest ? 'guest' : 'user-${u.id}'));
+      return HomeShell(key: ValueKey(u.guest ? 'guest' : 'user-${u.id}'));
     });
   }
 }

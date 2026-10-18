@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Nestiy colours, in the website's two themes (assets/css/theme-fairy.css):
-/// light = the soft blue fairy sky, dark = the twilight night with peach-gold glow.
-/// Taken from the official character (brand/nestiy-turnaround.jpg): the sky, the
-/// coral roof, the blue chimney, the iridescent wings and the peach glow.
+/// Nestiy colours: a clean, bright light theme (white cards on soft grey, coral
+/// accents) and the twilight night in the dark theme. Accents come from the official
+/// character (brand/nestiy-turnaround.jpg): the coral roof, the blue chimney, the
+/// iridescent wings and the peach glow.
 ///
 /// The colours follow [dark], which [ThemeController] sets before the app rebuilds.
 class AppColors {
@@ -15,13 +15,13 @@ class AppColors {
 
   static Color _p(int light, int night) => Color(dark ? night : light);
 
-  // Sky background, top to bottom.
-  static Color get skyTop => _p(0xFFD7E9F8, 0xFF0B1029);
-  static Color get skyMid => _p(0xFFEAF2FB, 0xFF141A44);
-  static Color get skyBottom => _p(0xFFF7EEF6, 0xFF2C1C4E);
+  // Page background, top to bottom.
+  static Color get skyTop => _p(0xFFFFFFFF, 0xFF1B2257);
+  static Color get skyMid => _p(0xFFF8F8FB, 0xFF111539);
+  static Color get skyBottom => _p(0xFFF4F4F8, 0xFF0E1230);
 
   /// Coral roof by day, peach glow at night: buttons and highlights.
-  static Color get primary => _p(0xFFEA7F74, 0xFFFFCB8E);
+  static Color get primary => _p(0xFFE9776C, 0xFFFFCB8E);
 
   /// Accent text and icons.
   static Color get primaryDeep => _p(0xFFD86C64, 0xFFF29E94);
@@ -36,32 +36,39 @@ class AppColors {
   static Color get peach => _p(0xFFFDE3C8, 0xFFFFD9A8);
 
   /// Soft fill for chips, progress tracks and selected states.
-  static Color get soft => _p(0xFFEEF0FB, 0xFF272B5A);
+  static Color get soft => _p(0xFFECEDF3, 0xFF2B3270);
 
-  static Color get deep => _p(0xFF2F3A68, 0xFFFFF6EA); // headings
-  static Color get ink => _p(0xFF3A3F5E, 0xFFECE9F7); // body text
-  static Color get muted => _p(0xFF7F86A8, 0xFFA3A6C8);
+  static Color get deep => _p(0xFF222634, 0xFFF3F1FA); // headings
+  static Color get ink => _p(0xFF2B2F45, 0xFFECE9F7); // body text
+  static Color get muted => _p(0xFF6E7391, 0xFFA3A6C8);
   static Color get success => _p(0xFF55B68A, 0xFF7EE0B5);
   static Color get amber => _p(0xFFF0AE57, 0xFFF2B84B);
   static Color get danger => _p(0xFFE0665E, 0xFFFF6B5E);
   static Color get surface => skyMid;
-  static Color get line => _p(0xFFE3E6F5, 0xFF30356A);
+  static Color get line => _p(0xFFE7E8F0, 0xFF2C3266);
 
-  /// Frosted-glass cards and their rim.
-  static Color get card => _p(0xE6FFFFFF, 0xD91A1F48);
-  static Color get cardRim => _p(0xF2FFFFFF, 0x2EC8BDF2);
+  /// Cards and their rim.
+  static Color get card => _p(0xFFFFFFFF, 0xFF1B2150);
+  static Color get cardRim => _p(0x00FFFFFF, 0x1FC8BDF2);
 
   /// Sheets, dialogs, menus and bars that sit on top.
   static Color get sheet => _p(0xFFFFFFFF, 0xFF181D45);
+
+  /// The tab bar.
+  static Color get bar => _p(0xFFFFFFFF, 0xFF141940);
+
+  /// Floating dark pill buttons ("+ New").
+  static Color get pill => _p(0xFF222634, 0xFFFFCB8E);
+  static Color get onPill => _p(0xFFFFFFFF, 0xFF2A1734);
 
   /// Text field background.
   static Color get field => _p(0xFFFFFFFF, 0xFF1D2250);
 
   /// Soft shadow under cards and bars.
-  static Color get shadow => _p(0xFF8D8FC8, 0xFF04061A);
+  static Color get shadow => _p(0xFF282C5A, 0xFF000000);
 
   /// Light veil behind dialogs.
-  static Color get barrier => _p(0x663E4580, 0x99040618);
+  static Color get barrier => _p(0x66222634, 0x99040618);
 
   /// Warning and notice cards.
   static Color get notice => _p(0xFFFFF4E4, 0xFF3A2E3A);
@@ -109,8 +116,8 @@ ThemeData buildTheme() {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: AppColors.cardRim, width: 1.2),
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: AppColors.cardRim, width: 1),
       ),
     ),
     listTileTheme: ListTileThemeData(iconColor: AppColors.deep, textColor: AppColors.ink),
@@ -160,10 +167,10 @@ ThemeData buildTheme() {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.primary,
-      foregroundColor: AppColors.onPrimary,
-      elevation: 3,
-      extendedTextStyle: heading(16, color: AppColors.onPrimary),
+      backgroundColor: AppColors.pill,
+      foregroundColor: AppColors.onPill,
+      elevation: 6,
+      extendedTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 15.5, fontWeight: FontWeight.w600, color: AppColors.onPill),
       shape: const StadiumBorder(),
     ),
     dialogTheme: DialogThemeData(
@@ -186,7 +193,7 @@ ThemeData buildTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.field,
-      selectedColor: dark ? const Color(0xFF4A3550) : const Color(0xFFFBDCD7),
+      selectedColor: AppColors.soft,
       side: BorderSide(color: AppColors.line),
       labelStyle: TextStyle(fontFamily: 'Inter', color: AppColors.ink),
       checkmarkColor: AppColors.primaryDeep,

@@ -4,19 +4,28 @@ import 'package:intl/intl.dart';
 
 import '../../api/api_client.dart';
 import '../../app/theme.dart';
+import '../../models/user.dart';
+import '../../office/calendar_doc.dart';
 import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
+import '../../services/library.dart';
 import '../../services/office_api.dart';
-import '../../services/theme_controller.dart';
+import '../../widgets/airy.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../../widgets/plan_usage.dart';
 import '../account/account_page.dart';
+import '../home/ask_tab.dart';
+import '../home/calendar_tab.dart';
+import '../home/nav.dart';
+import '../home/search_page.dart';
 import '../office/office_page.dart';
 
-/// "My Offices": everything this account has saved, on the website or in the app.
+/// The home screen ("My Offices"): search, what's coming up, the Offices, Nestiy's
+/// tips and the items worked on last. Everything this account has saved, on the
+/// website or in the app.
 class OfficesPage extends StatefulWidget {
   const OfficesPage({super.key});
 
@@ -27,8 +36,13 @@ class OfficesPage extends StatefulWidget {
 class _OfficesPageState extends State<OfficesPage> {
   final _auth = Get.find<AuthService>();
   final _officeApi = Get.find<OfficeApi>();
-  List<OfficeSummary>? _offices;
-  String? _error;
+  final _lib = Library.instance;
+
+  /// The chip picked: null = All.
+  ItemKind? _kind;
+
+  /// "See all" Offices.
+  bool _allOffices = false;
 
   @override
   void initState() {
@@ -85,28 +99,8 @@ class _OfficesPageState extends State<OfficesPage> {
   }
 
   Future<void> _load() async {
-    try {
-      final list = await _officeApi.list();
-      _auth.refresh().catchError((_) {}); // usage may have changed on the website
-      if (mounted) {
-        setState(() {
-          _offices = list;
-          _error = null;
-        });
-      }
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
-  }
-
-  Future<void> _open(String id) async {
-    try {
-      final loaded = await BusyOverlay.run(() => _officeApi.get(id), label: 'Opening…');
-      await Get.to(() => OfficePage(office: loaded.office, serverUpdatedAt: loaded.serverUpdatedAt), routeName: OfficePage.route);
-    } on ApiException catch (e) {
-      showMessage(e.message, error: true);
-    }
-    _load();
+    _auth.refresh().catchError((_) {}); // usage may have changed on the website
+    await _lib.reload();
   }
 
   Future<void> _create() async {
@@ -133,116 +127,246 @@ class _OfficesPageState extends State<OfficesPage> {
     _load();
   }
 
+  void _goTab(HomeTab tab, Widget Function() page) {
+    if (!showTab(tab)) Get.to(page);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final offices = _offices;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Offices'),
-        backgroundColor: AppColors.skyTop,
-        actions: [
-          const ThemeButton(),
-          IconButton(
-            tooltip: 'Account',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () async {
-              await Get.to(() => const AccountPage());
-              _load();
-            },
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('New Office')),
       body: FairyBackdrop(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-            children: [
-              const GuestBanner(),
-              Obx(() {
-                final u = _auth.user.value;
-                if (u == null) return const SizedBox.shrink();
-                final first = u.name.trim().split(' ').first;
-                return Column(
-                  children: [
-                    NestiyBubble(
-                      text: u.guest
-                          ? 'Hi there! Start an Office and try everything: notes, designs, meeting minutes and calendars.'
-                          : '${first.isEmpty ? 'Hi there' : 'Hi $first'}! Pick an Office to keep working, or start a new one. Everything stays in sync with the website.',
-                    ),
-                    const SizedBox(height: 4),
-                    if (u.mustChangePassword)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          color: AppColors.notice,
-                          child: ListTile(
-                            leading: Icon(Icons.lock_reset, color: AppColors.amber),
-                            title: const Text('Please choose a new password'),
-                            subtitle: const Text('Your password was reset by an administrator.'),
-                            onTap: () => Get.to(() => const AccountPage()),
-                          ),
-                        ),
-                      ),
-                    PlanUsageCard(plan: u.plan, compact: true),
-                  ],
-                );
-              }),
-              const SizedBox(height: 16),
-              if (_error != null)
-                NestiyMessage(
-                  pose: NestiyPose.oops,
-                  title: 'I can’t reach your Offices',
-                  message: _error!,
-                  action: OutlinedButton(onPressed: _load, child: const Text('Try again')),
-                )
-              else if (offices == null)
-                const Padding(
-                  padding: EdgeInsets.only(top: 48),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (offices.isEmpty)
-                NestiyMessage(
-                  pose: NestiyPose.sleeping,
-                  title: 'No Offices yet',
-                  message:
-                      'An Office holds your notes, designs, meeting minutes and calendars. '
-                      'Tap New Office to start one${_auth.isGuest ? '.' : '; it appears on the website too.'}',
-                )
-              else
-                ...offices.map(
-                  (o) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: GlassCard(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                        leading: ClayTile(icon: Icons.home_work_rounded, colors: [Color(0xFFF6A79C), AppColors.primaryDeep]),
-                        title: Text(o.name, style: heading(17, weight: FontWeight.w800)),
-                        subtitle: Text(
-                          '${o.itemCount} item${o.itemCount == 1 ? '' : 's'} · ${formatBytes(o.sizeBytes)} · ${DateFormat.yMMMd().format(o.updatedAt)}',
-                        ),
-                        onTap: () => _open(o.id),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (v) {
-                            if (v == 'delete') _delete(o);
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text('Delete Office', style: TextStyle(color: AppColors.danger)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: Obx(() {
+              final offices = _lib.offices.value;
+              _lib.docs.length;
+              final error = _lib.error.value;
+              final u = _auth.user.value;
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 40),
+                children: [
+                  SearchPill(hint: 'Search notes, minutes, events', onTap: () => Get.to(() => const SearchPage())),
+                  KindChips(
+                    selected: _kind,
+                    onChanged: (k) => setState(() {
+                      _kind = k;
+                      _allOffices = false;
+                    }),
                   ),
-                ),
-            ],
+                  const GuestBanner(),
+                  if (u != null && u.mustChangePassword)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: Card(
+                        color: AppColors.notice,
+                        child: ListTile(
+                          leading: Icon(Icons.lock_reset, color: AppColors.amber),
+                          title: const Text('Please choose a new password'),
+                          subtitle: const Text('Your password was reset by an administrator.'),
+                          onTap: () => Get.to(() => const AccountPage()),
+                        ),
+                      ),
+                    ),
+                  if (error != null && offices == null)
+                    NestiyMessage(
+                      pose: NestiyPose.oops,
+                      title: 'I can’t reach your Offices',
+                      message: error,
+                      action: OutlinedButton(onPressed: _load, child: const Text('Try again')),
+                    )
+                  else if (offices == null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 80),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_kind != null)
+                    ..._kindView(_kind!)
+                  else if (_allOffices)
+                    ..._officesGrid(offices)
+                  else
+                    ..._home(offices, u),
+                ],
+              );
+            }),
           ),
         ),
       ),
     );
+  }
+
+  Widget _officeTile(OfficeSummary o, {double size = 148}) {
+    return CoverTile(
+      key: ValueKey('office-${o.id}'),
+      size: size,
+      cover: NestiyCover(seed: o.id),
+      title: o.name,
+      subtitle: '${o.itemCount} item${o.itemCount == 1 ? '' : 's'} · ${shortDate(o.updatedAt)}',
+      menu: TileMenu(
+        items: [
+          PopupMenuItem(
+            value: 'delete',
+            child: Text('Delete Office', style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+        onSelected: (v) {
+          if (v == 'delete') _delete(o);
+        },
+      ),
+      onTap: () => openOffice(o.id),
+    );
+  }
+
+  Widget _newOfficeTile({double size = 148}) {
+    return CoverTile(
+      key: const ValueKey('new-office'),
+      size: size,
+      cover: ColoredBox(
+        color: AppColors.soft,
+        child: Center(child: Icon(Icons.add_rounded, size: 46, color: AppColors.deep)),
+      ),
+      title: 'New Office',
+      subtitle: 'Start a new one',
+      onTap: _create,
+    );
+  }
+
+  Widget _itemTile(OfficeItem i, {double size = 186}) {
+    return CoverTile(
+      key: ValueKey('recent-${i.id}'),
+      size: size,
+      cover: ItemCover(item: i.item),
+      title: i.name,
+      subtitle: '${i.kind.label} · ${i.officeName}',
+      badge: shortDate(i.updated) == 'Today' && i.kind != ItemKind.calendar ? 'Edited today' : null,
+      onTap: () => openOffice(i.officeId, itemId: i.id),
+    );
+  }
+
+  /// The big card at the top: the next event, the tasks due soon, or a hello.
+  Widget _comingUp(String firstName) {
+    final today = DateTime.now();
+    final next = _lib.upcoming(today, days: 14).where((e) => !e.holiday).firstOrNull;
+    if (next != null) {
+      final loc = strOf(next.event['location']);
+      final allDay = next.event['allDay'] == true;
+      return FeatureCard(
+        key: const ValueKey('coming-up'),
+        title: '${next.title}\n${dateOnly(next.start) == dateOnly(today) ? 'is today' : 'is coming up'}',
+        subtitle: TextSpan(
+          children: [
+            TextSpan(
+              text: '${DateFormat('EEE d MMM').format(next.start)}${allDay ? '' : ' · ${DateFormat.jm().format(next.start)}'}',
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
+            ),
+            if (loc.isNotEmpty) TextSpan(text: ' · $loc'),
+          ],
+        ),
+        art: TearCalendar.until(next.start, today),
+        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id),
+      );
+    }
+    final soon = _lib.openTasks().where((t) => t.due != null && !t.due!.isAfter(today.add(const Duration(days: 7)))).toList();
+    if (soon.isNotEmpty) {
+      final t = soon.first;
+      return FeatureCard(
+        key: const ValueKey('coming-up'),
+        title: '${soon.length} action item${soon.length == 1 ? '' : 's'}\ndue this week',
+        subtitle: TextSpan(
+          children: [
+            TextSpan(text: t.task.text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep)),
+            TextSpan(text: ' · due ${DateFormat('EEE d MMM').format(t.due!)}'),
+          ],
+        ),
+        art: TearCalendar.until(t.due!, today),
+        onTap: () => _goTab(HomeTab.ask, () => const AskTab()),
+      );
+    }
+    return FeatureCard(
+      key: const ValueKey('coming-up'),
+      title: '${firstName.isEmpty ? 'Hi there' : 'Hi $firstName'}! What shall we work on today?',
+      subtitle: const TextSpan(text: 'Start a meeting, a note or a design. Everything stays in sync with the website.'),
+      art: const Nestiy(NestiyPose.hello, size: 96),
+    );
+  }
+
+  List<Widget> _home(List<OfficeSummary> offices, AppUser? u) {
+    final first = (u?.name ?? '').trim().split(' ').first;
+    if (offices.isEmpty) {
+      return [
+        _comingUp(first),
+        const SizedBox(height: 20),
+        NestiyMessage(
+          pose: NestiyPose.sleeping,
+          title: 'No Offices yet',
+          message:
+              'An Office holds your notes, designs, meeting minutes and calendars. '
+              'Start one${_auth.isGuest ? '.' : '; it appears on the website too.'}',
+          action: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('New Office')),
+        ),
+        if (u != null) Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: PlanUsageCard(plan: u.plan, compact: true)),
+      ];
+    }
+    final recent = _lib.recent().take(8).toList();
+    final hasHolidays = _lib.allItems.any((i) => i.kind == ItemKind.calendar && holidaysOn(i.item));
+    return [
+      _comingUp(first),
+      SectionTitle('Your Offices', onMore: () => setState(() => _allOffices = true)),
+      TileRow(children: [for (final o in offices) _officeTile(o), _newOfficeTile()]),
+      const SizedBox(height: 26),
+      SizedBox(
+        height: 172,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          children: [
+            PromoCard(
+              key: const ValueKey('promo-ask'),
+              title: 'Stuck on a task?\nAsk Nestiy for a plan',
+              action: 'Try it now',
+              pose: NestiyPose.idea,
+              onTap: () => _goTab(HomeTab.ask, () => const AskTab()),
+            ),
+            const SizedBox(width: 14),
+            PromoCard(
+              title: hasHolidays ? 'Events and holidays in one place' : 'Public holidays in your calendar',
+              action: hasHolidays ? 'Open calendar' : 'Turn on',
+              pose: NestiyPose.celebrate,
+              onTap: () => _goTab(HomeTab.calendar, () => const CalendarTab()),
+            ),
+          ],
+        ),
+      ),
+      if (recent.isNotEmpty) ...[
+        SectionTitle('Pick up where you left off', onMore: () => setState(() => _kind = recent.first.kind)),
+        TileRow(height: 256, children: [for (final i in recent) _itemTile(i)]),
+      ],
+      if (u != null) ...[
+        const SectionTitle('Your plan'),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: PlanUsageCard(plan: u.plan, compact: true)),
+      ],
+    ];
+  }
+
+  List<Widget> _officesGrid(List<OfficeSummary> offices) => [
+    SectionTitle('All Offices', onMore: null, padding: const EdgeInsets.fromLTRB(22, 18, 18, 14)),
+    TileGrid(count: offices.length + 1, builder: (size, i) => i < offices.length ? _officeTile(offices[i], size: size) : _newOfficeTile(size: size)),
+  ];
+
+  List<Widget> _kindView(ItemKind kind) {
+    final items = _lib.recent(kind: kind);
+    return [
+      SectionTitle(switch (kind) {
+        ItemKind.note => 'Your notes',
+        ItemKind.design => 'Your designs',
+        ItemKind.minutes => 'Your meeting minutes',
+        ItemKind.calendar => 'Your calendars',
+      }, padding: const EdgeInsets.fromLTRB(22, 18, 18, 14)),
+      if (items.isEmpty)
+        NestiyMessage(pose: NestiyPose.sleeping, title: 'No ${kind.plural} yet', message: 'Open an Office and tap New to start one.')
+      else
+        TileGrid(count: items.length, builder: (size, i) => _itemTile(items[i], size: size)),
+    ];
   }
 }

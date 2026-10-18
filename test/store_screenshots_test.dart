@@ -7,6 +7,7 @@
 // store/frame.py then adds the captions.
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,12 +16,12 @@ import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/models/user.dart';
 import 'package:smart_office/modules/calendar/calendar_page.dart';
 import 'package:smart_office/modules/editor/item_editor_page.dart';
+import 'package:smart_office/modules/home/home_shell.dart';
 import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
 import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/office/office_page.dart';
 import 'package:smart_office/modules/office/office_session.dart';
-import 'package:smart_office/modules/offices/offices_page.dart';
 import 'package:smart_office/office/calc.dart';
 import 'package:smart_office/office/calendar_doc.dart';
 import 'package:smart_office/office/drawing.dart';
@@ -50,6 +51,27 @@ class _StoreOfficeApi extends OfficeApi {
     OfficeSummary(id: 'wp_3', name: 'New office fit-out', itemCount: 3, sizeBytes: 3100000, updatedAt: DateTime(2026, 10, 9)),
     OfficeSummary(id: 'wp_4', name: 'Home & family', itemCount: 2, sizeBytes: 600000, updatedAt: DateTime(2026, 9, 28)),
   ];
+
+  final _docs = <String, Map<String, dynamic>>{};
+
+  @override
+  Future<LoadedOffice> get(String id) async => LoadedOffice(
+    _docs.putIfAbsent(id, () {
+      final o = switch (id) {
+        'wp_1' => _sampleOffice(),
+        'wp_2' => newOffice('Client projects')
+          ..['items'] = [
+            createMinutesItem('Client kick-off — Acme', DateTime(2026, 10, 9, 14), kMinutesTemplates[1]),
+            newItem(ItemKind.note, 'Acme brief'),
+          ],
+        'wp_3' => newOffice('New office fit-out')..['items'] = [_sampleDesign()..['name'] = 'Pantry layout'],
+        _ => newOffice('Home & family')..['items'] = [newItem(ItemKind.note, 'Weekend plans')],
+      };
+      o['id'] = id;
+      return o;
+    }),
+    5,
+  );
 
   @override
   Future<SaveResult> save(Map<String, dynamic> office, {int? baseUpdatedAt}) async => SaveResult(++_t, null);
@@ -186,6 +208,10 @@ Map<String, dynamic> _sampleCalendar() {
     (calendarOf(cal)['events'] as List).add(e);
   }
 
+  final now = DateTime.now();
+  String inDays(int d) => DateFormat('yyyy-MM-dd').format(now.add(Duration(days: d)));
+  ev('Weekly team sync', inDays(2), start: '09:30', end: '10:30', color: 'teal', loc: 'Room 4.02');
+  ev('Client launch event', inDays(6), start: '18:00', end: '21:00', color: 'pink', loc: 'The Glasshouse');
   ev('Weekly team sync', '2026-12-01', start: '09:30', end: '10:30', color: 'teal', loc: 'Room 4.02');
   ev('Weekly team sync', '2026-12-08', start: '09:30', end: '10:30', color: 'teal', loc: 'Room 4.02');
   ev('Weekly team sync', '2026-12-15', start: '09:30', end: '10:30', color: 'teal', loc: 'New office');
@@ -287,14 +313,19 @@ void main() {
     OfficeSession sessionFor(WidgetTester tester, Map<String, dynamic> office) => Get.find<OfficeSession>(tag: office['id'] as String);
 
     group(folder, skip: _out.isEmpty, () {
-      testWidgets('01 office', (tester) async {
+      testWidgets('01 home', (tester) async {
+        await pump(tester, const HomeShell());
+        await shot(tester, '01-home');
+      });
+
+      testWidgets('02 office', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
-        await shot(tester, '01-office');
+        await shot(tester, '02-office');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('02 minutes wizard', (tester) async {
+      testWidgets('03 minutes wizard', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final minutes = officeItems(office).first;
@@ -304,21 +335,21 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('6. Action items'));
         await tester.pumpAndSettle();
-        await shot(tester, '02-minutes-wizard');
+        await shot(tester, '03-minutes-wizard');
         await tester.pump(const Duration(seconds: 4));
       });
 
-      testWidgets('03 share minutes', (tester) async {
+      testWidgets('04 share minutes', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final minutes = officeItems(office).first;
         Get.to(() => ShareMinutesPage(session: sessionFor(tester, office), itemId: minutes['id'] as String));
         await tester.pumpAndSettle();
-        await shot(tester, '03-share-minutes');
+        await shot(tester, '04-share-minutes');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('04 ask nestiy', (tester) async {
+      testWidgets('05 ask nestiy', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final minutes = officeItems(office).first;
@@ -328,21 +359,21 @@ void main() {
         final task = collectMinutes(minutes).tasks.first;
         showAskNestiy(tester.element(find.byType(ShareMinutesPage)), session: session, itemId: minutes['id'] as String, task: task);
         await tester.pumpAndSettle();
-        await shot(tester, '04-ask-nestiy');
+        await shot(tester, '05-ask-nestiy');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('05 calendar', (tester) async {
+      testWidgets('06 calendar', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final cal = officeItems(office).firstWhere((i) => i['kind'] == 'calendar');
         Get.to(() => CalendarPage(session: sessionFor(tester, office), itemId: cal['id'] as String, today: DateTime(2026, 12, 25)));
         await tester.pumpAndSettle();
-        await shot(tester, '05-calendar');
+        await shot(tester, '06-calendar');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('06 note', (tester) async {
+      testWidgets('07 note', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final note = officeItems(office)[1];
@@ -350,11 +381,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Pen'));
         await tester.pumpAndSettle();
-        await shot(tester, '06-note');
+        await shot(tester, '07-note');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('07 design', (tester) async {
+      testWidgets('08 design', (tester) async {
         final office = _sampleOffice();
         await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
         final design = officeItems(office)[2];
@@ -362,21 +393,15 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Measure'));
         await tester.pumpAndSettle();
-        await shot(tester, '07-design');
+        await shot(tester, '08-design');
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('08 offices', (tester) async {
-        await pump(tester, const OfficesPage());
-        await shot(tester, '08-offices');
-      });
 
       testWidgets('09 dark', (tester) async {
         Get.find<ThemeController>().set(ThemeChoice.dark);
-        final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, const HomeShell());
         await shot(tester, '09-dark');
-        await tester.pump(const Duration(seconds: 3));
         Get.find<ThemeController>().set(ThemeChoice.light);
       });
     });

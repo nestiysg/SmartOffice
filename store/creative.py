@@ -94,10 +94,10 @@ def header():
     sparkles(c, 140, seed=7, avoid=(1500, 150, 2340, 1300))
     # screens: outer pair, then inner pair, all reaching past the bottom edge
     for name, x, y, a, w in [
-        ("05-calendar", 420, 1080, 9, 760),
-        ("07-design", 3420, 1080, -9, 760),
-        ("02-minutes-wizard", 1130, 1010, 4, 800),
-        ("04-ask-nestiy", 2710, 1010, -4, 800),
+        ("06-calendar", 420, 1080, 9, 760),
+        ("08-design", 3420, 1080, -9, 760),
+        ("03-minutes-wizard", 1130, 1010, 4, 800),
+        ("05-ask-nestiy", 2710, 1010, -4, 800),
     ]:
         place(c, phone(name, w), (x, y), angle=a)
     glow(c, (W // 2, 700), 620)
@@ -119,9 +119,9 @@ def search_results():
     f2 = font("Nunito-800", 110)
     d.text(((W - d.textlength(sub, font=f2)) / 2, 400), sub, font=f2, fill=CORAL)
     for name, x, y, w in [
-        ("02-minutes-wizard", 1020, 1880, 900),
-        ("05-calendar", 2820, 1880, 900),
-        ("01-office", 1920, 1820, 980),
+        ("02-office", 1020, 1880, 900),
+        ("06-calendar", 2820, 1880, 900),
+        ("01-home", 1920, 1820, 980),
     ]:
         place(c, phone(name, w), (x, y))
     glow(c, (3360, 820), 260, alpha=150)

@@ -1,0 +1,38 @@
+import 'package:get/get.dart';
+
+import '../../api/api_client.dart';
+import '../../models/user.dart';
+import '../../services/library.dart';
+import '../../services/office_api.dart';
+import '../../widgets/dialogs.dart';
+import '../office/office_page.dart';
+import '../office/office_session.dart';
+
+/// The bottom tabs.
+enum HomeTab { offices, calendar, newItem, ask, account }
+
+/// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for a plan").
+class ShellController extends GetxController {
+  final tab = HomeTab.offices.obs;
+}
+
+/// Shows [tab] when the tab bar is there; otherwise does nothing and returns false.
+bool showTab(HomeTab tab) {
+  if (!Get.isRegistered<ShellController>()) return false;
+  Get.find<ShellController>().tab.value = tab;
+  return true;
+}
+
+/// Opens an Office; then optionally an item in it, a new item of [create], or [then].
+Future<void> openOffice(String id, {String? itemId, ItemKind? create, void Function(OfficeSession session)? then}) async {
+  try {
+    final loaded = await BusyOverlay.run(() => Get.find<OfficeApi>().get(id), label: 'Opening…');
+    await Get.to(
+      () => OfficePage(office: loaded.office, serverUpdatedAt: loaded.serverUpdatedAt, openItemId: itemId, create: create, onOpen: then),
+      routeName: OfficePage.route,
+    );
+  } on ApiException catch (e) {
+    showMessage(e.message, error: true);
+  }
+  Library.instance.reload();
+}

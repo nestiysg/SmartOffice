@@ -178,7 +178,7 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(toolbarHeight: 72, title: Text('Account', style: heading(32, weight: FontWeight.w900))),
       body: FairyBackdrop(
         child: Obx(() {
           final u = _auth.user.value;

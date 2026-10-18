@@ -19,14 +19,14 @@ FONT = ROOT / "assets" / "fonts"
 
 # file -> (headline, subline, Nestiy pose)
 SHOTS = {
-    "01-office": ("Your whole office\nin one place", "Notes, designs, minutes and calendars", "hello"),
-    "02-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
-    "03-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
-    "04-ask-nestiy": ("Ask Nestiy\nfor a plan", "Drafts, checklists and research for any task", "idea"),
-    "05-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "holiday-christmas"),
-    "06-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
-    "07-design": ("Measure your\nfloor plans", "Lengths, areas and quick calculations", "pointing"),
-    "08-offices": ("Free to start,\nsynced everywhere", "Same account as nestiy.com", "celebrate"),
+    "01-home": ("Your whole office\nin one place", "Search, what's coming up and your Offices", "hello"),
+    "02-office": ("Minutes, notes\nand designs together", "One Office for each team or project", "celebrate"),
+    "03-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
+    "04-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
+    "05-ask-nestiy": ("Ask Nestiy\nfor a plan", "Drafts, checklists and research for any task", "idea"),
+    "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "holiday-christmas"),
+    "07-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
+    "08-design": ("Measure your\nfloor plans", "Lengths, areas and quick calculations", "pointing"),
     "09-dark": ("Light and\ndark themes", "Easy on the eyes, day or night", "sleeping"),
 }
 

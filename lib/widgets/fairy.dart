@@ -19,12 +19,13 @@ class Nestiy extends StatelessWidget {
   }
 }
 
-/// The website's backdrop: the soft fairy sky by day (blue to lavender-pink, with
-/// sparkles and glows), the twilight night in the dark theme (navy to violet, with
-/// stars and warm fairy-light glows).
+/// The page background: white fading to soft grey by day, the twilight night (navy
+/// with a soft violet glow at the top) in the dark theme.
 class FairyBackdrop extends StatelessWidget {
-  const FairyBackdrop({super.key, required this.child, this.sparkles = true});
+  const FairyBackdrop({super.key, required this.child, this.sparkles = false});
   final Widget child;
+
+  /// A few stars in the dark theme.
   final bool sparkles;
 
   @override
@@ -32,64 +33,32 @@ class FairyBackdrop extends StatelessWidget {
     final dark = AppColors.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xFF0B1029), Color(0xFF141A44), Color(0xFF241A4A), Color(0xFF2C1C4E)]
-              : [AppColors.skyTop, AppColors.skyMid, AppColors.skyBottom],
-          stops: dark ? const [0, 0.42, 0.78, 1] : const [0, 0.45, 1],
-        ),
+        gradient: dark
+            ? const RadialGradient(center: Alignment(0, -1.1), radius: 1.5, colors: [Color(0xFF1B2257), Color(0xFF0E1230)])
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.skyTop, AppColors.skyMid, AppColors.skyBottom],
+                stops: const [0, 0.3, 1],
+              ),
       ),
-      child: CustomPaint(painter: _SparklePainter(dark: dark, sparkles: sparkles), child: child),
+      child: dark && sparkles ? CustomPaint(painter: _StarPainter(), child: child) : child,
     );
   }
 }
 
-class _SparklePainter extends CustomPainter {
-  _SparklePainter({required this.dark, required this.sparkles});
-  final bool dark, sparkles;
-
+class _StarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    void glow(Offset c, double r, Color color) {
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: c, radius: r)),
-      );
-    }
-
-    if (dark) {
-      // warm peach glow top right, violet on the left, teal low down (theme-fairy.css)
-      glow(Offset(size.width * 0.9, -size.height * 0.04), size.width * 0.9, const Color(0x33FFBE82));
-      glow(Offset(-size.width * 0.06, size.height * 0.3), size.width, const Color(0x33A08CFF));
-      glow(Offset(size.width * 0.6, size.height * 1.08), size.width, const Color(0x2964BEDC));
-    } else {
-      glow(Offset(size.width * 0.15, size.height * 0.12), size.width * 0.45, Colors.white.withValues(alpha: 0.55));
-      glow(Offset(size.width * 0.95, size.height * 0.55), size.width * 0.5, AppColors.pink.withValues(alpha: 0.22));
-      glow(Offset(size.width * 0.1, size.height * 0.9), size.width * 0.45, AppColors.lavender.withValues(alpha: 0.18));
-    }
-    if (!sparkles) return;
-
-    // stars / sparkles: same places every time (seeded), sparse so the screen stays clean
     final rnd = math.Random(7);
-    final star = dark ? const Color(0xFFFFF6E6) : Colors.white;
-    for (var i = 0; i < (dark ? 46 : 26); i++) {
+    for (var i = 0; i < 30; i++) {
       final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      final tint = dark && i % 3 == 0 ? const Color(0xFFDCD4FF) : star;
-      canvas.drawCircle(p, (dark ? 0.6 : 0.8) + rnd.nextDouble() * (dark ? 1.2 : 1.6), Paint()..color = tint.withValues(alpha: dark ? 0.5 + rnd.nextDouble() * 0.4 : 0.85));
-    }
-    for (var i = 0; i < 7; i++) {
-      final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      final c = dark ? (i.isEven ? const Color(0xFFFFD9A8) : const Color(0xFFC8BDF2)) : Colors.white;
-      if (dark) glow(p, 14, c.withValues(alpha: 0.25));
-      drawSparkle(canvas, p, 4 + rnd.nextDouble() * 5, c.withValues(alpha: 0.9));
+      canvas.drawCircle(p, 0.6 + rnd.nextDouble(), Paint()..color = const Color(0xFFFFF6E6).withValues(alpha: 0.35 + rnd.nextDouble() * 0.35));
     }
   }
 
   @override
-  bool shouldRepaint(_SparklePainter old) => old.dark != dark || old.sparkles != sparkles;
+  bool shouldRepaint(_StarPainter old) => false;
 }
 
 /// A four-point twinkle.
@@ -105,9 +74,9 @@ void drawSparkle(Canvas canvas, Offset c, double r, Color color) {
   canvas.drawPath(path, Paint()..color = color);
 }
 
-/// A white frosted card with a soft lavender shadow.
+/// A white card with a soft shadow.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 24});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 26});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -118,13 +87,13 @@ class GlassCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.16), blurRadius: 24, offset: const Offset(0, 8))],
+        boxShadow: cardShadow(),
       ),
       child: Material(
         color: AppColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: AppColors.cardRim, width: 1.2),
+          side: BorderSide(color: AppColors.cardRim),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -135,6 +104,14 @@ class GlassCard extends StatelessWidget {
     );
   }
 }
+
+/// The soft shadow under cards.
+List<BoxShadow> cardShadow() => AppColors.dark
+    ? const [BoxShadow(color: Color(0x73000000), blurRadius: 24, offset: Offset(0, 6))]
+    : [
+        BoxShadow(color: AppColors.shadow.withValues(alpha: 0.10), blurRadius: 22, offset: const Offset(0, 6)),
+        BoxShadow(color: AppColors.shadow.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1)),
+      ];
 
 /// A soft "clay" tile with a gradient and an icon, for item kinds and Offices.
 class ClayTile extends StatelessWidget {
@@ -232,7 +209,7 @@ class NestiyBubble extends StatelessWidget {
                 bottomRight: Radius.circular(20),
                 bottomLeft: Radius.circular(6),
               ),
-              boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.14), blurRadius: 18, offset: const Offset(0, 6))],
+              boxShadow: cardShadow(),
             ),
             child: Text(text, style: TextStyle(color: AppColors.ink, height: 1.4, fontSize: 14.5)),
           ),
