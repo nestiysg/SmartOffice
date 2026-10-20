@@ -113,8 +113,6 @@ class AccountPage extends StatelessWidget {
           child: const Text('Leave guest mode'),
         ),
         const SizedBox(height: 16),
-        PlanUsageCard(plan: _auth.user.value!.plan),
-        const SizedBox(height: 16),
         const _AppearanceCard(),
       ],
     );

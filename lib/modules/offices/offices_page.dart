@@ -305,7 +305,7 @@ class _OfficesPageState extends State<OfficesPage> {
               'Start one${_auth.isGuest ? '.' : '; it appears on the website too.'}',
           action: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('New Office')),
         ),
-        if (u != null) Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: PlanUsageCard(plan: u.plan, compact: true)),
+        if (u != null && !u.guest) Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: PlanUsageCard(plan: u.plan, compact: true)),
       ];
     }
     final recent = _lib.recent().take(8).toList();
@@ -342,7 +342,8 @@ class _OfficesPageState extends State<OfficesPage> {
         SectionTitle('Pick up where you left off', onMore: () => setState(() => _kind = recent.first.kind)),
         TileRow(height: 256, children: [for (final i in recent) _itemTile(i)]),
       ],
-      if (u != null) ...[
+      // usage bars only matter while the plan has limits; a guest has no plan
+      if (u != null && !u.guest && !u.plan.unlimited) ...[
         const SectionTitle('Your plan'),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: PlanUsageCard(plan: u.plan, compact: true)),
       ],

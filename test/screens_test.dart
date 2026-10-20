@@ -676,7 +676,7 @@ void main() {
     expect(auth.isGuest, isTrue);
     expect(find.byKey(const ValueKey('guest-banner')), findsOneWidget);
     expect(find.textContaining('your work may be lost when you close the app'), findsOneWidget);
-    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('Free plan'), findsNothing); // a guest has no plan to show
     await shot(tester, 'guest_offices');
 
     await tester.tap(find.byKey(const ValueKey('tab-account')));
