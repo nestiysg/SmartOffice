@@ -276,12 +276,8 @@ void main() {
         role: 'user',
         mustChangePassword: false,
         country: 'SG',
-        plan: Plan.fromJson({
-          'id': 'free',
-          'name': 'Free',
-          'limits': {'notes': 2, 'designs': 2, 'minutes': 2, 'storageMb': 10},
-          'usage': {'notes': 2, 'designs': 1, 'minutes': 2, 'bytes': 7400000, 'byWorkplace': {}},
-        }),
+        // no plan or price in store screenshots (App Store guideline 2.3.7)
+        plan: Plan.fromJson({'id': 'team', 'name': 'Team', 'paid': true, 'unlimited': true}),
       );
       Get.put<OfficeApi>(_StoreOfficeApi());
       Get.put<MinutesApi>(FakeMinutesApi());

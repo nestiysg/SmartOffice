@@ -342,7 +342,8 @@ class _OfficesPageState extends State<OfficesPage> {
         SectionTitle('Pick up where you left off', onMore: () => setState(() => _kind = recent.first.kind)),
         TileRow(height: 256, children: [for (final i in recent) _itemTile(i)]),
       ],
-      if (u != null) ...[
+      // usage bars only matter while the plan has limits
+      if (u != null && !u.plan.unlimited) ...[
         const SectionTitle('Your plan'),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: PlanUsageCard(plan: u.plan, compact: true)),
       ],
