@@ -89,7 +89,7 @@ class KindChips extends StatelessWidget {
           PillChip(
             key: const ValueKey('chip-all'),
             label: 'All',
-            icon: Image.asset('assets/nestiy/front.png'),
+            icon: Image.asset('assets/nestiy/front.webp'),
             selected: selected == null,
             onTap: () => onChanged(null),
           ),
@@ -429,7 +429,7 @@ class NestiyCover extends StatelessWidget {
               left: c.maxWidth * 0.13,
               right: c.maxWidth * 0.13,
               bottom: c.maxHeight * 0.05,
-              child: Image.asset('assets/nestiy/${(pose ?? _poses[pickFor(seed, _poses.length)]).name}.png', fit: BoxFit.contain),
+              child: Image.asset('assets/nestiy/${(pose ?? _poses[pickFor(seed, _poses.length)]).name}.webp', fit: BoxFit.contain),
             ),
             if (art != null) Positioned(left: 10, bottom: 10, child: art!),
           ],

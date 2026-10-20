@@ -1,4 +1,4 @@
-// Which holiday Nestiy (assets/nestiy/holidays/<key>.png, made with brand/nestiy/gen.py)
+// Which holiday Nestiy (assets/nestiy/holidays/<key>.webp, from brand/nestiy/3d)
 // goes with a public holiday, from its English name (Nager.Date).
 
 final _themes = <(String, RegExp)>[
@@ -31,4 +31,4 @@ String holidayTheme(String name) {
 }
 
 /// The Nestiy picture for a holiday.
-String holidayAsset(String name) => 'assets/nestiy/holidays/${holidayTheme(name)}.png';
+String holidayAsset(String name) => 'assets/nestiy/holidays/${holidayTheme(name)}.webp';
