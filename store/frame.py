@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "store" / "raw"
 OUT = ROOT / "store" / "appstore"
-POSES = ROOT / "brand" / "nestiy" / "png"
+POSES = ROOT / "brand" / "nestiy" / "3d"
 FONT = ROOT / "assets" / "fonts"
 
 # file -> (headline, subline, Nestiy pose)

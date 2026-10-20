@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
-/// Nestiy's poses (renders of brand/nestiy, the official character).
-enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink }
+/// Nestiy's poses (the official 3D renders, brand/nestiy/3d).
+enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink, talking, pointing, flying }
 
 /// Nestiy, the Smart Office assistant.
 class Nestiy extends StatelessWidget {
@@ -15,7 +15,7 @@ class Nestiy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset('assets/nestiy/${pose.name}.png', width: size, height: size, filterQuality: FilterQuality.medium);
+    return Image.asset('assets/nestiy/${pose.name}.webp', width: size, height: size, filterQuality: FilterQuality.medium);
   }
 }
 
