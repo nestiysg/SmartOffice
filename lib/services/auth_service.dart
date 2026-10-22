@@ -9,7 +9,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import 'package:flutter/widgets.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../office/office_doc.dart';
@@ -34,9 +33,6 @@ class AuthService extends GetxService with WidgetsBindingObserver {
   bool get signedIn => user.value != null;
   bool get isGuest => user.value?.guest == true;
 
-  /// The website was opened to buy a plan: refresh it when the app comes back.
-  bool _awaitingWeb = false;
-
   @override
   void onInit() {
     super.onInit();
@@ -51,10 +47,8 @@ class AuthService extends GetxService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _awaitingWeb && signedIn && !isGuest) {
-      _awaitingWeb = false;
-      refresh().catchError((_) {});
-    }
+    // the plan may have changed on the website meanwhile
+    if (state == AppLifecycleState.resumed && signedIn && !isGuest) refresh().catchError((_) {});
   }
 
   OfficeApi? get _offices => Get.isRegistered<OfficeApi>() ? Get.find<OfficeApi>() : null;
@@ -115,18 +109,6 @@ class AuthService extends GetxService with WidgetsBindingObserver {
           : 'Saved $saved of ${list.length} guest Offices. $problem',
       error: problem != null,
     );
-  }
-
-  /* ---------------- plans on the website ---------------- */
-
-  /// Opens the website's plans already signed in (a one-time link); the plan is
-  /// refreshed when the person comes back to the app.
-  Future<void> openPlansOnWeb() async {
-    final res = await api.post('auth', 'web_link', {'next': 'plans'});
-    final url = res['url'] as String?;
-    if (url == null) throw ApiException('The website did not return a link. Please update the website.');
-    _awaitingWeb = true;
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   GoogleSignIn? _google;

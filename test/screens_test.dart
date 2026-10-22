@@ -21,6 +21,7 @@ import 'package:smart_office/office/office_doc.dart';
 import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
+import 'package:smart_office/services/store_service.dart';
 import 'package:smart_office/services/theme_controller.dart';
 import 'package:smart_office/widgets/plan_usage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -201,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Free plan limit'), findsOneWidget);
     expect(find.textContaining('2 of 2 notes'), findsOneWidget);
-    expect(find.text('Open website'), findsNothing); // off unless WEB_UPGRADE_LINK=true
+    expect(find.text('Go Pro'), findsNothing); // Pro is bought in the app on iPhone / iPad only
     await shot(tester, 'plan_limit');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
@@ -703,6 +704,8 @@ void main() {
   });
 
   testWidgets('the account shows the country and Go Pro', (tester) async {
+    debugInAppPurchaseAvailable = true; // as on iPhone
+    addTearDown(() => debugInAppPurchaseAvailable = null);
     await pumpApp(tester, const AccountPage());
     expect(find.text('Singapore'), findsOneWidget);
     expect(find.byKey(const ValueKey('go-pro')), findsOneWidget);

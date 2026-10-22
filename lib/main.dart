@@ -7,10 +7,12 @@ import 'app/theme.dart';
 import 'modules/auth/login_page.dart';
 import 'modules/home/home_shell.dart';
 import 'services/auth_service.dart';
+import 'services/billing_api.dart';
 import 'services/calendar_api.dart';
 import 'services/holiday_api.dart';
 import 'services/minutes_api.dart';
 import 'services/office_api.dart';
+import 'services/store_service.dart';
 import 'services/theme_controller.dart';
 
 Future<void> main() async {
@@ -42,6 +44,11 @@ Future<void> main() async {
   Get.put(HolidayApi(), permanent: true);
   final auth = Get.put(AuthService(api), permanent: true);
   await auth.restore();
+  final billing = Get.put(BillingApi(api), permanent: true);
+  if (inAppPurchaseAvailable) {
+    // listen from the start, so a purchase left unfinished last time is added to the account now
+    Get.put(StoreService(AppStoreProStore(), billing, auth), permanent: true).start();
+  }
 
   runApp(const SmartOfficeApp());
 }

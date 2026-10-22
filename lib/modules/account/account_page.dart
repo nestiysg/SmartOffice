@@ -6,6 +6,7 @@ import '../../api/api_client.dart';
 import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../services/auth_service.dart';
+import '../../services/store_service.dart';
 import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
 import '../../data/countries.dart';
@@ -13,6 +14,7 @@ import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../../widgets/plan_usage.dart';
+import 'pro_page.dart';
 
 /// The account (shared with the website): name, plan and usage, password, sign out, delete.
 class AccountPage extends StatelessWidget {
@@ -75,14 +77,6 @@ class AccountPage extends StatelessWidget {
     try {
       await BusyOverlay.run(() => _auth.updateCountry(c));
       showMessage('Country saved.');
-    } on ApiException catch (e) {
-      showMessage(e.message, error: true);
-    }
-  }
-
-  Future<void> _goPro() async {
-    try {
-      await BusyOverlay.run(_auth.openPlansOnWeb, label: 'Opening the website…');
     } on ApiException catch (e) {
       showMessage(e.message, error: true);
     }
@@ -218,21 +212,20 @@ class AccountPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 PlanUsageCard(plan: u.plan),
-                if (AppConfig.showWebUpgradeLink && !u.plan.unlimited) ...[
+                // Pro is bought in the app (App Store In-App Purchase); never a link to buy elsewhere
+                if (inAppPurchaseAvailable && !u.plan.unlimited) ...[
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     key: const ValueKey('go-pro'),
-                    onPressed: _goPro,
+                    onPressed: openPro,
                     icon: const Icon(Icons.workspace_premium_outlined),
-                    label: Text(u.plan.paid ? 'Extend or change your plan' : 'Go Pro'),
+                    label: Text(u.plan.paid ? 'Add more Pro time' : 'Go Pro'),
                   ),
                 ],
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                   child: Text(
-                    AppConfig.showWebUpgradeLink
-                        ? 'Plans are bought securely on the Nestiy website (we open it signed in). When you come back, your plan works here straight away.'
-                        : 'Your plan comes with your account and applies here and on the website.',
+                    'Your plan comes with your account and applies here and on the website.',
                     style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ),

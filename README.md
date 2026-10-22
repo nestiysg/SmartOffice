@@ -28,11 +28,13 @@ It does not use Firebase, and it is a separate app from the Nestiy home app (`ne
 
 ### Buying plans
 
-There is no purchase in the app. Plans are bought on the website and apply to the app as soon as the
-person signs in. By default the app does **not** link to the website's plans page, because Apple
-(App Review guideline 3.1.1) and Google Play's payments policy can reject apps that send people to
-pay for digital subscriptions outside in-app purchase. If the store rules for your country allow it,
-build with `--dart-define=WEB_UPGRADE_LINK=true` to show "Open website" / "Manage plan on the website".
+On iPhone and iPad, Pro is bought in the app with **In-App Purchase** (Account → Go Pro, or from a
+plan-limit message): non-renewing App Store products for 1 or 12 months, the same plans as on the
+website. The server checks each purchase with Apple and adds it to the account
+(`billing.php?action=apple_verify`), so Pro also works on the website and on other devices; plans
+bought on the website work in the app too. The app never links to buying elsewhere.
+See `docs/app-store-iap-setup.md` (App Store Connect) and `docs/website-apple-iap.md` (server).
+On Android nothing is sold in the app yet (Google Play Billing would be needed).
 
 ## Look and feel
 
