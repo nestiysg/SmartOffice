@@ -17,9 +17,17 @@
 // (App Store Server Notifications V2) for refunds.
 //
 // Needs: api/AppleRootCA-G3.cer (download https://www.apple.com/certificateauthority/AppleRootCA-G3.cer)
-// and the apple_transactions table (see docs/website-apple-iap.md).
+// and the apple_transactions table (migrate_schema_v20, see docs/website-apple-iap.md).
 
 declare(strict_types=1);
+
+// Private: refuses to run when opened directly, even if the web server lets the file through
+// (api/.htaccess is the main guard).
+if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit("Forbidden: this file is private.\n");
+}
 
 const APPLE_BUNDLE_ID = 'com.nestiy.smartoffice';
 const APPLE_PRODUCTS = [
@@ -157,12 +165,14 @@ function apple_verify_action(): void
     }
     $txId = (string)$tx['transactionId'];
     $pdo = db();
-    $st = $pdo->prepare('SELECT user_id FROM apple_transactions WHERE transaction_id = ?');
+    $st = $pdo->prepare('SELECT user_id, payment_id FROM apple_transactions WHERE transaction_id = ?');
     $st->execute([$txId]);
-    $owner = $st->fetchColumn();
-    if ($owner !== false) {
-        // sent again (e.g. the app retried): already on the account, nothing more to do
-        if ((int)$owner !== (int)$u['id']) apple_fail('This purchase was made with another Nestiy account.', 'apple_other_account', 409);
+    $seen = $st->fetch(PDO::FETCH_ASSOC);
+    if ($seen) {
+        // sent again (e.g. the app retried): only finish it if the last try stopped halfway
+        if ((int)$seen['user_id'] !== (int)$u['id']) apple_fail('This purchase was made with another Nestiy account.', 'apple_other_account', 409);
+        $pay = payment_by_id((int)$seen['payment_id']);
+        if ($pay && $pay['status'] === 'pending') fulfill_payment($pay);
         json_out(['ok' => true, 'plan' => plan_summary(find_user_by_id((int)$u['id']))]);
     }
     $plan = find_plan($planId);
@@ -192,7 +202,8 @@ function apple_verify_action(): void
 // A refund takes the bought time off the account again.
 function apple_notify_action(): void
 {
-    require_method('POST');
+    // Called by Apple's servers (no app headers, so not require_method): the JWS signature is the check.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Method not allowed.', 405);
     try {
         $n = apple_verify_jws((string)(body()['signedPayload'] ?? ''), apple_root_der());
         if (!in_array($n['notificationType'] ?? '', ['REFUND', 'REVOKE'], true)) json_out(['ok' => true]);
