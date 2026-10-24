@@ -30,6 +30,9 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
 }
 
 const APPLE_BUNDLE_ID = 'com.nestiy.smartoffice';
+// The products' type in App Store Connect: Non-Renewing Subscription (recommended for a
+// fixed time of Pro) or Consumable; both buy the same fixed time and never renew.
+const APPLE_PRODUCT_TYPES = ['Non-Renewing Subscription', 'Consumable'];
 const APPLE_PRODUCTS = [
     'com.nestiy.smartoffice.pro.1month' => 'pro-monthly',
     'com.nestiy.smartoffice.pro.12months' => 'pro-yearly',
@@ -129,7 +132,9 @@ function apple_check_transaction(array $tx, int $userId): string
     if (($tx['bundleId'] ?? '') !== APPLE_BUNDLE_ID) throw new RuntimeException('This purchase is for another app.');
     $planId = APPLE_PRODUCTS[(string)($tx['productId'] ?? '')] ?? null;
     if ($planId === null) throw new RuntimeException('Unknown App Store product.');
-    if (($tx['type'] ?? '') !== 'Non-Renewing Subscription') throw new RuntimeException('Unexpected App Store product type.');
+    if (!in_array($tx['type'] ?? '', APPLE_PRODUCT_TYPES, true)) {
+        throw new RuntimeException('Unexpected App Store product type (' . (string)($tx['type'] ?? 'none') . ').');
+    }
     if (!empty($tx['revocationDate'])) throw new RuntimeException('This purchase was refunded.');
     if (!in_array($tx['environment'] ?? '', ['Production', 'Sandbox'], true)) throw new RuntimeException('Unknown App Store environment.');
     if (strtolower((string)($tx['appAccountToken'] ?? '')) !== apple_account_token($userId)) {

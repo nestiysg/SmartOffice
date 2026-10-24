@@ -36,7 +36,7 @@ Nothing changes for purchases made on the website (Stripe and PayPal).
      each certificate must be signed by the next one, Apple's marker extensions must be
      present, and the ES256 signature must verify;
    - **check the transaction**: bundle id `com.nestiy.smartoffice`, a known product,
-     type `Non-Renewing Subscription`, not revoked, and `appAccountToken` matching this
+     type `Non-Renewing Subscription` or `Consumable`, not revoked, and `appAccountToken` matching this
      account;
    - **record the transaction** (in `apple_transactions`) and a `payments` row with
      provider `apple`, then **`fulfill_payment()`**. This extends the plan exactly as a website
