@@ -76,9 +76,11 @@ with the same signatures (`json_out`, `fail`, `require_method`, `require_user`, 
 `pro-yearly` are there too, and the new `apple_*` names don't clash with Sign in with Apple
 (`apple_keys`, `apple_verify_identity_token`).
 
-1. **Apple's root certificate.** Download
-   `https://www.apple.com/certificateauthority/AppleRootCA-G3.cer` and save it as
-   `api/AppleRootCA-G3.cer`.
+1. **Apple's root certificate.** Nothing to do: `apple_iap.php` downloads
+   `https://www.apple.com/certificateauthority/AppleRootCA-G3.cer` once and saves it as
+   `api/AppleRootCA-G3.cer`. It can also be uploaded there by hand (DER or PEM). If it is
+   missing and apple.com can't be reached, `apple_verify` answers 503, so the app keeps the
+   purchase and sends it again later.
 2. **`api/apple_iap.php`.** Copy [`docs/website/apple_iap.php`](website/apple_iap.php). Like the
    other private files since v69, it refuses to run when opened directly.
 3. **`api/.htaccess`.** Add both files to the private list in `FilesMatch`:

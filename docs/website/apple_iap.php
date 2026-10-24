@@ -16,7 +16,7 @@
 //   billing.php?action=apple_notify  {signedPayload}
 // (App Store Server Notifications V2) for refunds.
 //
-// Needs: api/AppleRootCA-G3.cer (download https://www.apple.com/certificateauthority/AppleRootCA-G3.cer)
+// Needs: Apple's root certificate (api/AppleRootCA-G3.cer, fetched automatically if missing)
 // and the apple_transactions table (migrate_schema_v20, see docs/website-apple-iap.md).
 
 declare(strict_types=1);
@@ -105,14 +105,40 @@ function apple_verify_jws(string $jws, string $rootDer, array $markers = ['1.2.8
     return $payload;
 }
 
+// Apple's root certificate (Apple Root CA - G3). Kept in api/AppleRootCA-G3.cer; if the file
+// isn't there, it is downloaded once from apple.com (over HTTPS) and saved there.
+// A server problem here answers 503, not apple_invalid, so the app keeps the purchase and
+// sends it again later.
 function apple_root_der(): string
 {
     static $der = null;
-    if ($der === null) {
-        $der = @file_get_contents(__DIR__ . '/AppleRootCA-G3.cer');
-        if ($der === false || $der === '') throw new RuntimeException('Apple root certificate missing on the server.');
+    if ($der !== null) return $der;
+    $file = getenv('NESTIY_APPLE_ROOT') ?: __DIR__ . '/AppleRootCA-G3.cer'; // env: local testing only
+    $raw = is_file($file) ? (string)file_get_contents($file) : '';
+    if ($raw === '') {
+        $ch = curl_init('https://www.apple.com/certificateauthority/AppleRootCA-G3.cer');
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => true]);
+        $raw = (string)curl_exec($ch);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === '') error_log('[nestiy-iap] Apple root certificate download: ' . $err);
     }
-    return $der;
+    if (str_starts_with(ltrim($raw), '-----BEGIN')) { // saved as PEM text instead of Apple's DER file
+        $raw = (string)base64_decode(preg_replace('/-----[^-]+-----|\s/', '', $raw));
+    }
+    $info = $raw === '' ? false : openssl_x509_parse(apple_der_to_pem($raw), false);
+    $pem = $raw === '' ? '' : apple_der_to_pem($raw);
+    $ok = $info
+        && ($info['subject']['commonName'] ?? '') === 'Apple Root CA - G3'
+        && ($info['subject']['organizationName'] ?? '') === 'Apple Inc.'
+        && ($info['issuer'] ?? null) == ($info['subject'] ?? null)
+        && openssl_x509_verify($pem, openssl_pkey_get_public($pem)) === 1;
+    if (!$ok) {
+        error_log('[nestiy-iap] Apple root certificate missing or not valid: ' . $file);
+        fail('Nestiy could not check App Store purchases right now. Please try again later.', 503);
+    }
+    if (!is_file($file)) @file_put_contents($file, $raw);
+    return $der = $raw;
 }
 
 // The app sends this as appAccountToken: the same for the same account, so a
