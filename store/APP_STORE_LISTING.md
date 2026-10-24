@@ -100,7 +100,7 @@ python3 store/frame.py
 ## App Review notes (App Review Information → Notes)
 
 Smart Office is the mobile app for nestiy.com, and accounts are shared with the website.
-The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
+The demo account above is on the free plan (so Account → Go Pro is shown) and has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
 Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
 "Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
 Pro is sold with In-App Purchase (non-renewing, 1 or 12 months) on Account → Go Pro, or when a free-plan limit is reached. A Pro plan bought on nestiy.com also works in the app (same account), as guideline 3.1.3(b) allows; the same plans are on sale in the app with In-App Purchase. There are no links or buttons to buy elsewhere.
