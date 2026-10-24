@@ -18,7 +18,7 @@ App Store Connect → your app → **Monetization → In-App Purchases → +**:
 | Type | Reference name | Product ID | Price | Display name | Description |
 | --- | --- | --- | --- | --- | --- |
 | **Non-Renewing Subscription** | Pro 1 month | `com.nestiy.smartoffice.pro.1month` | about SGD 9.90 | Pro — 1 month | 1 month of Nestiy Pro: no limits on notes, minutes, designs and calendars, more storage. |
-| **Non-Renewing Subscription** | Pro 12 months | `com.nestiy.smartoffice.pro.12months` | about SGD 99 | Pro — 12 months | 12 months of Nestiy Pro: no limits on notes, minutes, designs and calendars, more storage. |
+| **Non-Renewing Subscription** | Pro 12 months | `com.nestiy.smartoffice.pro.12months` | SGD 99.98 | Pro — 12 months | 12 months of Nestiy Pro: no limits on notes, minutes, designs and calendars, more storage. |
 
 The **Product IDs must be exactly these**, because the app and the website use them.
 

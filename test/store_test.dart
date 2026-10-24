@@ -28,7 +28,7 @@ class FakeStore implements ProStore {
   @override
   Future<List<StoreProduct>> products(Set<String> ids) async => [
     StoreProduct('com.nestiy.smartoffice.pro.1month', 'Pro — 1 month', r'S$9.98'),
-    StoreProduct('com.nestiy.smartoffice.pro.12months', 'Pro — 12 months', r'S$98.98'),
+    StoreProduct('com.nestiy.smartoffice.pro.12months', 'Pro — 12 months', r'S$99.98'),
   ].where((p) => ids.contains(p.id)).toList();
 
   @override
@@ -164,7 +164,7 @@ void main() {
     expect(find.byType(ProPage), findsOneWidget);
     expect(find.text('1 month of Pro'), findsOneWidget);
     expect(find.text('12 months of Pro'), findsOneWidget);
-    expect(find.text(r'S$98.98'), findsOneWidget);
+    expect(find.text(r'S$99.98'), findsOneWidget);
     await shot(tester, 'pro_page');
     await tester.scrollUntilVisible(find.text('Terms of use'), 200);
     expect(find.textContaining('does not renew automatically'), findsOneWidget);
