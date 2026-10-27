@@ -24,3 +24,15 @@ on-model; don't redraw the character by hand.
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,
 `assets/icon/source/app_icon_original.jpg`), not the official logo. The splash screen and in-app
 logo places still use the official logo.
+
+# TestFlight uploads: ask the owner first
+
+`.github/workflows/ios-testflight.yml` builds the app and uploads it to TestFlight on **every push to
+`main` or `claude/smart-office-updates`** (see `docs/testflight-upload.md`). **Never trigger an upload
+without the owner's permission in the conversation:**
+
+- Put `[skip ci]` in the message of every commit you push, and in the merge commit title when you
+  merge a pull request, unless the owner has said yes to a TestFlight build from it.
+- Before pushing or merging, ask: "Do you want a TestFlight build from this?" Only a clear yes for
+  that change counts; a yes for an earlier build doesn't carry over.
+- Don't press "Run workflow" or re-run TestFlight jobs without the owner's yes either.
