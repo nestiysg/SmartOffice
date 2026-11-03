@@ -6,17 +6,14 @@ import '../../api/api_client.dart';
 import '../../app/config.dart';
 import '../../app/theme.dart';
 import '../../services/auth_service.dart';
-import '../../services/store_service.dart';
 import '../../services/theme_controller.dart';
 import '../../widgets/dialogs.dart';
 import '../../data/countries.dart';
 import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
-import '../../widgets/plan_usage.dart';
-import 'pro_page.dart';
 
-/// The account (shared with the website): name, plan and usage, password, sign out, delete.
+/// The account (shared with the website): name, country, password, sign out, delete.
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
 
@@ -91,7 +88,7 @@ class AccountPage extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Everything works, but your work stays on this phone only until you close the app. '
-          'Sign in or create a free account to keep it safe and use it on the website too.',
+          'Sign in or create an account to keep it safe and use it on the website too.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted),
         ),
@@ -126,8 +123,7 @@ class AccountPage extends StatelessWidget {
             children: [
               const Text(
                 'This permanently deletes your Nestiy account and everything saved in it: all Offices, notes, designs, '
-                'meeting minutes and trip plans, here and on the website. It cannot be undone. '
-                'A paid plan ends without a refund.',
+                'meeting minutes and trips, here and on the website. It cannot be undone.',
               ),
               const SizedBox(height: 14),
               TextField(
@@ -211,21 +207,12 @@ class AccountPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                PlanUsageCard(plan: u.plan),
-                // Pro is bought in the app (App Store In-App Purchase); never a link to buy elsewhere
-                if (inAppPurchaseAvailable && !u.plan.unlimited) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    key: const ValueKey('go-pro'),
-                    onPressed: openPro,
-                    icon: const Icon(Icons.workspace_premium_outlined),
-                    label: Text(u.plan.paid ? 'Add more Pro time' : 'Go Pro'),
-                  ),
-                ],
+                // the app is the free companion of nestiy.com: no plan, usage or buying here
+                // (App Store guideline 3.1.3(f)); limits show only when one is reached
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
                   child: Text(
-                    'Your plan comes with your account and applies here and on the website.',
+                    'Your Nestiy account works here and on nestiy.com: the same notes, designs and minutes.',
                     style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ),

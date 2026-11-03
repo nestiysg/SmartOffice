@@ -13,6 +13,7 @@ import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/limit_notice.dart';
 import '../../services/library.dart';
 import '../../services/plan_rules.dart' show officeBytes;
 import '../../widgets/airy.dart';
@@ -92,7 +93,7 @@ class _OfficePageState extends State<OfficePage> {
 
   Future<void> _onProblem(ApiException e) async {
     if (e.isPlanLimit) {
-      await showPlanLimit(e.message, _auth.user.value!.plan);
+      await showLimitNotice(AccountLimit.fromError(e, session.rules));
     } else if (e.isConflict) {
       final keep = await Get.dialog<bool>(
         barrierColor: kDialogBarrier,
@@ -150,9 +151,8 @@ class _OfficePageState extends State<OfficePage> {
   }
 
   Future<void> _create(ItemKind kind) async {
-    final block = session.rules.blockCreate(kind);
-    if (block != null) {
-      await showPlanLimit(block, _auth.user.value!.plan);
+    if (!session.rules.canCreate(kind)) {
+      await showLimitNotice(AccountLimit.forKind(kind));
       return;
     }
     Map<String, dynamic>? item;

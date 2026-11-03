@@ -93,9 +93,9 @@ void main() {
   test('the free plan allows only 2 notes, as on the website', () async {
     await auth.refresh();
     final rules = OfficeSession(office, savedAt, officeApi: offices, auth: auth).rules;
-    expect(rules.blockCreate(ItemKind.note), isNull); // 1 of 2
+    expect(rules.canCreate(ItemKind.note), isTrue); // 1 of 2
     (office['items'] as List).add(newItem(ItemKind.note, 'second'));
-    expect(rules.blockCreate(ItemKind.note), contains('2 of 2'));
+    expect(rules.canCreate(ItemKind.note), isFalse); // 2 of 2
 
     (office['items'] as List).add(newItem(ItemKind.note, 'third'));
     try {

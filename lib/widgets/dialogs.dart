@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../app/theme.dart';
-import '../services/auth_service.dart';
-import '../models/user.dart';
-import '../modules/account/pro_page.dart';
-import '../services/store_service.dart';
 import 'fairy.dart';
 
 void showMessage(String message, {bool error = false}) {
@@ -62,36 +58,6 @@ Future<String?> textInputDialog(String title, {String initial = '', String label
 }
 
 /// Explains a plan limit; on iPhone / iPad it offers Pro (In-App Purchase).
-Future<void> showPlanLimit(String message, Plan plan) {
-  final auth = Get.find<AuthService>();
-  final canBuy = inAppPurchaseAvailable && Get.isRegistered<StoreService>() && !auth.isGuest;
-  return Get.dialog(
-    barrierColor: kDialogBarrier,
-    AlertDialog(
-      icon: const Nestiy(NestiyPose.oops, size: 120),
-      title: Text('${plan.name} plan limit', textAlign: TextAlign.center),
-      content: Text(
-        auth.isGuest
-            ? '$message\n\nCreate a free account to keep your work.'
-            : canBuy
-            ? '$message\n\nGo Pro for more room.'
-            : message,
-      ),
-      actions: [
-        if (canBuy)
-          TextButton(
-            onPressed: () {
-              Get.back();
-              openPro();
-            },
-            child: const Text('Go Pro'),
-          ),
-        TextButton(onPressed: () => Get.back(), child: const Text('OK')),
-      ],
-    ),
-  );
-}
-
 /// A bottom sheet of choices (ListTiles), on a Material surface so taps show.
 Future<T?> optionSheet<T>(List<Widget> children) {
   return Get.bottomSheet<T>(

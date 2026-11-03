@@ -21,9 +21,7 @@ import 'package:smart_office/office/office_doc.dart';
 import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/services/office_api.dart';
-import 'package:smart_office/services/store_service.dart';
 import 'package:smart_office/services/theme_controller.dart';
-import 'package:smart_office/widgets/plan_usage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
@@ -137,6 +135,23 @@ Future<void> shot(WidgetTester tester, String name) async {
   await expectLater(find.byType(GetMaterialApp), matchesGoldenFile('$_shots/$name.png'));
 }
 
+/// Words the app must never show: it is the free companion of nestiy.com, with no
+/// plans, prices or ways to buy (App Store guideline 3.1.3(f)).
+final _salesWords = RegExp(
+  r'\b(pro|premium|plans?|prices?|pricing|upgrade|subscribe|subscriptions?|membership|memberships|buy|purchases?|paid|free plan|in-app)\b',
+  caseSensitive: false,
+);
+
+/// Fails if any text on screen uses a sales word.
+void expectNoSalesWords(WidgetTester tester) {
+  final texts = <String>[
+    for (final w in tester.widgetList<Text>(find.byType(Text))) w.data ?? w.textSpan?.toPlainText() ?? '',
+    for (final w in tester.widgetList<RichText>(find.byType(RichText))) w.text.toPlainText(),
+  ];
+  final hits = texts.where(_salesWords.hasMatch).toSet();
+  expect(hits, isEmpty, reason: 'sales words on screen: $hits');
+}
+
 void main() {
   late FakeOfficeApi officeApi;
   late AuthService auth;
@@ -175,12 +190,12 @@ void main() {
     expect(find.text('Your name (optional)'), findsOneWidget);
   });
 
-  testWidgets('my Offices lists what the server has, with the plan', (tester) async {
+  testWidgets('my Offices lists what the server has, and nothing about plans', (tester) async {
     await pumpApp(tester, const OfficesPage());
     expect(find.text('Head office'), findsOneWidget);
     expect(find.text('Client projects'), findsOneWidget);
-    expect(find.text('Free plan'), findsOneWidget);
-    expect(find.text('1 / 2'), findsNWidgets(2)); // notes and minutes
+    expect(find.text('1 / 2'), findsNothing); // no usage bars: limits show only when one is reached
+    expectNoSalesWords(tester);
     await shot(tester, 'offices');
   });
 
@@ -200,10 +215,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Note'));
     await tester.pumpAndSettle();
-    expect(find.text('Free plan limit'), findsOneWidget);
-    expect(find.textContaining('2 of 2 notes'), findsOneWidget);
-    expect(find.text('Go Pro'), findsNothing); // Pro is bought in the app on iPhone / iPad only
-    await shot(tester, 'plan_limit');
+    // only a neutral notice, with no plan, price or way to buy (App Store guideline 3.1.3(f))
+    expect(find.byKey(const ValueKey('limit-notice')), findsOneWidget);
+    expect(find.text('Limit reached'), findsOneWidget);
+    expect(find.textContaining('Your account has reached its limit for notes.'), findsOneWidget);
+    expectNoSalesWords(tester);
+    await shot(tester, 'limit_notice');
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(officeItems(office).length, 2);
@@ -226,20 +243,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
-    expect(find.text('Free plan limit'), findsOneWidget);
-    expect(find.textContaining('1 of 1 calendars'), findsOneWidget);
+    expect(find.textContaining('Your account has reached its limit for calendars.'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(officeItems(office).length, 1);
 
-    // an older website without a calendar limit: no limit, and no Calendars row
-    final old = freePlan();
-    expect(old.limitFor(ItemKind.calendar), isNull);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlanUsageCard(plan: old))));
-    expect(find.text('Calendars'), findsNothing);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PlanUsageCard(plan: auth.user.value!.plan))));
-    expect(find.text('Calendars'), findsOneWidget);
-    expect(find.text('0 / 1'), findsOneWidget);
+    // an older website without a calendar limit: no limit
+    expect(freePlan().limitFor(ItemKind.calendar), isNull);
   });
 
   testWidgets('type on a note line, then it autosaves', (tester) async {
@@ -703,14 +713,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('the account shows the country and Go Pro', (tester) async {
-    debugInAppPurchaseAvailable = true; // as on iPhone
-    addTearDown(() => debugInAppPurchaseAvailable = null);
+  testWidgets('the account shows the country, and nothing about plans or buying', (tester) async {
     await pumpApp(tester, const AccountPage());
     expect(find.text('Singapore'), findsOneWidget);
-    expect(find.byKey(const ValueKey('go-pro')), findsOneWidget);
-    expect(find.text('Go Pro'), findsOneWidget);
-    await shot(tester, 'account_pro');
+    expect(find.byKey(const ValueKey('go-pro')), findsNothing);
+    expectNoSalesWords(tester);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expectNoSalesWords(tester);
+    await shot(tester, 'account');
   });
 
   testWidgets('a new meeting can continue from the last one', (tester) async {

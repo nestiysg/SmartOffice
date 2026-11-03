@@ -55,7 +55,7 @@ Future<bool> requireAccount(String what) async {
     AlertDialog(
       icon: const Nestiy(NestiyPose.hello, size: 90),
       title: const Text('Sign in to use this'),
-      content: Text('$what needs a free Nestiy account. Sign in or create one; what you made as a guest is kept.'),
+      content: Text('$what needs a Nestiy account. Sign in or create one; what you made as a guest is kept.'),
       actions: [
         TextButton(onPressed: () => Get.back(result: false), child: const Text('Not now')),
         TextButton(onPressed: () => Get.back(result: true), child: const Text('Sign in')),

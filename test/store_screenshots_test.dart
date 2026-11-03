@@ -3,7 +3,7 @@
 //   flutter test test/store_screenshots_test.dart --update-goldens \
 //     --dart-define=STORE_SHOTS=store/raw
 //
-// Writes store/raw/{iphone,iphone-large,ipad}/NN-name.png (skipped without STORE_SHOTS).
+// Writes store/raw/{iphone,iphone-large}/NN-name.png (skipped without STORE_SHOTS).
 // store/frame.py then adds the captions.
 
 import 'package:flutter/material.dart';
@@ -77,11 +77,10 @@ class _StoreOfficeApi extends OfficeApi {
   Future<SaveResult> save(Map<String, dynamic> office, {int? baseUpdatedAt}) async => SaveResult(++_t, null);
 }
 
-/// The devices App Store Connect asks for: (folder, logical size, pixel ratio, safe area).
+/// The devices App Store Connect asks for (the app is iPhone only): (folder, logical size, pixel ratio, safe area).
 const _devices = [
   ('iphone', Size(402, 874), 3.0, EdgeInsets.only(top: 62, bottom: 34)), // Dynamic Island, medium → 1206 × 2622 (required)
   ('iphone-large', Size(440, 956), 3.0, EdgeInsets.only(top: 62, bottom: 34)), // Dynamic Island, large → 1320 × 2868
-  ('ipad', Size(1032, 1376), 2.0, EdgeInsets.only(top: 24, bottom: 20)), // 13" → 2064 × 2752
 ];
 
 /* ---------------- sample data ---------------- */
@@ -229,13 +228,13 @@ Map<String, dynamic> _sampleOffice() {
   final key = collectMinutes(minutes).tasks.first.key;
   minutes['supportReports'] = {
     key: {
-      'markdown': '## Plan for the office move\n\n'
+      'markdown': '## Next steps for the office move\n\n'
           '**Goal:** movers booked by **24 Oct**, move on **12–14 Dec**.\n\n'
           '### Steps\n'
           '1. Ask 3 moving companies for a quote (volume: ~25 desks, 6 cabinets).\n'
-          '2. Compare price, insurance and weekend availability.\n'
+          '2. Compare insurance, timing and weekend availability.\n'
           '3. Book the best one and pay the deposit.\n'
-          '4. Share the packing plan with the team.\n\n'
+          '4. Share the packing list with the team.\n\n'
           '### Email to send\n'
           '> Hi, we are moving our office of 25 people on 12 Dec from Raffles Place to Marina One. '
           'Could you send a quote including packing crates and insurance?\n\n'

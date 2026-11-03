@@ -15,7 +15,6 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
-import '../../widgets/plan_usage.dart';
 import '../account/account_page.dart';
 import '../home/ask_tab.dart';
 import '../home/calendar_tab.dart';
@@ -305,7 +304,6 @@ class _OfficesPageState extends State<OfficesPage> {
               'Start one${_auth.isGuest ? '.' : '; it appears on the website too.'}',
           action: FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: const Text('New Office')),
         ),
-        if (u != null && !u.guest) Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 0), child: PlanUsageCard(plan: u.plan, compact: true)),
       ];
     }
     final recent = _lib.recent().take(8).toList();
@@ -323,7 +321,7 @@ class _OfficesPageState extends State<OfficesPage> {
           children: [
             PromoCard(
               key: const ValueKey('promo-ask'),
-              title: 'Stuck on a task?\nAsk Nestiy for a plan',
+              title: 'Stuck on a task?\nAsk Nestiy for next steps',
               action: 'Try it now',
               pose: NestiyPose.idea,
               onTap: () => _goTab(HomeTab.ask, () => const AskTab()),
@@ -341,11 +339,6 @@ class _OfficesPageState extends State<OfficesPage> {
       if (recent.isNotEmpty) ...[
         SectionTitle('Pick up where you left off', onMore: () => setState(() => _kind = recent.first.kind)),
         TileRow(height: 256, children: [for (final i in recent) _itemTile(i)]),
-      ],
-      // usage bars only matter while the plan has limits; a guest has no plan
-      if (u != null && !u.guest && !u.plan.unlimited) ...[
-        const SectionTitle('Your plan'),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: PlanUsageCard(plan: u.plan, compact: true)),
       ],
     ];
   }

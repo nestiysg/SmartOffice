@@ -11,7 +11,7 @@ import '../office/office_session.dart';
 /// The bottom tabs.
 enum HomeTab { offices, calendar, newItem, ask, account }
 
-/// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for a plan").
+/// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for next steps").
 class ShellController extends GetxController {
   final tab = HomeTab.offices.obs;
 }

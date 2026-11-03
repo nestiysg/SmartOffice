@@ -1,5 +1,7 @@
 # Uploading to TestFlight from GitHub
 
+**Ask the owner before every upload** (see `CLAUDE.md`): push with `[skip ci]` unless they said yes.
+
 `.github/workflows/ios-testflight.yml` builds the app on GitHub's Macs and uploads it to
 TestFlight. It works like the one for the main Nestiy app. It runs on every push to `main` or
 `claude/smart-office-updates`, and from **Actions → iOS TestFlight → Run workflow** (once the file
@@ -35,11 +37,9 @@ To get the base64 text on a Mac: `base64 -i file.p12 | pbcopy`, then paste it in
 4. Download it and add it as `APPLE_PROVISIONING_PROFILE_BASE64`:
    `base64 -i Smart_Office_App_Store.mobileprovision | pbcopy`.
 
-The App ID already has Sign in with Apple and In-App Purchase, and the profile includes both.
+The App ID already has Sign in with Apple, and the profile includes it.
 
 ## Testing a build
 
-TestFlight on the iPhone → Smart Office → **Install**. To test buying Pro, sign in under
-**Settings → Developer → Sandbox Apple Account** with a Sandbox tester. Sandbox purchases are
-free. Pro is only added to the account once the website has the `apple_verify` action
-(`docs/website-apple-iap.md`). Until then, the app keeps the purchase and adds it later.
+TestFlight on the iPhone → Smart Office → **Install**. Sign in with a normal (not admin) account to
+see the app as App Review will.

@@ -7,6 +7,7 @@ import '../../office/office_doc.dart';
 import '../../services/auth_service.dart';
 import '../../services/office_api.dart';
 import '../../services/plan_rules.dart';
+import '../../widgets/limit_notice.dart';
 
 enum SaveState { saved, pending, saving, error, conflict }
 
@@ -92,7 +93,9 @@ class OfficeSession extends GetxController {
         problems.add(e);
       } else if (e.isPlanLimit || e.status == 413) {
         saveState.value = SaveState.error;
-        saveMessage.value = '${e.message} (Not saved yet.)';
+        // never the server's text: it can mention plans (see widgets/limit_notice.dart)
+        final limit = e.isPlanLimit ? AccountLimit.fromError(e, rules) : AccountLimit.storage;
+        saveMessage.value = '${limit.message} (Not saved yet.)';
         problems.add(e);
       } else if (e.isUnauthorized) {
         saveState.value = SaveState.error;
