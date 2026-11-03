@@ -85,7 +85,7 @@ class _AskNestiyState extends State<_AskNestiy> {
   String? _error;
   Map<String, dynamic>? _report;
 
-  static const _ideas = ['Draft an email for this', 'Make a step-by-step plan', 'Research the options and prices', 'Write a checklist'];
+  static const _ideas = ['Draft an email for this', 'List the next steps', 'Research the options', 'Write a checklist'];
 
   @override
   void initState() {

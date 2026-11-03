@@ -2,6 +2,10 @@
 
 Paste these into App Store Connect, on the "1.0 Prepare for Submission" page and on App Information.
 
+The app is the **free companion of nestiy.com** (guideline 3.1.3(f), "Free stand-alone apps"): nothing
+here, in the app or in the screenshots mentions Pro, plans, prices, memberships, upgrades or buying, and
+there are no in-app purchases. Keep it that way.
+
 ## App Information
 
 - **Name** (30 max): `Smart Office by Nestiy`
@@ -10,15 +14,15 @@ Paste these into App Store Connect, on the "1.0 Prepare for Submission" page and
 
 ## Promotional text (170 max)
 
-Take meeting minutes step by step, email them in one tap, and let Nestiy plan your tasks. Notes, floor plans and a calendar too, all synced with nestiy.com.
+The free mobile companion of nestiy.com's Smart Workplace. Take meeting minutes step by step, email them in one tap, and ask Nestiy for next steps.
 
 ## Keywords (100 max, comma separated, no spaces)
 
-meeting,minutes,notes,calendar,planner,agenda,tasks,floor plan,measure,office,AI,assistant,holidays
+meeting,minutes,notes,calendar,agenda,tasks,layout,measure,office,AI,assistant,holidays,workplace
 
 ## Description (4000 max)
 
-Smart Office keeps your whole office in one place: notes, designs, meeting minutes and calendars, with Nestiy, your friendly helper, by your side.
+Smart Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
 
 MEETING MINUTES, STEP BY STEP
 • Pick a template and Nestiy walks you through it: details, attendees, agenda, discussion, decisions and action items
@@ -28,7 +32,7 @@ MEETING MINUTES, STEP BY STEP
 • Send each owner a calendar reminder for their action item, and your own tasks go straight into your calendar
 
 ASK NESTIY
-• Stuck on an action item? Ask Nestiy for a step-by-step plan, a checklist, an email draft or research on options and prices
+• Stuck on an action item? Ask Nestiy for next steps, a checklist, an email draft or research on the options
 • Nestiy's report is saved with your minutes and emailed to you
 
 NOTES THAT FEEL LIKE PAPER
@@ -37,10 +41,10 @@ NOTES THAT FEEL LIKE PAPER
 • Bullet and numbered lists (1., a., i., A., I.) and tables
 • Add photos, then move and resize them
 
-DESIGNS AND FLOOR PLANS
+DESIGNS AND LAYOUTS
 • Draw rooms and layouts on a grid
 • Measure lengths and areas to scale (1:50, 1:100 and more)
-• Add a calculation box to work out costs, for example carpet × price per m²
+• Add a calculation box, for example to work out how much carpet a room needs
 
 CALENDAR
 • Public holidays for your country, with a festive Nestiy for each one
@@ -48,19 +52,16 @@ CALENDAR
 • Send events automatically to your Google, Outlook or iCloud calendar
 
 ONE ACCOUNT, EVERYWHERE
-• Sign in with Apple, Google or email
+• Sign in with Apple, Google or email, or create a Nestiy account in the app
 • Everything syncs with nestiy.com, so you can carry on at your desk
 • Light and dark themes
 • Try it without an account first
-
-FREE TO START
-The free plan includes 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage.
 
 Questions or ideas? Write to hello@nestiy.com. We'd love to hear from you.
 
 ## URLs
 
-- **Support URL:** https://www.nestiy.com
+- **Support URL:** https://www.nestiy.com/#contact
 - **Marketing URL** (optional): https://www.nestiy.com
 - **Privacy Policy URL:** https://www.nestiy.com/privacy-policy.html
 - **Copyright:** 2026 Nestiy
@@ -71,15 +72,14 @@ Leave it empty for the first version.
 
 ## Screenshots
 
-Upload these in order, 01 to 09:
+The app is **iPhone only**, so App Store Connect asks for no iPad screenshots. Upload these in order, 01 to 09:
 
 | Tab in App Store Connect | Folder | Size | |
 | --- | --- | --- | --- |
 | iPhone with Dynamic Island (medium display) | `store/appstore/iphone/` | 1206 × 2622 | required |
-| iPad 13" display | `store/appstore/ipad/` | 2064 × 2752 | required (the app runs on iPad) |
 | iPhone with Dynamic Island (large display) | `store/appstore/iphone-large/` | 1320 × 2868 | optional |
-| iPhone Duo | — | — | optional (required from April 2027 with the iOS 27.1 SDK) |
-| Apple Watch | — | — | not needed (no Watch app) |
+
+If App Store Connect still shows iPad screenshots from an earlier version, delete them.
 
 App Store Connect scales screenshots down for smaller iPhones. Product Page Information → Header and Search Results (`python3 store/creative.py` makes them):
 
@@ -99,8 +99,24 @@ python3 store/frame.py
 
 ## App Review notes (App Review Information → Notes)
 
-Smart Office is the mobile app for nestiy.com, and accounts are shared with the website.
-The demo account above is on the free plan (so Account → Go Pro is shown) and has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
-Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
-"Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
-Pro is sold with In-App Purchase (non-renewing, 1 or 12 months) on Account → Go Pro, or when a free-plan limit is reached. A Pro plan bought on nestiy.com also works in the app (same account), as guideline 3.1.3(b) allows; the same plans are on sale in the app with In-App Purchase. There are no links or buttons to buy elsewhere.
+Use a **normal account** with sample data as the demo account (not an admin account).
+
+> Smart Office is the free mobile companion of nestiy.com's Smart Workplace; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
+> Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
+> "Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
+> Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.
+
+## App Store Connect checklist
+
+- **Build:** the new build (iPhone only, no in-app purchases).
+- **In-App Purchases and Subscriptions** on the version page: add **none**. Leave
+  `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted, or remove them.
+- **App Privacy:** remove "Purchases" (Purchase History) and "Payment Info" if they were added.
+  The rest stays: contact info (name, email) and user content (notes, designs, minutes, photos),
+  linked to the user, for app functionality, not used for tracking.
+- Delete the iPad screenshots and the in-app purchase review screenshots.
+- **Version Release:** "Manually release this version".
+- If a version with in-app purchases is waiting for review, remove it from review and submit the new build instead.
+- Reply to the earlier 3.1.1 message in App Review: "The app no longer sells anything. It is now the
+  free companion of nestiy.com (guideline 3.1.3(f)): no in-app purchases, and no prices, plans or
+  links to buy. Account limits show only as a neutral notice."

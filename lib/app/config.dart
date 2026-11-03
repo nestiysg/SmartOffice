@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 /// App-wide settings. The app talks to the same PHP API (and so the same
-/// accounts, Offices and plan limits) as the Smart Office website.
+/// accounts and Offices) as the Smart Office website.
 class AppConfig {
   AppConfig._();
 
@@ -10,9 +10,6 @@ class AppConfig {
   static const String siteUrl = String.fromEnvironment('NESTIY_SITE', defaultValue: 'https://www.nestiy.com');
 
   static String get apiBase => '$siteUrl/api';
-
-  /// Smart Office on the website, where plans are bought and managed.
-  static String get webOfficeUrl => '$siteUrl/workplace.html';
 
   static const String privacyUrl = 'https://www.nestiy.com/privacy-policy.html';
   static const String termsUrl = 'https://www.nestiy.com/terms.html';

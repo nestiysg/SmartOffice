@@ -3,8 +3,9 @@
     flutter test test/store_screenshots_test.dart --update-goldens --dart-define=STORE_SHOTS=../store/raw
     python3 store/frame.py
 
-Writes store/appstore/{iphone,iphone-large,ipad}/NN-name.png at the sizes App Store Connect asks for
-(iPhone with Dynamic Island, medium: 1206 x 2622 (required); large: 1320 x 2868; iPad 13": 2064 x 2752).
+Writes store/appstore/{iphone,iphone-large}/NN-name.png at the sizes App Store Connect asks for
+(iPhone with Dynamic Island, medium: 1206 x 2622 (required); large: 1320 x 2868). The app is iPhone only.
+Captions never mention plans, prices or buying (the app is the free companion of nestiy.com).
 """
 
 from pathlib import Path
@@ -23,10 +24,10 @@ SHOTS = {
     "02-office": ("Minutes, notes\nand designs together", "One Office for each team or project", "celebrate"),
     "03-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
     "04-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
-    "05-ask-nestiy": ("Ask Nestiy\nfor a plan", "Drafts, checklists and research for any task", "idea"),
+    "05-ask-nestiy": ("Ask Nestiy\nfor next steps", "Drafts, checklists and research for any task", "idea"),
     "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "holiday-christmas"),
     "07-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
-    "08-design": ("Measure your\nfloor plans", "Lengths, areas and quick calculations", "pointing"),
+    "08-design": ("Measure rooms\nand layouts", "Lengths, areas and quick calculations", "pointing"),
     "09-dark": ("Light and\ndark themes", "Easy on the eyes, day or night", "sleeping"),
 }
 
@@ -34,7 +35,6 @@ DEVICES = {
     # canvas, screen width, top padding, corner radius, headline size, status bar scale
     "iphone": dict(size=(1206, 2622), screen_w=960, pad=100, radius=88, h1=95, h2=46, nestiy=228, status=3),
     "iphone-large": dict(size=(1320, 2868), screen_w=1050, pad=110, radius=96, h1=104, h2=50, nestiy=250, status=3),
-    "ipad": dict(size=(2064, 2752), screen_w=1620, pad=110, radius=60, h1=120, h2=58, nestiy=300, status=2),
 }
 
 INK = (31, 42, 68)

@@ -17,6 +17,7 @@ import '../../office/page_layout.dart';
 import '../../office/page_painter.dart';
 import '../../office/photo_cache.dart';
 import '../../widgets/dialogs.dart';
+import '../../widgets/limit_notice.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../../office/minutes_form.dart' show AnswerKind, specFor;
@@ -780,9 +781,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     if (file == null) return;
     try {
       final photo = await BusyOverlay.run(() => _preparePhoto(file!.path), label: 'Adding photo…');
-      final block = session.rules.blockStorage(photo.dataUrl.length);
-      if (block != null) {
-        await showPlanLimit(block, session.auth.user.value!.plan);
+      if (!session.rules.fits(photo.dataUrl.length)) {
+        await showLimitNotice(AccountLimit.storage);
         return;
       }
       final obj = newPhoto(photo.dataUrl, photo.image.width, photo.image.height);

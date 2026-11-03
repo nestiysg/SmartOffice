@@ -5,7 +5,8 @@ import '../office/office_doc.dart';
 
 /// The same checks the website makes before creating something (canCreate() in
 /// workplace.js). The server checks again on every save, so these only save the
-/// person a wasted step; they are not what enforces the plan.
+/// person a wasted step; they are not what enforces the account's limits.
+/// What to show when one is reached is in widgets/limit_notice.dart.
 class PlanRules {
   PlanRules(this.plan, this.office);
 
@@ -24,23 +25,16 @@ class PlanRules {
 
   int usedBytes() => (plan.usage['bytes'] ?? 0) - (_savedHere['bytes'] ?? 0) + officeBytes(office);
 
-  /// Null when allowed, otherwise the message to show.
-  String? blockCreate(ItemKind kind) {
+  /// Whether one more [kind] fits in the account's limit.
+  bool canCreate(ItemKind kind) {
     final limit = plan.limitFor(kind);
-    if (limit == null) return null;
-    final n = used(kind);
-    if (n < limit) return null;
-    return 'You’ve used $n of $limit ${kind.plural} on the ${plan.name} plan. '
-        'Delete one you no longer need to make room.';
+    return limit == null || used(kind) < limit;
   }
 
-  /// Null when [extraBytes] more still fits in the plan's storage.
-  String? blockStorage(int extraBytes) {
+  /// Whether [extraBytes] more still fit in the account's storage.
+  bool fits(int extraBytes) {
     final limit = plan.storageLimitBytes;
-    if (limit == null) return null;
-    if (usedBytes() + extraBytes <= limit) return null;
-    return 'This would go over the ${plan.limits['storageMb']} MB of storage on the ${plan.name} plan. '
-        'Remove some photos or pages to make room.';
+    return limit == null || usedBytes() + extraBytes <= limit;
   }
 }
 

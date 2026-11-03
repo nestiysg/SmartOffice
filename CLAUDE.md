@@ -24,3 +24,23 @@ on-model; don't redraw the character by hand.
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,
 `assets/icon/source/app_icon_original.jpg`), not the official logo. The splash screen and in-app
 logo places still use the official logo.
+
+# TestFlight uploads: ask the owner first
+
+`.github/workflows/ios-testflight.yml` builds the app and uploads it to TestFlight on **every push to
+`main` or `claude/smart-office-updates`** (see `docs/testflight-upload.md`). **Never trigger an upload
+without the owner's permission in the conversation:**
+
+- Put `[skip ci]` in the message of every commit you push, and in the merge commit title when you
+  merge a pull request, unless the owner has said yes to a TestFlight build from it.
+- Before pushing or merging, ask: "Do you want a TestFlight build from this?" Only a clear yes for
+  that change counts; a yes for an earlier build doesn't carry over.
+- Don't press "Run workflow" or re-run TestFlight jobs without the owner's yes either.
+
+# Nothing is sold in the app (App Store guideline 3.1.3(f))
+
+Smart Office is the **free companion of nestiy.com**. No in-app purchases, and nothing in the app, its
+screenshots or its App Store listing mentions Pro, plans, prices, memberships, upgrades or buying, or
+links to buy on nestiy.com. Account limits show only as the neutral notice in
+`lib/widgets/limit_notice.dart`, never the server's message. Keep `expectNoSalesWords` in
+`test/screens_test.dart` passing. The app is iPhone only.

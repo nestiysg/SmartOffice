@@ -14,7 +14,7 @@ import 'nav.dart';
 import 'new_sheet.dart';
 
 /// The Ask Nestiy tab: the action items still open in your meeting minutes, each with
-/// "Ask Nestiy" for a plan, a draft or research.
+/// "Ask Nestiy" for next steps, a draft or research.
 class AskTab extends StatelessWidget {
   const AskTab({super.key});
 
@@ -54,7 +54,7 @@ class AskTab extends StatelessWidget {
                   ),
                   FeatureCard(
                     title: 'Stuck on a task? I can help',
-                    subtitle: const TextSpan(text: 'Pick an action item: I’ll make a plan, draft an email, write a checklist or research the options.'),
+                    subtitle: const TextSpan(text: 'Pick an action item: I’ll suggest next steps, draft an email, write a checklist or research the options.'),
                     art: const Nestiy(NestiyPose.idea, size: 96),
                   ),
                   if (loading)

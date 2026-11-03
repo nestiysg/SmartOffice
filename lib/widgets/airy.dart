@@ -473,7 +473,7 @@ class PagePreview extends StatelessWidget {
   }
 }
 
-/// A wide card with a title, a button and Nestiy (for example "Ask Nestiy for a plan").
+/// A wide card with a title, a button and Nestiy (for example "Ask Nestiy for next steps").
 class PromoCard extends StatelessWidget {
   const PromoCard({super.key, required this.title, required this.action, required this.pose, this.onTap, this.width = 330});
   final String title, action;
