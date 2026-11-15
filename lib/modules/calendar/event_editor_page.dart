@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import 'calendar_sync.dart';
+import 'event_status.dart';
 
 import '../../api/api_client.dart';
 import '../../app/theme.dart';
@@ -19,7 +20,15 @@ import '../office/office_session.dart';
 
 /// Add or change an event; guests get an email invitation their calendar app adds.
 class EventEditorPage extends StatefulWidget {
-  const EventEditorPage({super.key, required this.session, required this.itemId, this.eventId = '', required this.day});
+  const EventEditorPage({
+    super.key,
+    required this.session,
+    required this.itemId,
+    this.eventId = '',
+    required this.day,
+    this.rescheduleOf,
+    this.rescheduleStart,
+  });
 
   final OfficeSession session;
   final String itemId;
@@ -29,6 +38,11 @@ class EventEditorPage extends StatefulWidget {
 
   /// The day a new event starts on.
   final DateTime day;
+
+  /// Rescheduling: the event moved to [day] (and [rescheduleStart], 'HH:mm'). Saving marks it
+  /// rescheduled and links the two into one series.
+  final String? rescheduleOf;
+  final String? rescheduleStart;
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
@@ -43,6 +57,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   final _guestEmail = TextEditingController();
   late bool _sendInvites;
   bool _busy = false;
+
+  /// The event being rescheduled, when this is its new date.
+  Map<String, dynamic>? _movedFrom;
 
   OfficeSession get session => widget.session;
   Map<String, dynamic>? get item => session.itemById(widget.itemId);
@@ -59,15 +76,21 @@ class _EventEditorPageState extends State<EventEditorPage> {
         if (e['id'] == widget.eventId) _original = e;
       }
     }
+    if (widget.rescheduleOf != null) {
+      _movedFrom = calendarEvents(item!).where((e) => e['id'] == widget.rescheduleOf).firstOrNull;
+    }
     final o = _original;
-    _e = o == null
+    final from = _movedFrom;
+    _e = from != null
+        ? rescheduledCopy(from, widget.day, start: widget.rescheduleStart)
+        : o == null
         ? newEvent(day: widget.day)
         : {
             ...o,
             'guests': [for (final g in listOf(o['guests']).whereType<Map>()) Map<String, dynamic>.from(g)],
           };
     // New events invite their guests; changes go to guests who were invited, so their calendars stay up to date.
-    _sendInvites = !_guest && (isNew || o?['invitedAt'] != null);
+    _sendInvites = !_guest && (from != null ? from['invitedAt'] != null : isNew || o?['invitedAt'] != null);
   }
 
   @override
@@ -170,12 +193,25 @@ class _EventEditorPageState extends State<EventEditorPage> {
       _e['sequence'] = numOr(_e['sequence'], 0).toInt() + 1; // calendars replace the earlier invitation
     }
 
+    // the status and series may have changed (status buttons) since this page opened
+    for (final k in const ['status', 'series', 'rescheduledFrom', 'rescheduledTo']) {
+      final o = _original;
+      if (o == null) continue;
+      if (o.containsKey(k)) {
+        _e[k] = o[k];
+      } else {
+        _e.remove(k);
+      }
+    }
+
     // Save first: the event is kept even if the email can't be sent.
     final target = _original ?? <String, dynamic>{};
     target
       ..clear()
       ..addAll(_e);
     if (isNew) (calendarOf(it)['events'] as List).add(target);
+    final from = _movedFrom;
+    if (isNew && from != null) linkReschedule(from, target);
     session.changed(item: it);
 
     final api = Get.find<CalendarApi>();
@@ -200,6 +236,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       final synced = await syncEvent(it, target, change);
       if (synced != null) messages.add(synced);
+      if (from != null) messages.addAll(await _retireOld(it, from));
     } on ApiException catch (e) {
       messages.add('Saved, but the email wasn’t sent: ${e.message}');
     } finally {
@@ -208,6 +245,50 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     Get.back();
     if (messages.isNotEmpty) showMessage(messages.join('\n'), error: messages.last.startsWith('Saved, but'));
+  }
+
+  /// The old date of a rescheduled event: its invitation and its copy in the other calendar
+  /// are cancelled, since the new date is a new invitation.
+  Future<List<String>> _retireOld(Map<String, dynamic> it, Map<String, dynamic> old) async {
+    final out = <String>[];
+    final invited = listOf(old['invited']).map(strOf).where((e) => e.isNotEmpty).toList();
+    final synced = syncTarget(it, CalendarChange.delete, event: old) != null;
+    if (invited.isEmpty && !synced) return out;
+    old['sequence'] = numOr(old['sequence'], 0).toInt() + 1;
+    if (invited.isNotEmpty) {
+      await Get.find<CalendarApi>().sendInvite(
+        calendar: strOf(it['name']),
+        event: eventForInvite(old),
+        guests: [for (final e in invited) (name: '', email: e)],
+        cancel: true,
+      );
+      out.add('The old date was cancelled for ${invited.join(', ')}.');
+    }
+    final s = await syncEvent(it, old, CalendarChange.delete);
+    if (s != null) out.add(s);
+    return out;
+  }
+
+  /// Completed, Cancelled, Reschedule… (the same as the button on the calendar).
+  Future<void> _status() async {
+    final o = _original;
+    if (o == null) return;
+    await showEventActions(session, widget.itemId, o);
+    if (!mounted) return;
+    // rescheduled: the new date was saved on its own page
+    if (EventStatus.of(o) == EventStatus.rescheduled && _e['status'] != EventStatus.rescheduled.id) {
+      Get.back();
+      return;
+    }
+    setState(() {
+      for (final k in const ['status', 'series', 'rescheduledFrom', 'rescheduledTo', 'sequence', 'syncedAt']) {
+        if (o.containsKey(k)) {
+          _e[k] = o[k];
+        } else {
+          _e.remove(k);
+        }
+      }
+    });
   }
 
   Future<void> _delete() async {
@@ -302,6 +383,52 @@ class _EventEditorPageState extends State<EventEditorPage> {
     );
   }
 
+  Widget _statusCard() {
+    final it = item!;
+    final status = EventStatus.of(_original!);
+    final series = eventSeries(it, _original!);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        key: const ValueKey('event-status-card'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text('Status', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 10),
+                if (status == EventStatus.planned)
+                  Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
+                else
+                  EventStatusChip(status: status),
+                const Spacer(),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('event-status-button'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  onPressed: _busy ? null : _status,
+                  icon: const Icon(Icons.task_alt, size: 18),
+                  label: Text(status == EventStatus.rescheduled ? 'New date' : 'Update'),
+                ),
+              ],
+            ),
+            if (series.length > 1) ...[
+              const SizedBox(height: 10),
+              Text('Timeline', style: heading(15)),
+              const SizedBox(height: 4),
+              EventTimeline(
+                item: it,
+                event: _original!,
+                onOpen: (e) => Get.off(() => EventEditorPage(session: session, itemId: widget.itemId, eventId: strOf(e['id']), day: dayOf(strOf(e['date'])))),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final people = _people;
@@ -309,7 +436,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
     final invitedBefore = _original?['invitedAt'] != null;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isNew ? 'New event' : 'Event'),
+        title: Text(_movedFrom != null ? 'Reschedule' : (isNew ? 'New event' : 'Event')),
         actions: [
           if (!isNew)
             IconButton(
@@ -327,6 +454,26 @@ class _EventEditorPageState extends State<EventEditorPage> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             if (_busy) const LinearProgressIndicator(),
+            if (_movedFrom != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: GlassCard(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.event_repeat, color: Color(kRescheduledColor)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Moving from ${eventWhen(_movedFrom!)}. Check the new date and time, then Save.',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (!isNew) _statusCard(),
             GlassCard(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(

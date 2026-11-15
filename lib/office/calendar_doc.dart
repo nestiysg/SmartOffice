@@ -7,7 +7,13 @@
 //                   years: { '2026': [ {date: '2026-01-01', name: "New Year's Day"} ] } },
 //       events: [ { id, title, date: 'YYYY-MM-DD', endDate: 'YYYY-MM-DD' (last day, optional),
 //                   allDay, start: 'HH:mm', end: 'HH:mm', location, notes, color,
-//                   guests: [ {name, email} ], sequence, invitedAt } ] } }
+//                   guests: [ {name, email} ], sequence, invitedAt,
+//                   status: 'done' | 'cancelled' | 'rescheduled' (absent = planned),
+//                   series, rescheduledFrom, rescheduledTo } ] } }
+//
+// Rescheduling keeps the old event (status 'rescheduled') and adds a new one; both share a
+// `series` id and point at each other, so the whole chain shows as a timeline. The last event
+// of a series decides its outcome: completed colours the whole series green, cancelled red.
 //
 // Times are the phone's local time; invitations send them as UTC.
 
@@ -26,6 +32,114 @@ const Map<String, int> kEventColors = {
   'amber': 0xFFF0AE57,
   'pink': 0xFFE58BBE,
 };
+
+/// Status colours: completed green, cancelled red, rescheduled pink.
+const kDoneColor = 0xFF3FAE6A;
+const kCancelledColor = 0xFFE05252;
+const kRescheduledColor = 0xFFEC6FB0;
+
+/// What happened to an event.
+enum EventStatus {
+  planned(''),
+  done('done'),
+  cancelled('cancelled'),
+  rescheduled('rescheduled');
+
+  const EventStatus(this.id);
+  final String id;
+
+  static EventStatus of(Map e) => values.firstWhere((s) => s.id == strOf(e['status']), orElse: () => planned);
+
+  String get label => switch (this) {
+    planned => 'Planned',
+    done => 'Completed',
+    cancelled => 'Cancelled',
+    rescheduled => 'Rescheduled',
+  };
+}
+
+/// The events in [e]'s reschedule series, earliest first (just [e] when it has none).
+List<Map<String, dynamic>> eventSeries(Map<String, dynamic> item, Map e) {
+  final series = strOf(e['series']);
+  if (series.isEmpty) return [e.cast<String, dynamic>()];
+  final all = calendarEvents(item).where((x) => strOf(x['series']) == series).toList();
+  final byId = {for (final x in all) strOf(x['id']): x};
+  // follow the links from the first event; anything unlinked goes after, by date
+  final first = all.where((x) => !byId.containsKey(strOf(x['rescheduledFrom']))).toList()
+    ..sort((a, b) => eventStart(a).compareTo(eventStart(b)));
+  final out = <Map<String, dynamic>>[];
+  for (Map<String, dynamic>? x = first.firstOrNull; x != null && !out.contains(x); x = byId[strOf(x['rescheduledTo'])]) {
+    out.add(x);
+  }
+  for (final x in all..sort((a, b) => eventStart(a).compareTo(eventStart(b)))) {
+    if (!out.contains(x)) out.add(x);
+  }
+  return out;
+}
+
+/// How [e] shows on the calendar: the outcome of its series (completed or cancelled) wins,
+/// then its own status, then its colour.
+EventStatus shownStatus(Map<String, dynamic> item, Map e) {
+  final last = eventSeries(item, e).last;
+  final outcome = EventStatus.of(last);
+  if (outcome == EventStatus.done || outcome == EventStatus.cancelled) return outcome;
+  return EventStatus.of(e);
+}
+
+/// The colour [e] shows in, as ARGB.
+int eventColor(Map<String, dynamic> item, Map e) => switch (shownStatus(item, e)) {
+  EventStatus.done => kDoneColor,
+  EventStatus.cancelled => kCancelledColor,
+  EventStatus.rescheduled => kRescheduledColor,
+  EventStatus.planned => kEventColors[strOf(e['color'])] ?? kEventColors['coral']!,
+};
+
+/// A copy of [old] moved to [day] (and [start], keeping its length), not yet in the calendar.
+/// [linkReschedule] joins them into one series once the copy is saved.
+Map<String, dynamic> rescheduledCopy(Map old, DateTime day, {String? start}) {
+  final e = Map<String, dynamic>.from(old)
+    ..remove('status')
+    ..remove('rescheduledTo')
+    ..remove('invitedAt')
+    ..remove('invited')
+    ..remove('syncedAt')
+    ..['id'] = newId('ev')
+    ..['sequence'] = 0
+    ..['guests'] = [for (final g in listOf(old['guests']).whereType<Map>()) Map<String, dynamic>.from(g)];
+  final days = dayOf(lastDay(old)).difference(dayOf(strOf(old['date']))).inDays;
+  e['date'] = ymd(day);
+  e['endDate'] = days > 0 ? ymd(day.add(Duration(days: days))) : '';
+  if (old['allDay'] != true && start != null) {
+    final length = eventEnd(old).difference(eventStart(old));
+    e['start'] = start;
+    final end = eventStart(e).add(length);
+    e['end'] = DateFormat('HH:mm').format(end);
+    if (ymd(end) != strOf(e['date'])) e['endDate'] = ymd(end);
+  }
+  e['rescheduledFrom'] = strOf(old['id']);
+  return e;
+}
+
+/// Marks [old] as rescheduled to [next] and puts both in one series.
+void linkReschedule(Map old, Map next) {
+  final series = strOf(old['series']).isNotEmpty ? strOf(old['series']) : strOf(old['id']);
+  old
+    ..['series'] = series
+    ..['status'] = EventStatus.rescheduled.id
+    ..['rescheduledTo'] = strOf(next['id']);
+  next
+    ..['series'] = series
+    ..['rescheduledFrom'] = strOf(old['id']);
+}
+
+/// Sets [e]'s status (planned clears it).
+void setEventStatus(Map e, EventStatus s) {
+  if (s == EventStatus.planned) {
+    e.remove('status');
+  } else {
+    e['status'] = s.id;
+  }
+}
 
 Map<String, dynamic> newCalendarItem(String name) => newItem(ItemKind.calendar, name)..['calendar'] = <String, dynamic>{'events': <dynamic>[]};
 
