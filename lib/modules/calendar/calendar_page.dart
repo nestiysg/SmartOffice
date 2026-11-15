@@ -19,6 +19,7 @@ import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'calendar_settings_sheet.dart';
 import 'event_editor_page.dart';
+import 'event_status.dart';
 import 'holiday_sheet.dart';
 
 /// A calendar in an Office: a month to look through, the day's public
@@ -398,7 +399,7 @@ class _CalendarPageState extends State<CalendarPage> {
                               margin: const EdgeInsets.symmetric(horizontal: 1),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: selected ? AppColors.onPrimary : Color(kEventColors[e['color']] ?? kEventColors['coral']!),
+                                color: selected ? AppColors.onPrimary : Color(eventColor(it, e)),
                               ),
                             ),
                         ],
@@ -432,7 +433,16 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ),
         for (final h in hols) _HolidayCard(holiday: h, country: strOf(holidaySettings(it)?['countryName'])),
-        for (final e in events) _EventCard(event: e, onTap: () => _openEvent(e)),
+        for (final e in events)
+          _EventCard(
+            item: it,
+            event: e,
+            onTap: () => _openEvent(e),
+            onStatus: () async {
+              await showEventActions(session, widget.itemId, e);
+              if (mounted) setState(() {});
+            },
+          ),
         if (hols.isEmpty && events.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -530,13 +540,19 @@ class _HolidayCard extends StatelessWidget {
 }
 
 class _EventCard extends StatelessWidget {
-  const _EventCard({required this.event, required this.onTap});
+  const _EventCard({required this.item, required this.event, required this.onTap, required this.onStatus});
+  final Map<String, dynamic> item;
   final Map<String, dynamic> event;
   final VoidCallback onTap;
 
+  /// Completed, Cancelled, Reschedule….
+  final VoidCallback onStatus;
+
   @override
   Widget build(BuildContext context) {
-    final color = Color(kEventColors[event['color']] ?? kEventColors['coral']!);
+    final color = Color(eventColor(item, event));
+    final status = shownStatus(item, event);
+    final cancelled = status == EventStatus.cancelled;
     final allDay = event['allDay'] == true;
     final guests = guestsOf(event);
     final multi = lastDay(event) != strOf(event['date']);
@@ -559,9 +575,17 @@ class _EventCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(time, style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                      Row(
+                        children: [
+                          Flexible(child: Text(time, style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600))),
+                          if (status != EventStatus.planned) ...[const SizedBox(width: 8), EventStatusChip(status: status)],
+                        ],
+                      ),
                       const SizedBox(height: 2),
-                      Text(strOf(event['title']).isEmpty ? '(No title)' : strOf(event['title']), style: heading(16.5)),
+                      Text(
+                        strOf(event['title']).isEmpty ? '(No title)' : strOf(event['title']),
+                        style: heading(16.5).copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
+                      ),
                       if (strOf(event['location']).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),
@@ -595,8 +619,21 @@ class _EventCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: AppColors.muted),
-              const SizedBox(width: 6),
+              IconButton(
+                key: ValueKey('event-status-${strOf(event['id'])}'),
+                tooltip: 'Completed, cancelled or reschedule',
+                onPressed: onStatus,
+                icon: Icon(
+                  switch (EventStatus.of(event)) {
+                    EventStatus.done => Icons.check_circle,
+                    EventStatus.cancelled => Icons.cancel,
+                    EventStatus.rescheduled => Icons.event_repeat,
+                    EventStatus.planned => Icons.task_alt,
+                  },
+                  color: EventStatus.of(event) == EventStatus.planned ? AppColors.muted : color,
+                ),
+              ),
+              const SizedBox(width: 2),
             ],
           ),
         ),

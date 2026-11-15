@@ -11,6 +11,7 @@ import '../../services/library.dart';
 import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
 import '../calendar/calendar_page.dart' show HolidayNestiy;
+import '../calendar/event_status.dart' show EventStatusChip;
 import 'nav.dart';
 import 'new_sheet.dart';
 
@@ -60,7 +61,8 @@ class _CalendarTabState extends State<CalendarTab> {
               final picked = calendars.where((c) => calendarKey(c) == _selected).firstOrNull;
               final shown = picked == null ? calendars : [picked];
               final coming = upcomingIn(shown, today, days: 90);
-              final next = coming.where((e) => !e.holiday).firstOrNull;
+              // the next event still to happen (not done, cancelled or moved)
+              final next = coming.where((e) => !e.holiday && shownStatus(e.calendar.item, e.event) == EventStatus.planned).firstOrNull;
               return ListView(
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
@@ -258,7 +260,7 @@ class _DayCell extends StatelessWidget {
     final ink = picked ? AppColors.onPrimary : (today ? AppColors.primary : AppColors.deep);
     final dots = [
       for (final e in events.take(3))
-        e.holiday ? const Color(0xFFF2A65A) : Color(kEventColors[strOf(e.event['color'])] ?? kEventColors['coral']!),
+        e.holiday ? const Color(0xFFF2A65A) : Color(eventColor(e.calendar.item, e.event)),
     ];
     return InkWell(
       key: ValueKey('week-day-${DateFormat('yyyy-MM-dd').format(d)}'),
@@ -315,7 +317,7 @@ class _DayEvent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ev = e.event;
-    final color = e.holiday ? const Color(0xFFF2A65A) : Color(kEventColors[strOf(ev['color'])] ?? kEventColors['coral']!);
+    final color = e.holiday ? const Color(0xFFF2A65A) : Color(eventColor(e.calendar.item, ev));
     final time = e.holiday || ev['allDay'] == true ? 'All day' : DateFormat.jm().format(eventStart(ev));
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -384,7 +386,8 @@ class _EventCard extends StatelessWidget {
       );
     }
     final ev = e.event;
-    final color = Color(kEventColors[strOf(ev['color'])] ?? kEventColors['coral']!);
+    final color = Color(eventColor(e.calendar.item, ev));
+    final status = shownStatus(e.calendar.item, ev);
     final loc = strOf(ev['location']);
     final time = ev['allDay'] == true ? 'All day' : '${DateFormat.jm().format(eventStart(ev))} – ${DateFormat.jm().format(eventEnd(ev))}';
     return Padding(
@@ -417,7 +420,24 @@ class _EventCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          e.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            color: AppColors.deep,
+                            decoration: status == EventStatus.cancelled ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                      ),
+                      if (status != EventStatus.planned) ...[const SizedBox(width: 8), EventStatusChip(status: status)],
+                    ],
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     [time, if (loc.isNotEmpty) loc, e.calendar.name].join(' · '),
