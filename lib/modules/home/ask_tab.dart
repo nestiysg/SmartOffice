@@ -13,7 +13,7 @@ import '../../office/minutes_share.dart';
 import 'nav.dart';
 import 'new_sheet.dart';
 
-/// The Ask Nestiy tab: the action items still open in your meeting minutes, each with
+/// Ask Nestiy (opened from the Minutes tab or My Offices): the action items still open in your meeting minutes, each with
 /// "Ask Nestiy" for next steps, a draft or research.
 class AskTab extends StatelessWidget {
   const AskTab({super.key});
@@ -49,8 +49,15 @@ class AskTab extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 4),
-                    child: Text('Ask Nestiy', style: heading(32, weight: FontWeight.w900)),
+                    padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 10 : 22, 18, 22, 4),
+                    child: Row(
+                      children: [
+                        // opened from the Minutes tab or a card on My Offices
+                        if (Navigator.of(context).canPop())
+                          IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).maybePop()),
+                        Expanded(child: Text('Ask Nestiy', style: heading(32, weight: FontWeight.w900))),
+                      ],
+                    ),
                   ),
                   FeatureCard(
                     title: 'Stuck on a task? I can help',

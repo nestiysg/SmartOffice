@@ -111,7 +111,7 @@ class _CalendarTabState extends State<CalendarTab> {
                         title: '${next.title}\n${dateOnly(next.start) == dateOnly(today) ? 'is today' : 'is coming up'}',
                         subtitle: TextSpan(text: eventWhen(next.event)),
                         art: TearCalendar.until(next.start, today),
-                        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id),
+                        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id, direct: true),
                       ),
                     ],
                     SectionTitle('Coming up', padding: const EdgeInsets.fromLTRB(22, 26, 18, 12)),
@@ -321,7 +321,7 @@ class _DayEvent extends StatelessWidget {
     final time = e.holiday || ev['allDay'] == true ? 'All day' : DateFormat.jm().format(eventStart(ev));
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () => openOffice(e.calendar.officeId, itemId: e.calendar.id),
+      onTap: () => openOffice(e.calendar.officeId, itemId: e.calendar.id, direct: true),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
@@ -350,7 +350,7 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void open() => openOffice(e.calendar.officeId, itemId: e.calendar.id);
+    void open() => openOffice(e.calendar.officeId, itemId: e.calendar.id, direct: true);
     if (e.holiday) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),

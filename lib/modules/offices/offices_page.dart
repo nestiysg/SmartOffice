@@ -279,7 +279,7 @@ class _OfficesPageState extends State<OfficesPage> {
           ],
         ),
         art: TearCalendar.until(t.due!, today),
-        onTap: () => _goTab(HomeTab.ask, () => const AskTab()),
+        onTap: () => Get.to(() => const AskTab()),
       );
     }
     return FeatureCard(
@@ -324,7 +324,7 @@ class _OfficesPageState extends State<OfficesPage> {
               title: 'Stuck on a task?\nAsk Nestiy for next steps',
               action: 'Try it now',
               pose: NestiyPose.idea,
-              onTap: () => _goTab(HomeTab.ask, () => const AskTab()),
+              onTap: () => Get.to(() => const AskTab()),
             ),
             const SizedBox(width: 14),
             PromoCard(

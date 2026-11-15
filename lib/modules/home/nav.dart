@@ -10,7 +10,7 @@ import '../office/office_page.dart';
 import '../office/office_session.dart';
 
 /// The bottom tabs.
-enum HomeTab { offices, calendar, newItem, ask, account }
+enum HomeTab { offices, calendar, newItem, minutes, account }
 
 /// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for next steps").
 /// If the app was closed on the Calendar tab, it opens there again.
@@ -34,11 +34,19 @@ bool showTab(HomeTab tab) {
 }
 
 /// Opens an Office; then optionally an item in it, a new item of [create], or [then].
-Future<void> openOffice(String id, {String? itemId, ItemKind? create, void Function(OfficeSession session)? then}) async {
+/// [direct] shows just the item, so Back returns to where it was opened from.
+Future<void> openOffice(String id, {String? itemId, bool direct = false, ItemKind? create, void Function(OfficeSession session)? then}) async {
   try {
     final loaded = await BusyOverlay.run(() => Get.find<OfficeApi>().get(id), label: 'Opening…');
     await Get.to(
-      () => OfficePage(office: loaded.office, serverUpdatedAt: loaded.serverUpdatedAt, openItemId: itemId, create: create, onOpen: then),
+      () => OfficePage(
+        office: loaded.office,
+        serverUpdatedAt: loaded.serverUpdatedAt,
+        openItemId: itemId,
+        direct: direct && itemId != null,
+        create: create,
+        onOpen: then,
+      ),
       routeName: OfficePage.route,
     );
   } on ApiException catch (e) {

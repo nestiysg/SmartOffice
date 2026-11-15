@@ -3,6 +3,8 @@
 // Nestiy Support. Ported from collectMinutes() / parseDue() / writeBackEmails()
 // in the website's assets/js/workplace.js, so both give the same results.
 
+import 'package:intl/intl.dart';
+
 import 'office_doc.dart';
 import 'page_edits.dart' show pageMeeting;
 import 'page_layout.dart';
@@ -202,4 +204,42 @@ bool writeBackEmails(Map<String, dynamic> item, List<Attendee> list) {
     }
   }
   return changed;
+}
+
+/// When the current meeting in [item] took place, from its "Date" and "Time" cells (as the
+/// templates write them: "Thu, 16 October 2026" and "9:30 AM"). Null if the date can't be read.
+DateTime? meetingWhen(Map<String, dynamic> item) {
+  var date = '', time = '';
+  for (final o in _meetingObjects(item)) {
+    if (o['type'] != 'table') continue;
+    final labels = listOf(o['labelCols']).map((v) => numOr(v, -1).toInt()).toList();
+    for (final row in tableCells(o)) {
+      for (final lc in labels) {
+        if (lc + 1 >= row.length) continue;
+        final label = row[lc].trim().toLowerCase();
+        final value = row[lc + 1].trim();
+        if (value.isEmpty) continue;
+        if (date.isEmpty && label == 'date') date = value;
+        if (time.isEmpty && (label == 'time' || label == 'start time')) time = value;
+      }
+    }
+  }
+  if (date.isEmpty) return null;
+  DateTime? day;
+  for (final f in ['EEE, d MMMM y', 'EEEE, d MMMM y', 'd MMMM y', 'd MMM y', 'EEE d MMM y', 'yyyy-MM-dd', 'd/M/y']) {
+    try {
+      day = DateFormat(f).parseLoose(date);
+      break;
+    } catch (_) {}
+  }
+  day ??= DateTime.tryParse(date);
+  if (day == null) return null;
+  final t = RegExp(r'(\d{1,2})[:.](\d{2})\s*([ap]\.?m\.?)?', caseSensitive: false).firstMatch(time);
+  if (t == null) return DateTime(day.year, day.month, day.day);
+  var h = int.parse(t.group(1)!);
+  final m = int.parse(t.group(2)!);
+  final ap = (t.group(3) ?? '').toLowerCase();
+  if (ap.startsWith('p') && h < 12) h += 12;
+  if (ap.startsWith('a') && h == 12) h = 0;
+  return DateTime(day.year, day.month, day.day, h, m);
 }

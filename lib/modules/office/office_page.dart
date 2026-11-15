@@ -35,6 +35,7 @@ class OfficePage extends StatefulWidget {
     required this.serverUpdatedAt,
     this.isNew = false,
     this.openItemId,
+    this.direct = false,
     this.create,
     this.onOpen,
   });
@@ -48,6 +49,11 @@ class OfficePage extends StatefulWidget {
 
   /// Opens this item straight away.
   final String? openItemId;
+
+  /// With [openItemId]: show just that item, so Back goes straight back to where it was
+  /// opened from (the Calendar or Minutes tab), not to the Office. The Office still saves
+  /// its changes when leaving.
+  final bool direct;
 
   /// Starts a new item of this kind straight away.
   final ItemKind? create;
@@ -76,7 +82,7 @@ class _OfficePageState extends State<OfficePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final open = widget.openItemId == null ? null : session.itemById(widget.openItemId!);
-      if (open != null) _open(open);
+      if (open != null && !widget.direct) _open(open);
       if (widget.create != null) _create(widget.create!);
       widget.onOpen?.call(session);
     });
@@ -235,6 +241,18 @@ class _OfficePageState extends State<OfficePage> {
 
   @override
   Widget build(BuildContext context) {
+    final only = widget.direct && widget.openItemId != null ? session.itemById(widget.openItemId!) : null;
+    if (only != null) {
+      final id = strOf(only['id']);
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) async {
+          if (didPop) return;
+          if (await _leave() && context.mounted) Navigator.of(context).pop();
+        },
+        child: only['kind'] == ItemKind.calendar.id ? CalendarPage(session: session, itemId: id) : ItemEditorPage(session: session, itemId: id),
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {

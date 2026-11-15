@@ -6,8 +6,8 @@ import '../../app/theme.dart';
 import '../../services/auth_service.dart';
 import '../account/account_page.dart';
 import '../offices/offices_page.dart';
-import 'ask_tab.dart';
 import 'calendar_tab.dart';
+import 'minutes_tab.dart';
 import 'nav.dart';
 import 'new_sheet.dart';
 
@@ -35,11 +35,11 @@ class _HomeShellState extends State<HomeShell> {
       final index = switch (tab) {
         HomeTab.offices || HomeTab.newItem => 0,
         HomeTab.calendar => 1,
-        HomeTab.ask => 2,
+        HomeTab.minutes => 2,
         HomeTab.account => 3,
       };
       return Scaffold(
-        body: IndexedStack(index: index, children: const [OfficesPage(), CalendarTab(), AskTab(), AccountPage()]),
+        body: IndexedStack(index: index, children: const [OfficesPage(), CalendarTab(), MinutesTab(), AccountPage()]),
         bottomNavigationBar: _TabBar(
           tab: tab,
           onTap: (t) {
@@ -66,10 +66,10 @@ const _icons = {
   HomeTab.newItem:
       '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round">'
       '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
-  HomeTab.ask:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round">'
-      '<path d="M12 3l2 5.5L19.5 10 14 12l-2 5.5L10 12 4.5 10 10 8.5z"/>'
-      '<path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  HomeTab.minutes:
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      '<path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z"/>'
+      '<path d="M14 3.5V8h4.5M9 12h6M9 15.5h6"/></svg>',
 };
 
 class _TabBar extends StatelessWidget {
@@ -129,7 +129,7 @@ class _TabBar extends StatelessWidget {
             item(HomeTab.offices, 'Offices'),
             item(HomeTab.calendar, 'Calendar'),
             item(HomeTab.newItem, 'New'),
-            item(HomeTab.ask, 'Ask Nestiy'),
+            item(HomeTab.minutes, 'Minutes'),
             item(HomeTab.account, 'Account', custom: avatar),
           ],
         ),
