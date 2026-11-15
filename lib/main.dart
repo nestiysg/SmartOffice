@@ -6,6 +6,7 @@ import 'api/api_client.dart';
 import 'app/theme.dart';
 import 'modules/auth/login_page.dart';
 import 'modules/home/home_shell.dart';
+import 'services/app_prefs.dart';
 import 'services/auth_service.dart';
 import 'services/calendar_api.dart';
 import 'services/holiday_api.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
   ]);
 
   await Get.put(ThemeController(), permanent: true).init();
+  await AppPrefs.init();
 
   final api = ApiClient();
   Get.put(api, permanent: true);

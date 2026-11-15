@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../api/api_client.dart';
 import '../../models/user.dart';
+import '../../services/app_prefs.dart';
 import '../../services/library.dart';
 import '../../services/office_api.dart';
 import '../../widgets/dialogs.dart';
@@ -12,8 +13,17 @@ import '../office/office_session.dart';
 enum HomeTab { offices, calendar, newItem, ask, account }
 
 /// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for next steps").
+/// If the app was closed on the Calendar tab, it opens there again.
 class ShellController extends GetxController {
-  final tab = HomeTab.offices.obs;
+  final tab = (AppPrefs.get(AppPrefs.lastTabKey) == HomeTab.calendar.name ? HomeTab.calendar : HomeTab.offices).obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    ever(tab, (HomeTab t) {
+      if (t != HomeTab.newItem) AppPrefs.set(AppPrefs.lastTabKey, t.name);
+    });
+  }
 }
 
 /// Shows [tab] when the tab bar is there; otherwise does nothing and returns false.
