@@ -23,6 +23,7 @@ import '../editor/item_editor_page.dart';
 import '../editor/pdf_export.dart';
 import '../minutes/share_minutes_page.dart';
 import '../calendar/calendar_page.dart';
+import '../calendar/event_editor_page.dart';
 import 'new_minutes_sheet.dart';
 import 'office_session.dart';
 import 'save_status.dart';
@@ -36,6 +37,7 @@ class OfficePage extends StatefulWidget {
     this.isNew = false,
     this.openItemId,
     this.direct = false,
+    this.newEventOn,
     this.create,
     this.onOpen,
   });
@@ -54,6 +56,10 @@ class OfficePage extends StatefulWidget {
   /// opened from (the Calendar or Minutes tab), not to the Office. The Office still saves
   /// its changes when leaving.
   final bool direct;
+
+  /// With [direct] and a calendar: show a new event on this day instead of the calendar, so
+  /// saving it goes straight back too.
+  final DateTime? newEventOn;
 
   /// Starts a new item of this kind straight away.
   final ItemKind? create;
@@ -250,7 +256,11 @@ class _OfficePageState extends State<OfficePage> {
           if (didPop) return;
           if (await _leave() && context.mounted) Navigator.of(context).pop();
         },
-        child: only['kind'] == ItemKind.calendar.id ? CalendarPage(session: session, itemId: id) : ItemEditorPage(session: session, itemId: id),
+        child: only['kind'] == ItemKind.calendar.id
+            ? (widget.newEventOn != null
+                  ? EventEditorPage(session: session, itemId: id, day: widget.newEventOn!)
+                  : CalendarPage(session: session, itemId: id))
+            : ItemEditorPage(session: session, itemId: id),
       );
     }
     return PopScope(

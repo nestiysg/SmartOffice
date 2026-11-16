@@ -4,16 +4,21 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_office/api/api_client.dart';
 import 'package:smart_office/app/theme.dart';
+import 'package:smart_office/modules/calendar/event_editor_page.dart';
 import 'package:smart_office/modules/home/calendar_tab.dart';
 import 'package:smart_office/modules/home/nav.dart';
 import 'package:smart_office/office/calendar_doc.dart';
 import 'package:smart_office/office/minutes_share.dart' show ymd;
 import 'package:smart_office/office/office_doc.dart';
+import 'package:smart_office/models/user.dart';
 import 'package:smart_office/services/app_prefs.dart';
+import 'package:smart_office/services/auth_service.dart';
+import 'package:smart_office/services/calendar_api.dart';
 import 'package:smart_office/services/library.dart';
 import 'package:smart_office/services/office_api.dart';
 
-import 'screens_test.dart' show loadFonts, shot;
+import 'calendar_test.dart' show FakeCalendarApi;
+import 'screens_test.dart' show freePlan, loadFonts, shot;
 
 final _today = dateOnly(DateTime.now());
 
@@ -31,7 +36,7 @@ class _Offices extends OfficeApi {
       ..['items'] = [
         newCalendarItem('Team')
           ..['id'] = 'cal_team'
-          ..['calendar'] = {
+          ..['calendar'] = <String, dynamic>{
             'events': [_event('STT meeting', _today)],
           },
       ],
@@ -40,7 +45,7 @@ class _Offices extends OfficeApi {
       ..['items'] = [
         newCalendarItem('Deadlines')
           ..['id'] = 'cal_deadlines'
-          ..['calendar'] = {
+          ..['calendar'] = <String, dynamic>{
             'events': [_event('Acme handover', _today.add(const Duration(days: 1)))],
           },
       ],
@@ -54,6 +59,9 @@ class _Offices extends OfficeApi {
 
   @override
   Future<LoadedOffice> get(String id) async => LoadedOffice(_docs[id]!, 5);
+
+  @override
+  Future<SaveResult> save(Map<String, dynamic> office, {int? baseUpdatedAt}) async => SaveResult(6, null);
 }
 
 void main() {
@@ -65,6 +73,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await AppPrefs.init();
     Get.put<OfficeApi>(_Offices());
+    final auth = AuthService(ApiClient());
+    auth.user.value = AppUser(id: 1, email: 'ann@example.com', name: 'Ann', role: 'user', mustChangePassword: false, plan: freePlan(), country: 'SG');
+    Get.put(auth);
+    Get.put<CalendarApi>(FakeCalendarApi());
   });
 
   Future<void> pump(WidgetTester tester) async {
@@ -130,5 +142,24 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await pump(tester);
     expect(find.text('All calendars'), findsOneWidget);
+  });
+
+  testWidgets('+ Event on the Calendar tab asks which calendar, then saving goes back to the tab', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('calendar-tab-add-event')));
+    await tester.pumpAndSettle();
+    // all calendars showing: pick one
+    expect(find.text('Add the event to'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('add-to-wp_2/cal_deadlines')));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventEditorPage), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('event-title')), 'Design review');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventEditorPage), findsNothing);
+    expect(find.byType(CalendarTab), findsOneWidget);
+    final cal = (Get.find<OfficeApi>() as _Offices)._docs['wp_2']!['items'][0] as Map<String, dynamic>;
+    expect(calendarEvents(cal).map((e) => e['title']), contains('Design review'));
+    expect(calendarEvents(cal).last['date'], ymd(_today));
   });
 }

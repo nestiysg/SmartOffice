@@ -9,6 +9,7 @@ import '../../office/office_doc.dart';
 import '../../services/app_prefs.dart';
 import '../../services/library.dart';
 import '../../widgets/airy.dart';
+import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
 import '../calendar/calendar_page.dart' show HolidayNestiy;
 import '../calendar/event_status.dart' show EventStatusChip;
@@ -42,10 +43,41 @@ class _CalendarTabState extends State<CalendarTab> {
     AppPrefs.set(AppPrefs.calendarKey, key);
   }
 
+  /// + Event: a new event on the day picked in the week, in the picked calendar (or, with all
+  /// calendars showing, the one chosen from a list). Saving goes straight back to this tab.
+  Future<void> _addEvent() async {
+    final calendars = Library.instance.recent(kind: ItemKind.calendar)
+      ..sort((a, b) => calendarLabel(a).toLowerCase().compareTo(calendarLabel(b).toLowerCase()));
+    if (calendars.isEmpty) {
+      await startNewItem(ItemKind.calendar);
+      return;
+    }
+    var cal = calendars.where((c) => calendarKey(c) == _selected).firstOrNull;
+    if (cal == null && calendars.length == 1) cal = calendars.single;
+    cal ??= await optionSheet<OfficeItem>([
+      Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 8), child: Text('Add the event to', style: heading(18))),
+      for (final c in calendars)
+        ListTile(
+          key: ValueKey('add-to-${calendarKey(c)}'),
+          leading: const Icon(Icons.calendar_month_outlined),
+          title: Text(calendarLabel(c)),
+          onTap: () => Get.back(result: c),
+        ),
+    ]);
+    if (cal == null) return;
+    await openOffice(cal.officeId, itemId: cal.id, direct: true, newEventOn: _day);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lib = Library.instance;
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('calendar-tab-add-event'),
+        onPressed: _addEvent,
+        icon: const Icon(Icons.add),
+        label: const Text('Event'),
+      ),
       body: FairyBackdrop(
         child: SafeArea(
           bottom: false,
@@ -64,7 +96,7 @@ class _CalendarTabState extends State<CalendarTab> {
               // the next event still to happen (not done, cancelled or moved)
               final next = coming.where((e) => !e.holiday && shownStatus(e.calendar.item, e.event) == EventStatus.planned).firstOrNull;
               return ListView(
-                padding: const EdgeInsets.only(bottom: 40),
+                padding: const EdgeInsets.only(bottom: 110),
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 18, 18, 4),
