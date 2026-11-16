@@ -35,7 +35,15 @@ bool showTab(HomeTab tab) {
 
 /// Opens an Office; then optionally an item in it, a new item of [create], or [then].
 /// [direct] shows just the item, so Back returns to where it was opened from.
-Future<void> openOffice(String id, {String? itemId, bool direct = false, ItemKind? create, void Function(OfficeSession session)? then}) async {
+/// [newEventOn] (with a calendar and [direct]) opens a new event on that day instead.
+Future<void> openOffice(
+  String id, {
+  String? itemId,
+  bool direct = false,
+  DateTime? newEventOn,
+  ItemKind? create,
+  void Function(OfficeSession session)? then,
+}) async {
   try {
     final loaded = await BusyOverlay.run(() => Get.find<OfficeApi>().get(id), label: 'Opening…');
     await Get.to(
@@ -44,6 +52,7 @@ Future<void> openOffice(String id, {String? itemId, bool direct = false, ItemKin
         serverUpdatedAt: loaded.serverUpdatedAt,
         openItemId: itemId,
         direct: direct && itemId != null,
+        newEventOn: newEventOn,
         create: create,
         onOpen: then,
       ),
