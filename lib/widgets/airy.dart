@@ -134,8 +134,8 @@ class TearCalendar extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18 * s),
-                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF29E94), Color(0xFFD96F68)]),
-                boxShadow: [BoxShadow(color: const Color(0xFFD96F68).withValues(alpha: 0.35), blurRadius: 12 * s, offset: Offset(0, 6 * s))],
+                gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF70B275), Color(0xFF2E7D32)]),
+                boxShadow: [BoxShadow(color: const Color(0xFF2E7D32).withValues(alpha: 0.30), blurRadius: 12 * s, offset: Offset(0, 6 * s))],
               ),
             ),
           ),
@@ -155,7 +155,7 @@ class TearCalendar extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(top, style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A))),
-                    Text(big, style: TextStyle(fontFamily: kHeadingFont, fontSize: 34 * s, height: 1, fontWeight: FontWeight.w900, color: const Color(0xFFE9776C))),
+                    Text(big, style: TextStyle(fontFamily: kHeadingFont, fontSize: 34 * s, height: 1, fontWeight: FontWeight.w900, color: const Color(0xFF2E7D32))),
                     Text(bottom, style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A))),
                   ],
                 ),
@@ -395,12 +395,12 @@ class CoverTile extends StatelessWidget {
 
 /// Soft pastel backgrounds for picture tiles.
 const kPastels = [
-  [Color(0xFFCFE7FB), Color(0xFFF6E3F0)],
-  [Color(0xFFFFE7CC), Color(0xFFFBD3D0)],
-  [Color(0xFFE2DCFB), Color(0xFFCFE7FB)],
-  [Color(0xFFD9F1E6), Color(0xFFCFE7FB)],
-  [Color(0xFFF6E3F0), Color(0xFFE2DCFB)],
-  [Color(0xFFFFE9C9), Color(0xFFFAD7C8)],
+  [Color(0xFFE8F5E9), Color(0xFFDCEFDD)],
+  [Color(0xFFE0F2F1), Color(0xFFE8F5E9)],
+  [Color(0xFFF1F8E9), Color(0xFFFFF8E1)],
+  [Color(0xFFE3F2FD), Color(0xFFE8F5E9)],
+  [Color(0xFFFFF3E0), Color(0xFFF1F8E9)],
+  [Color(0xFFECEFF1), Color(0xFFE8F5E9)],
 ];
 
 /// A stable small number for [key], to pick a colour or a pose.
@@ -487,7 +487,7 @@ class PromoCard extends StatelessWidget {
       width: width,
       child: GlassCard(
         onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(22, 18, 12, 18),
+        padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
         child: Row(
           children: [
             Expanded(
@@ -495,10 +495,10 @@ class PromoCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: heading(20.5), maxLines: 3),
-                  const SizedBox(height: 14),
+                  Text(title, style: heading(19), maxLines: 3, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(22)),
                     child: Text(action, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep)),
                   ),
@@ -533,7 +533,7 @@ class SearchPill extends StatelessWidget {
           children: [
             Icon(Icons.search_rounded, size: 24, color: AppColors.deep),
             const SizedBox(width: 10),
-            Text(hint, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.deep)),
+            Flexible(child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.deep))),
           ],
         ),
       ),
@@ -633,6 +633,38 @@ class TileMenu extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 2))],
         ),
         child: const Icon(Icons.more_horiz_rounded, size: 18, color: Color(0xFF222634)),
+      ),
+    );
+  }
+}
+
+/// A tab's header, as in My Wallet: the official Nestiy logo, then the title and any actions.
+class ScreenHeader extends StatelessWidget {
+  const ScreenHeader(this.title, {super.key, this.leading, this.trailing, this.expandTrailing = false, this.padding = const EdgeInsets.fromLTRB(18, 14, 12, 6)});
+  final String title;
+
+  /// Before the logo (for example a back button).
+  final Widget? leading;
+
+  /// After the title; with [expandTrailing] it takes the rest of the row (a drop-down).
+  final Widget? trailing;
+  final bool expandTrailing;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = trailing;
+    return Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          ?leading,
+          SvgPicture.asset('assets/images/logo.svg', height: 30, key: const ValueKey('header-logo')),
+          const SizedBox(width: 10),
+          if (expandTrailing) Text(title, style: heading(22)) else Expanded(child: Text(title, style: heading(22), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (t != null && expandTrailing) ...[const SizedBox(width: 12), Expanded(child: t)],
+          if (t != null && !expandTrailing) t,
+        ],
       ),
     );
   }

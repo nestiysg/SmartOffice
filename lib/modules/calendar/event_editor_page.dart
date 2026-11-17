@@ -27,6 +27,7 @@ class EventEditorPage extends StatefulWidget {
     this.eventId = '',
     required this.day,
     this.rescheduleOf,
+    this.rescheduleDate,
     this.rescheduleStart,
   });
 
@@ -43,6 +44,9 @@ class EventEditorPage extends StatefulWidget {
   /// rescheduled and links the two into one series.
   final String? rescheduleOf;
   final String? rescheduleStart;
+
+  /// Rescheduling one date ('YYYY-MM-DD') of a repeating event: that date moves on its own.
+  final String? rescheduleDate;
 
   @override
   State<EventEditorPage> createState() => _EventEditorPageState();
@@ -61,6 +65,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
   /// The event being rescheduled, when this is its new date.
   Map<String, dynamic>? _movedFrom;
 
+  /// The repeating event a moved date belongs to (the same as [_movedFrom] for a one-off).
+  Map<String, dynamic>? _movedBase;
+
   OfficeSession get session => widget.session;
   Map<String, dynamic>? get item => session.itemById(widget.itemId);
   bool get isNew => _original == null;
@@ -77,7 +84,9 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
     }
     if (widget.rescheduleOf != null) {
-      _movedFrom = calendarEvents(item!).where((e) => e['id'] == widget.rescheduleOf).firstOrNull;
+      _movedBase = calendarEvents(item!).where((e) => e['id'] == widget.rescheduleOf).firstOrNull;
+      final date = widget.rescheduleDate;
+      _movedFrom = _movedBase == null || date == null ? _movedBase : occurrenceOf(_movedBase!, dayOf(date));
     }
     final o = _original;
     final from = _movedFrom;
@@ -127,6 +136,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
       } else {
         // keep the length of a multi-day event
         final len = dayOf(lastDay(_e)).difference(dayOf(strOf(_e['date']))).inDays;
+        // a weekly repeat on one day follows the new start day; several days picked stay as they are
+        if (repeatOf(_e)['freq'] == 'weekly' && listOf(repeatOf(_e)['days']).length <= 1) {
+          _e['repeat'] = <String, dynamic>{...repeatOf(_e).cast<String, dynamic>(), 'days': [d.weekday]};
+        }
         _e['date'] = ymd(d);
         _e['endDate'] = len > 0 ? ymd(d.add(Duration(days: len))) : '';
       }
@@ -211,7 +224,18 @@ class _EventEditorPageState extends State<EventEditorPage> {
       ..addAll(_e);
     if (isNew) (calendarOf(it)['events'] as List).add(target);
     final from = _movedFrom;
-    if (isNew && from != null) linkReschedule(from, target);
+    final movedDate = strOf(from?['occurrence']);
+    if (isNew && from != null) {
+      if (movedDate.isEmpty) {
+        linkReschedule(from, target);
+      } else {
+        // one date of a repeating event: that date shows as rescheduled, the new date is a one-off
+        setOccurrenceStatus(_movedBase!, movedDate, EventStatus.rescheduled);
+        target
+          ..['rescheduledFrom'] = strOf(_movedBase!['id'])
+          ..['rescheduledFromDate'] = movedDate;
+      }
+    }
     session.changed(item: it);
 
     final api = Get.find<CalendarApi>();
@@ -236,7 +260,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       final synced = await syncEvent(it, target, change);
       if (synced != null) messages.add(synced);
-      if (from != null) messages.addAll(await _retireOld(it, from));
+      if (from != null && movedDate.isEmpty) messages.addAll(await _retireOld(it, from));
     } on ApiException catch (e) {
       messages.add('Saved, but the email wasn’t sent: ${e.message}');
     } finally {
@@ -346,6 +370,168 @@ class _EventEditorPageState extends State<EventEditorPage> {
     Get.back();
   }
 
+  /// The repeat choices for the start date: "Every month on the third Monday" and so on.
+  List<(String, Map<String, dynamic>?)> _repeatChoices() {
+    final first = dayOf(strOf(_e['date']));
+    final day = DateFormat('EEEE').format(first);
+    const nth = ['first', 'second', 'third', 'fourth', 'fifth'];
+    return [
+      ('Does not repeat', null),
+      ('Every day', {'freq': 'daily'}),
+      ('Every weekday (Mon–Fri)', {'freq': 'weekly', 'days': [1, 2, 3, 4, 5]}),
+      ('Every week on $day', {'freq': 'weekly', 'days': [first.weekday]}),
+      ('Every month on day ${first.day}', {'freq': 'monthly', 'by': 'date'}),
+      ('Every month on the ${nth[weekOfMonth(first) - 1]} $day', {'freq': 'monthly', 'by': 'weekday'}),
+      if (isLastWeekday(first)) ('Every month on the last $day', {'freq': 'monthly', 'by': 'lastWeekday'}),
+      ('Every year on ${DateFormat('d MMMM').format(first)}', {'freq': 'yearly'}),
+    ];
+  }
+
+  /// Which of [_repeatChoices] the event's repeat is (weekly with other days counts as weekly).
+  int _repeatIndex(List<(String, Map<String, dynamic>?)> choices) {
+    if (!repeats(_e)) return 0;
+    final r = repeatOf(_e);
+    final days = repeatDays(_e);
+    for (var i = 1; i < choices.length; i++) {
+      final c = choices[i].$2!;
+      if (c['freq'] != r['freq']) continue;
+      if (c['freq'] == 'weekly') {
+        final weekdays = days.length == 5 && days.every((d) => d <= 5);
+        if ((c['days'] as List).length == 5 ? weekdays : !weekdays) return i;
+        continue;
+      }
+      if (c['freq'] == 'monthly' && (c['by'] ?? 'date') != (strOf(r['by']).isEmpty ? 'date' : r['by'])) continue;
+      return i;
+    }
+    return 0;
+  }
+
+  Widget _repeatSection() {
+    final choices = _repeatChoices();
+    final index = _repeatIndex(choices);
+    final r = repeatOf(_e);
+    final freq = strOf(r['freq']);
+    final every = numOr(r['interval'], 1).toInt().clamp(1, 99);
+    final unit = switch (freq) {
+      'daily' => every == 1 ? 'day' : 'days',
+      'weekly' => every == 1 ? 'week' : 'weeks',
+      'monthly' => every == 1 ? 'month' : 'months',
+      _ => every == 1 ? 'year' : 'years',
+    };
+    final until = strOf(r['until']);
+    void update(void Function(Map<String, dynamic> r) change) => setState(() {
+      final m = Map<String, dynamic>.from(_e['repeat'] as Map);
+      change(m);
+      _e['repeat'] = m;
+    });
+    final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 15, color: AppColors.deep);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.repeat, color: AppColors.muted, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int>(
+                  key: const ValueKey('event-repeat'),
+                  value: index,
+                  isExpanded: true,
+                  style: style,
+                  dropdownColor: AppColors.card,
+                  borderRadius: BorderRadius.circular(16),
+                  items: [
+                    for (var i = 0; i < choices.length; i++)
+                      DropdownMenuItem(value: i, child: Text(choices[i].$1, overflow: TextOverflow.ellipsis, style: style)),
+                  ],
+                  onChanged: (i) => setState(() {
+                    final c = i == null ? null : choices[i].$2;
+                    if (c == null) {
+                      _e.remove('repeat');
+                    } else {
+                      _e['repeat'] = <String, dynamic>{...c, 'interval': every, if (until.isNotEmpty) 'until': until};
+                    }
+                  }),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (freq.isNotEmpty) ...[
+          if (freq == 'weekly') ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (var d = 1; d <= 7; d++)
+                  FilterChip(
+                    key: ValueKey('repeat-day-$d'),
+                    label: Text(const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d - 1]),
+                    showCheckmark: false,
+                    selected: repeatDays(_e).contains(d),
+                    onSelected: (on) => update((m) {
+                      final days = repeatDays(_e).toSet();
+                      on ? days.add(d) : days.remove(d);
+                      if (days.isNotEmpty) m['days'] = days.toList()..sort();
+                    }),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text('Every', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              IconButton(
+                tooltip: 'Less often',
+                onPressed: every > 1 ? () => update((m) => m['interval'] = every - 1) : null,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              Text('$every', key: const ValueKey('repeat-interval'), style: heading(16)),
+              IconButton(
+                tooltip: 'More apart',
+                onPressed: every < 99 ? () => update((m) => m['interval'] = every + 1) : null,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+              Text(unit, style: TextStyle(color: AppColors.deep)),
+            ],
+          ),
+          Row(
+            children: [
+              Text('Ends', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton(
+                  key: const ValueKey('repeat-until'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
+                  onPressed: () async {
+                    final start = dayOf(strOf(_e['date']));
+                    final d = await showDatePicker(
+                      context: context,
+                      helpText: 'Repeat until',
+                      initialDate: until.isEmpty ? DateTime(start.year, start.month + 3, start.day) : dayOf(until),
+                      firstDate: start,
+                      lastDate: DateTime(2100),
+                    );
+                    if (d != null) update((m) => m['until'] = ymd(d));
+                  },
+                  child: Text(until.isEmpty ? 'Never' : DateFormat('EEE d MMM y').format(dayOf(until))),
+                ),
+              ),
+              if (until.isNotEmpty)
+                IconButton(tooltip: 'Never ends', onPressed: () => update((m) => m.remove('until')), icon: const Icon(Icons.close)),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(repeatLabel(_e), key: const ValueKey('repeat-summary'), style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _whenRow(String label, bool end) {
     final allDay = _e['allDay'] == true;
     final d = end ? dayOf(lastDay(_e)) : dayOf(strOf(_e['date']));
@@ -399,14 +585,21 @@ class _EventEditorPageState extends State<EventEditorPage> {
               children: [
                 Text('Status', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
                 const SizedBox(width: 10),
-                if (status == EventStatus.planned)
-                  Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
-                else
-                  EventStatusChip(status: status),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: status == EventStatus.planned
+                        ? Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
+                        : EventStatusChip(status: status),
+                  ),
+                ),
                 FilledButton.tonalIcon(
                   key: const ValueKey('event-status-button'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    textStyle: heading(14.5, weight: FontWeight.w700),
+                  ),
                   onPressed: _busy ? null : _status,
                   icon: const Icon(Icons.task_alt, size: 18),
                   label: Text(status == EventStatus.rescheduled ? 'New date' : 'Update'),
@@ -473,7 +666,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   ),
                 ),
               ),
-            if (!isNew) _statusCard(),
+            // a repeating event's dates each have their own status, on the calendar
+            if (!isNew && !repeats(_original!)) _statusCard(),
             GlassCard(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
               child: Column(
@@ -524,6 +718,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   _whenRow('Starts', false),
                   const SizedBox(height: 8),
                   _whenRow('Ends', true),
+                  // a moved date is a one-off event
+                  if (_movedFrom == null) ...[const SizedBox(height: 12), _repeatSection()],
                 ],
               ),
             ),

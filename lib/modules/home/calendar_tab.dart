@@ -98,18 +98,10 @@ class _CalendarTabState extends State<CalendarTab> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 110),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 18, 4),
-                    child: Row(
-                      children: [
-                        Text('Calendar', style: heading(32, weight: FontWeight.w900)),
-                        const SizedBox(width: 12),
-                        if (!loading && calendars.isNotEmpty)
-                          Expanded(
-                            child: _CalendarPicker(calendars: calendars, picked: picked, onPick: _pick),
-                          ),
-                      ],
-                    ),
+                  ScreenHeader(
+                    'Calendar',
+                    expandTrailing: true,
+                    trailing: !loading && calendars.isNotEmpty ? _CalendarPicker(calendars: calendars, picked: picked, onPick: _pick) : null,
                   ),
                   if (loading)
                     const Padding(
@@ -389,7 +381,7 @@ class _EventCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(colors: [Color(0xFFFFF1DE), Color(0xFFFBE3EE)]),
+            gradient: const LinearGradient(colors: [Color(0xFFE8F5E9), Color(0xFFFFF8E1)]),
             boxShadow: cardShadow(),
           ),
           child: InkWell(
@@ -402,7 +394,7 @@ class _EventCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(e.title, style: heading(17, color: const Color(0xFF2F3A68))),
+                      Text(e.title, style: heading(17, color: const Color(0xFF1B4332))),
                       const SizedBox(height: 3),
                       Text(
                         '${DateFormat('EEE d MMM').format(e.start)} · Public holiday',

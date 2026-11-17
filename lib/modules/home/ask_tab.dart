@@ -48,16 +48,13 @@ class AskTab extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 10 : 22, 18, 22, 4),
-                    child: Row(
-                      children: [
-                        // opened from the Minutes tab or a card on My Offices
-                        if (Navigator.of(context).canPop())
-                          IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).maybePop()),
-                        Expanded(child: Text('Ask Nestiy', style: heading(32, weight: FontWeight.w900))),
-                      ],
-                    ),
+                  ScreenHeader(
+                    'Ask Nestiy',
+                    padding: EdgeInsets.fromLTRB(Navigator.of(context).canPop() ? 6 : 18, 14, 12, 6),
+                    // opened from the Minutes tab or a card on My Offices
+                    leading: Navigator.of(context).canPop()
+                        ? IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => Navigator.of(context).maybePop())
+                        : null,
                   ),
                   FeatureCard(
                     title: 'Stuck on a task? I can help',

@@ -370,7 +370,7 @@ class _CalendarPageState extends State<CalendarPage> {
             color: selected
                 ? AppColors.primary
                 : hols.isNotEmpty && inMonth
-                ? (AppColors.dark ? const Color(0x33FFCB8E) : const Color(0xFFFFEEDF))
+                ? (AppColors.dark ? const Color(0x334CAF50) : const Color(0xFFE8F5E9))
                 : null,
             borderRadius: BorderRadius.circular(14),
             border: today && !selected ? Border.all(color: AppColors.primary, width: 2) : null,
@@ -513,7 +513,7 @@ class _HolidayCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
-          colors: AppColors.dark ? const [Color(0x40FFCB8E), Color(0x40C8BDF2)] : const [Color(0xFFFFE6CF), Color(0xFFF7DDF0)],
+          colors: AppColors.dark ? const [Color(0x404CAF50), Color(0x40FBBF24)] : const [Color(0xFFE8F5E9), Color(0xFFFFF8E1)],
         ),
         border: Border.all(color: AppColors.cardRim),
       ),
@@ -586,6 +586,17 @@ class _EventCard extends StatelessWidget {
                         strOf(event['title']).isEmpty ? '(No title)' : strOf(event['title']),
                         style: heading(16.5).copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
                       ),
+                      if (repeats(event))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Row(
+                            children: [
+                              Icon(Icons.repeat, size: 15, color: AppColors.muted),
+                              const SizedBox(width: 4),
+                              Expanded(child: Text(repeatLabel(event), style: TextStyle(color: AppColors.muted, fontSize: 13))),
+                            ],
+                          ),
+                        ),
                       if (strOf(event['location']).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),

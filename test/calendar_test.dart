@@ -170,6 +170,9 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(calendarApi.calls.last, 'REQUEST Team lunch at Bay seq=1 to=bo@example.com');
+      await tester.pump(const Duration(seconds: 5)); // the "emailed" message goes
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400)); // clear of the + Event button
+      await tester.pumpAndSettle();
 
       // delete it and tell the guest
       await tester.tap(find.text('Team lunch at Bay'));

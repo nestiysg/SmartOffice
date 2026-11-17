@@ -9,6 +9,7 @@ import '../../office/office_doc.dart';
 import '../../services/app_prefs.dart';
 import '../../services/library.dart';
 import '../../services/office_api.dart';
+import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
 import 'ask_tab.dart';
 import 'nav.dart';
@@ -129,18 +130,13 @@ class _MinutesTabState extends State<MinutesTab> {
                 padding: const EdgeInsets.only(bottom: 110),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 10, 4),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text('Minutes', style: heading(32, weight: FontWeight.w900))),
-                        IconButton(
-                          key: const ValueKey('open-ask-nestiy'),
-                          tooltip: 'Ask Nestiy about action items',
-                          onPressed: () => Get.to(() => const AskTab()),
-                          icon: Icon(Icons.auto_awesome, color: AppColors.primary),
-                        ),
-                      ],
+                  ScreenHeader(
+                    'Minutes',
+                    trailing: IconButton(
+                      key: const ValueKey('open-ask-nestiy'),
+                      tooltip: 'Ask Nestiy about action items',
+                      onPressed: () => Get.to(() => const AskTab()),
+                      icon: Icon(Icons.auto_awesome, color: AppColors.primary),
                     ),
                   ),
                   if (loading)

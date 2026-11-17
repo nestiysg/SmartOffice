@@ -152,13 +152,12 @@ List<UpcomingEvent> upcomingIn(Iterable<OfficeItem> items, DateTime today, {int 
   final from = dateOnly(today), to = from.add(Duration(days: days));
   final out = <UpcomingEvent>[];
   for (final cal in items.where((i) => i.kind == ItemKind.calendar)) {
-    for (final e in calendarEvents(cal.item)) {
-      final first = dayOf(strOf(e['date']));
-      final last = dayOf(lastDay(e));
-      if (last.isBefore(from) || first.isAfter(to)) continue;
-      final start = eventStart(e);
-      // an event already started (several days) shows from today
-      out.add(UpcomingEvent(cal, e, first.isBefore(from) ? from : start));
+    for (final ev in calendarEvents(cal.item)) {
+      // each date of a repeating event is its own occurrence
+      for (final (first, e) in occurrencesBetween(ev, from, to)) {
+        // an event already started (several days) shows from today
+        out.add(UpcomingEvent(cal, e, first.isBefore(from) ? from : eventStart(e)));
+      }
     }
     if (!holidaysOn(cal.item)) continue;
     final years = holidaySettings(cal.item)!['years'];

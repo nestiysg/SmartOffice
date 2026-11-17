@@ -113,6 +113,11 @@ Future<void> loadFonts() async {
     nunito.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Nunito-$w.ttf').readAsBytesSync())));
   }
   await nunito.load();
+  final manrope = FontLoader('Manrope');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    manrope.addFont(Future.value(ByteData.sublistView(File('assets/fonts/Manrope-$w.ttf').readAsBytesSync())));
+  }
+  await manrope.load();
   final icons = File(
     '${Platform.environment['FLUTTER_ROOT'] ?? '/home/user/sdk/flutter'}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
   );
@@ -824,6 +829,8 @@ void main() {
     (office['items'] as List).add(minutes);
     final session = OfficeSession(office, 5, officeApi: officeApi, auth: auth);
     await pumpApp(tester, MeetingWizardPage(session: session, itemId: minutes['id'] as String));
+    await tester.dragUntilVisible(find.text('3. Agenda'), find.byType(ListView).first, const Offset(-150, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('3. Agenda'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add agenda item'));

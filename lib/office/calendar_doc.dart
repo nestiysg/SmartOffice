@@ -9,11 +9,21 @@
 //                   allDay, start: 'HH:mm', end: 'HH:mm', location, notes, color,
 //                   guests: [ {name, email} ], sequence, invitedAt,
 //                   status: 'done' | 'cancelled' | 'rescheduled' (absent = planned),
-//                   series, rescheduledFrom, rescheduledTo } ] } }
+//                   series, rescheduledFrom, rescheduledTo,
+//                   repeat: { freq: 'daily' | 'weekly' | 'monthly' | 'yearly', interval: 1,
+//                             days: [1..7] (weekly, Monday = 1),
+//                             by: 'date' | 'weekday' | 'lastWeekday' (monthly),
+//                             until: 'YYYY-MM-DD' (optional) },
+//                   exceptions: { 'YYYY-MM-DD': 'done' | 'cancelled' | 'rescheduled' } } ] } }
 //
 // Rescheduling keeps the old event (status 'rescheduled') and adds a new one; both share a
 // `series` id and point at each other, so the whole chain shows as a timeline. The last event
 // of a series decides its outcome: completed colours the whole series green, cancelled red.
+//
+// A repeating event is one entry; `date` is its first day. Monthly 'weekday' repeats on the same
+// weekday of the same week as the first date (the third Monday), 'lastWeekday' on the last one.
+// Each date it happens on is an occurrence: a copy with that `date` and `occurrence` set, and the
+// status of that date from `exceptions` (completed, cancelled or rescheduled to a new event).
 //
 // Times are the phone's local time; invitations send them as UTC.
 
@@ -98,6 +108,10 @@ int eventColor(Map<String, dynamic> item, Map e) => switch (shownStatus(item, e)
 /// [linkReschedule] joins them into one series once the copy is saved.
 Map<String, dynamic> rescheduledCopy(Map old, DateTime day, {String? start}) {
   final e = Map<String, dynamic>.from(old)
+    // a date of a repeating event moves on its own, as a one-off event
+    ..remove('repeat')
+    ..remove('exceptions')
+    ..remove('occurrence')
     ..remove('status')
     ..remove('rescheduledTo')
     ..remove('invitedAt')
@@ -174,14 +188,202 @@ String lastDay(Map e) {
   return end.isNotEmpty && end.compareTo(strOf(e['date'])) > 0 ? end : strOf(e['date']);
 }
 
-bool occursOn(Map e, DateTime day) {
-  final d = ymd(day);
-  return strOf(e['date']).compareTo(d) <= 0 && lastDay(e).compareTo(d) >= 0;
+/* ---------------- repeating events ---------------- */
+
+/// The phone's IANA time zone ("Asia/Singapore"), set at start-up. Invitations of repeating
+/// timed events send it, so guests' calendars repeat on the right local weekday and time
+/// (their times are in UTC, where 7 AM Monday in Singapore is still Sunday). '' if unknown.
+String deviceTimeZone = '';
+
+const kRepeatFreqs = ['daily', 'weekly', 'monthly', 'yearly'];
+
+/// Whether [e] repeats.
+bool repeats(Map e) => e['repeat'] is Map && kRepeatFreqs.contains(strOf((e['repeat'] as Map)['freq']));
+
+Map repeatOf(Map e) => repeats(e) ? e['repeat'] as Map : const {};
+
+int _daysBetween(DateTime a, DateTime b) => DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
+DateTime _plusDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
+
+/// How many days an event (or each occurrence) lasts after its first day.
+int eventSpan(Map e) => _daysBetween(dayOf(strOf(e['date'])), dayOf(lastDay(e)));
+
+/// The week of the month [d] is in: 1 for days 1–7, 2 for 8–14…
+int weekOfMonth(DateTime d) => (d.day - 1) ~/ 7 + 1;
+
+/// Whether [d] is the last such weekday of its month.
+bool isLastWeekday(DateTime d) => _plusDays(d, 7).month != d.month;
+
+/// The weekdays a weekly repeat happens on (Monday = 1), the first day's by default.
+List<int> repeatDays(Map e) {
+  final days = listOf(repeatOf(e)['days']).map((v) => numOr(v, 0).toInt()).where((d) => d >= 1 && d <= 7).toSet().toList()..sort();
+  return days.isEmpty ? [dayOf(strOf(e['date'])).weekday] : days;
 }
 
-/// Events on [day]: all-day first, then by start time.
+/// Whether an occurrence of [e] starts on [day].
+bool startsOn(Map e, DateTime day) {
+  final first = dayOf(strOf(e['date']));
+  final n = _daysBetween(first, day);
+  if (n < 0) return false;
+  if (!repeats(e)) return n == 0;
+  final r = repeatOf(e);
+  final until = strOf(r['until']);
+  if (until.isNotEmpty && ymd(day).compareTo(until) > 0) return false;
+  final every = numOr(r['interval'], 1).toInt().clamp(1, 999);
+  switch (strOf(r['freq'])) {
+    case 'daily':
+      return n % every == 0;
+    case 'weekly':
+      if (!repeatDays(e).contains(day.weekday)) return false;
+      final weeks = _daysBetween(_plusDays(first, 1 - first.weekday), _plusDays(day, 1 - day.weekday)) ~/ 7;
+      return weeks % every == 0;
+    case 'monthly':
+      final months = (day.year - first.year) * 12 + day.month - first.month;
+      if (months % every != 0) return false;
+      return switch (strOf(r['by'])) {
+        'weekday' => day.weekday == first.weekday && weekOfMonth(day) == weekOfMonth(first),
+        'lastWeekday' => day.weekday == first.weekday && isLastWeekday(day),
+        _ => day.day == first.day,
+      };
+    case 'yearly':
+      return (day.year - first.year) % every == 0 && day.month == first.month && day.day == first.day;
+  }
+  return false;
+}
+
+/// The occurrence of [e] starting on [start]: a copy with that date, marked as an occurrence,
+/// with that date's status. A one-off event is returned as it is.
+Map<String, dynamic> occurrenceOf(Map e, DateTime start) {
+  if (!repeats(e)) return e.cast<String, dynamic>();
+  final d = ymd(start);
+  final span = eventSpan(e);
+  final o = Map<String, dynamic>.from(e)
+    ..remove('exceptions')
+    ..remove('status')
+    ..['date'] = d
+    ..['endDate'] = span > 0 ? ymd(_plusDays(start, span)) : ''
+    ..['occurrence'] = d;
+  final ex = e['exceptions'];
+  if (ex is Map && ex[d] != null) o['status'] = strOf(ex[d]);
+  return o;
+}
+
+/// The day the occurrence of [e] covering [day] started on, or null if none covers it.
+DateTime? occurrenceStartFor(Map e, DateTime day) {
+  final span = eventSpan(e);
+  for (var k = 0; k <= span; k++) {
+    final s = _plusDays(day, -k);
+    if (startsOn(e, s)) return s;
+  }
+  return null;
+}
+
+bool occursOn(Map e, DateTime day) {
+  if (!repeats(e)) {
+    final d = ymd(day);
+    return strOf(e['date']).compareTo(d) <= 0 && lastDay(e).compareTo(d) >= 0;
+  }
+  return occurrenceStartFor(e, day) != null;
+}
+
+/// The occurrences of [e] (or [e] itself) that touch [from]..[to], each with its start day.
+List<(DateTime, Map<String, dynamic>)> occurrencesBetween(Map e, DateTime from, DateTime to) {
+  if (!repeats(e)) {
+    final first = dayOf(strOf(e['date'])), last = dayOf(lastDay(e));
+    return last.isBefore(from) || first.isAfter(to) ? const [] : [(first, e.cast<String, dynamic>())];
+  }
+  final out = <(DateTime, Map<String, dynamic>)>[];
+  for (var d = _plusDays(from, -eventSpan(e)); !d.isAfter(to); d = _plusDays(d, 1)) {
+    if (startsOn(e, d)) out.add((d, occurrenceOf(e, d)));
+  }
+  return out;
+}
+
+/// Sets the status of one date of a repeating event (planned clears it).
+void setOccurrenceStatus(Map e, String date, EventStatus s) {
+  final ex = e['exceptions'] is Map ? Map<String, dynamic>.from(e['exceptions'] as Map) : <String, dynamic>{};
+  if (s == EventStatus.planned) {
+    ex.remove(date);
+  } else {
+    ex[date] = s.id;
+  }
+  if (ex.isEmpty) {
+    e.remove('exceptions');
+  } else {
+    e['exceptions'] = ex;
+  }
+}
+
+const _weekdayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const _nth = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+/// "Every 2 weeks on Mon, Wed until 31 Dec 2026" and so on ('' for a one-off event).
+String repeatLabel(Map e) {
+  if (!repeats(e)) return '';
+  final r = repeatOf(e);
+  final first = dayOf(strOf(e['date']));
+  final n = numOr(r['interval'], 1).toInt().clamp(1, 999);
+  String every(String one, String many) => n == 1 ? 'Every $one' : 'Every $n $many';
+  final day = _weekdayNames[first.weekday - 1];
+  var text = switch (strOf(r['freq'])) {
+    'daily' => every('day', 'days'),
+    'weekly' => () {
+      final days = repeatDays(e);
+      final names = days.length == 5 && days.every((d) => d <= 5)
+          ? 'weekdays'
+          : days.map((d) => _weekdayNames[d - 1].substring(0, 3)).join(', ');
+      return '${every('week', 'weeks')} on $names';
+    }(),
+    'monthly' => switch (strOf(r['by'])) {
+      'weekday' => '${every('month', 'months')} on the ${_nth[weekOfMonth(first) - 1]} $day',
+      'lastWeekday' => '${every('month', 'months')} on the last $day',
+      _ => '${every('month', 'months')} on day ${first.day}',
+    },
+    _ => '${every('year', 'years')} on ${DateFormat('d MMM').format(first)}',
+  };
+  final until = strOf(r['until']);
+  if (until.isNotEmpty) text += ' until ${DateFormat('d MMM y').format(dayOf(until))}';
+  return text;
+}
+
+/// The repeat as an iCalendar RRULE (for invitations), or ''.
+String repeatRule(Map e) {
+  if (!repeats(e)) return '';
+  final r = repeatOf(e);
+  final first = dayOf(strOf(e['date']));
+  const codes = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  final n = numOr(r['interval'], 1).toInt().clamp(1, 999);
+  final parts = ['FREQ=${strOf(r['freq']).toUpperCase()}', if (n > 1) 'INTERVAL=$n'];
+  switch (strOf(r['freq'])) {
+    case 'weekly':
+      parts.add('BYDAY=${repeatDays(e).map((d) => codes[d - 1]).join(',')}');
+    case 'monthly':
+      parts.add(switch (strOf(r['by'])) {
+        'weekday' => 'BYDAY=${weekOfMonth(first)}${codes[first.weekday - 1]}',
+        'lastWeekday' => 'BYDAY=-1${codes[first.weekday - 1]}',
+        _ => 'BYMONTHDAY=${first.day}',
+      });
+  }
+  final until = strOf(r['until']);
+  if (until.isNotEmpty) {
+    final u = dayOf(until);
+    parts.add(e['allDay'] == true ? 'UNTIL=${DateFormat('yyyyMMdd').format(u)}' : 'UNTIL=${_utc(DateTime(u.year, u.month, u.day, 23, 59, 59)).replaceAll(RegExp('[-:]'), '')}');
+  }
+  return parts.join(';');
+}
+
+/// Events on [day] (each date of a repeating event as its occurrence): all-day first, then by start time.
 List<Map<String, dynamic>> eventsOn(Map<String, dynamic> item, DateTime day) {
-  final list = calendarEvents(item).where((e) => occursOn(e, day)).toList();
+  final list = <Map<String, dynamic>>[];
+  for (final e in calendarEvents(item)) {
+    if (!repeats(e)) {
+      if (occursOn(e, day)) list.add(e);
+      continue;
+    }
+    final s = occurrenceStartFor(e, day);
+    if (s != null) list.add(occurrenceOf(e, s));
+  }
   list.sort((a, b) {
     final aa = a['allDay'] == true ? '' : strOf(a['start']);
     final bb = b['allDay'] == true ? '' : strOf(b['start']);
@@ -295,7 +497,15 @@ Map<String, dynamic> eventForInvite(Map e) => {
   'endUtc': e['allDay'] == true ? '' : _utc(eventEnd(e)),
   'location': strOf(e['location']),
   'notes': strOf(e['notes']),
-  'when': eventWhen(e),
+  'when': repeats(e) ? '${eventWhen(e)} · ${repeatLabel(e)}' : eventWhen(e),
+  // repeating events: the RRULE and the dates left out (cancelled or moved to a new event)
+  'rrule': repeatRule(e),
+  if (repeats(e) && e['allDay'] != true && deviceTimeZone.isNotEmpty) 'tz': deviceTimeZone,
+  'exdates': [
+    if (repeats(e) && e['exceptions'] is Map)
+      for (final d in (e['exceptions'] as Map).entries)
+        if (d.value == EventStatus.cancelled.id || d.value == EventStatus.rescheduled.id) d.key,
+  ],
 };
 
 /// Public holidays as all-day events (for "Email this calendar").
