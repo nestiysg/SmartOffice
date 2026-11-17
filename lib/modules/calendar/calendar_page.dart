@@ -586,6 +586,17 @@ class _EventCard extends StatelessWidget {
                         strOf(event['title']).isEmpty ? '(No title)' : strOf(event['title']),
                         style: heading(16.5).copyWith(decoration: cancelled ? TextDecoration.lineThrough : null),
                       ),
+                      if (repeats(event))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Row(
+                            children: [
+                              Icon(Icons.repeat, size: 15, color: AppColors.muted),
+                              const SizedBox(width: 4),
+                              Expanded(child: Text(repeatLabel(event), style: TextStyle(color: AppColors.muted, fontSize: 13))),
+                            ],
+                          ),
+                        ),
                       if (strOf(event['location']).isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 3),

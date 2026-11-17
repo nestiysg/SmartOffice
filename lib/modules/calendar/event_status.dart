@@ -18,12 +18,23 @@ Future<void> showEventActions(OfficeSession session, String itemId, Map<String, 
   final item = session.itemById(itemId);
   if (item == null) return;
   final status = EventStatus.of(event);
-  final next = event['rescheduledTo'] == null ? null : calendarEvents(item).where((e) => e['id'] == event['rescheduledTo']).firstOrNull;
+  final date = strOf(event['occurrence']);
+  // a date of a repeating event that was moved: the one-off event it was moved to
+  final next = date.isNotEmpty
+      ? calendarEvents(item).where((e) => e['rescheduledFrom'] == event['id'] && e['rescheduledFromDate'] == date).firstOrNull
+      : event['rescheduledTo'] == null
+      ? null
+      : calendarEvents(item).where((e) => e['id'] == event['rescheduledTo']).firstOrNull;
   final choice = await optionSheet<String>([
     Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
       child: Text(strOf(event['title']).isEmpty ? 'Event' : strOf(event['title']), style: heading(18), maxLines: 2, overflow: TextOverflow.ellipsis),
     ),
+    if (date.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+        child: Text('This date only: ${DateFormat('EEE d MMM y').format(dayOf(date))}', style: TextStyle(color: AppColors.muted)),
+      ),
     if (status == EventStatus.rescheduled)
       ListTile(
         key: const ValueKey('event-open-next'),
@@ -82,6 +93,17 @@ Future<void> showEventActions(OfficeSession session, String itemId, Map<String, 
 Future<void> setStatus(OfficeSession session, String itemId, Map<String, dynamic> event, EventStatus status) async {
   final item = session.itemById(itemId);
   if (item == null) return;
+  // one date of a repeating event: kept on the event, for that date only
+  final date = strOf(event['occurrence']);
+  if (date.isNotEmpty) {
+    final base = calendarEvents(item).where((e) => e['id'] == event['id']).firstOrNull;
+    if (base == null) return;
+    setOccurrenceStatus(base, date, status);
+    setEventStatus(event, status);
+    session.changed(item: item);
+    showMessage(status == EventStatus.planned ? 'Marked as planned.' : '${DateFormat('EEE d MMM').format(dayOf(date))} marked as ${status.label.toLowerCase()}.');
+    return;
+  }
   final was = EventStatus.of(event);
   final invited = listOf(event['invited']).map(strOf).where((e) => e.isNotEmpty).toList();
   var tellGuests = false;
@@ -153,7 +175,14 @@ Future<void> reschedule(OfficeSession session, String itemId, Map<String, dynami
     start = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   }
   await Get.to(
-    () => EventEditorPage(session: session, itemId: itemId, day: day, rescheduleOf: strOf(event['id']), rescheduleStart: start),
+    () => EventEditorPage(
+      session: session,
+      itemId: itemId,
+      day: day,
+      rescheduleOf: strOf(event['id']),
+      rescheduleDate: strOf(event['occurrence']).isEmpty ? null : strOf(event['occurrence']),
+      rescheduleStart: start,
+    ),
   );
 }
 
