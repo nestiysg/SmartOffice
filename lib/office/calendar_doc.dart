@@ -190,6 +190,11 @@ String lastDay(Map e) {
 
 /* ---------------- repeating events ---------------- */
 
+/// The phone's IANA time zone ("Asia/Singapore"), set at start-up. Invitations of repeating
+/// timed events send it, so guests' calendars repeat on the right local weekday and time
+/// (their times are in UTC, where 7 AM Monday in Singapore is still Sunday). '' if unknown.
+String deviceTimeZone = '';
+
 const kRepeatFreqs = ['daily', 'weekly', 'monthly', 'yearly'];
 
 /// Whether [e] repeats.
@@ -495,6 +500,7 @@ Map<String, dynamic> eventForInvite(Map e) => {
   'when': repeats(e) ? '${eventWhen(e)} · ${repeatLabel(e)}' : eventWhen(e),
   // repeating events: the RRULE and the dates left out (cancelled or moved to a new event)
   'rrule': repeatRule(e),
+  if (repeats(e) && e['allDay'] != true && deviceTimeZone.isNotEmpty) 'tz': deviceTimeZone,
   'exdates': [
     if (repeats(e) && e['exceptions'] is Map)
       for (final d in (e['exceptions'] as Map).entries)

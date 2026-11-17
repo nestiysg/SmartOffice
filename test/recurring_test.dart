@@ -91,6 +91,12 @@ void main() {
     final inv = eventForInvite(e);
     expect(inv['rrule'], 'FREQ=WEEKLY;BYDAY=MO');
     expect(inv['exdates'], ['2026-11-09']); // a completed date stays in the series
+    expect(inv.containsKey('tz'), isFalse); // time zone unknown
+    deviceTimeZone = 'Asia/Singapore';
+    addTearDown(() => deviceTimeZone = '');
+    expect(eventForInvite(e)['tz'], 'Asia/Singapore');
+    expect(eventForInvite(_ev('2026-11-02', null)).containsKey('tz'), isFalse); // one-off: UTC is enough
+    expect(eventForInvite(_ev('2026-11-02', {'freq': 'weekly'})..['allDay'] = true).containsKey('tz'), isFalse);
   });
 
   test('each date is an occurrence with its own status, in the day list and Coming up', () {
