@@ -2,6 +2,8 @@
 
 ![Nestiy](nestiy-character.png)
 
+> **Two characters (November 2026):** Nestiy now has two characters: **Fairy**, the original described here, and **White**, a flat white house with a black screen face and glowing cyan eyes (`brand/white/`, see its README). Each product team chooses which one to use for future deployments; until this product's team decides, keep using the character it already shows. Keep both, and never delete Fairy's files.
+
 **Nestiy** is the character for **every Nestiy product**: the Nestiy app, Smart Office, the
 website, Smart Break / Smart Holiday, marketing, and anything new. Any graphic made for a
 product (app icons, splash screens, empty states, onboarding, error and success screens, emails,
