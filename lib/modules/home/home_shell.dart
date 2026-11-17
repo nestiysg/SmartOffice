@@ -109,13 +109,13 @@ class _TabBar extends StatelessWidget {
       height: 27,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(colors: [Color(0xFFBFE0F6), Color(0xFFF2C9E4)]),
+        gradient: const LinearGradient(colors: [Color(0xFFDCEFDD), Color(0xFFA5D6A7)]),
         border: tab == HomeTab.account ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
       alignment: Alignment.center,
       child: initial.isEmpty
-          ? const Icon(Icons.person_rounded, size: 18, color: Color(0xFF2F3A68))
-          : Text(initial, style: const TextStyle(fontFamily: kHeadingFont, fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF2F3A68))),
+          ? const Icon(Icons.person_rounded, size: 18, color: Color(0xFF1B5E20))
+          : Text(initial, style: const TextStyle(fontFamily: kHeadingFont, fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF1B5E20))),
     );
     return DecoratedBox(
       decoration: BoxDecoration(

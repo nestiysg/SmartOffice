@@ -15,7 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "store" / "raw"
 OUT = ROOT / "store" / "appstore"
-POSES = ROOT / "brand" / "nestiy" / "3d"
+# Green, the Nestiy character Smart Office uses (owner's choice, Nov 2026)
+POSES = ROOT / "brand" / "green" / "png"
 FONT = ROOT / "assets" / "fonts"
 
 # file -> (headline, subline, Nestiy pose)
@@ -25,7 +26,7 @@ SHOTS = {
     "03-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
     "04-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
     "05-ask-nestiy": ("Ask Nestiy\nfor next steps", "Drafts, checklists and research for any task", "idea"),
-    "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "holiday-christmas"),
+    "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "christmas"),
     "07-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
     "08-design": ("Measure rooms\nand layouts", "Lengths, areas and quick calculations", "pointing"),
     "09-dark": ("Light and\ndark themes", "Easy on the eyes, day or night", "sleeping"),
@@ -37,8 +38,8 @@ DEVICES = {
     "iphone-large": dict(size=(1320, 2868), screen_w=1050, pad=110, radius=96, h1=104, h2=50, nestiy=250, status=3),
 }
 
-INK = (31, 42, 68)
-CORAL = (214, 98, 88)
+INK = (33, 33, 33)
+CORAL = (46, 125, 50)  # the caption accent: Nestiy green (name kept for creative.py)
 
 
 def font(weight, size):
@@ -47,7 +48,7 @@ def font(weight, size):
 
 def gradient(size):
     w, h = size
-    top, mid, bottom = (207, 231, 251), (232, 228, 250), (250, 228, 238)
+    top, mid, bottom = (240, 248, 241), (226, 242, 228), (250, 247, 236)
     img = Image.new("RGB", size)
     px = img.load()
     for y in range(h):
@@ -101,17 +102,17 @@ def frame(device, name):
 
     # caption at the top
     margin = (W - cfg["screen_w"]) // 2
-    h1 = font("Nunito-900", cfg["h1"])
+    h1 = font("Manrope-ExtraBold", cfg["h1"])
     y = cfg["pad"]
     d.multiline_text((margin, y), headline, font=h1, fill=INK, spacing=int(cfg["h1"] * 0.12))
     box = d.multiline_textbbox((margin, y), headline, font=h1, spacing=int(cfg["h1"] * 0.12))
     sub_y = box[3] + int(cfg["h2"] * 0.5)
-    d.text((margin, sub_y), sub, font=font("Nunito-800", cfg["h2"]), fill=CORAL)
-    sub_bottom = d.textbbox((margin, sub_y), sub, font=font("Nunito-800", cfg["h2"]))[3]
+    d.text((margin, sub_y), sub, font=font("Manrope-Bold", cfg["h2"]), fill=CORAL)
+    sub_bottom = d.textbbox((margin, sub_y), sub, font=font("Manrope-Bold", cfg["h2"]))[3]
 
     # Nestiy under the caption, sitting on the screen's top edge
     n = cfg["nestiy"]
-    pic = Image.open(POSES / f"nestiy-{pose}.png").convert("RGBA")
+    pic = Image.open(POSES / f"green-{pose}.png").convert("RGBA")
     pic = pic.crop(pic.getbbox())
     pic.thumbnail((n, n), Image.LANCZOS)
     ny = sub_bottom + int(cfg["h2"] * 0.4)
@@ -125,7 +126,7 @@ def frame(device, name):
     screen = rounded(screen.resize((sw, sh), Image.LANCZOS), cfg["radius"])
     sx = margin
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((sx, sy + 24, sx + sw, sy + sh + 24), radius=cfg["radius"], fill=(60, 50, 110, 70))
+    ImageDraw.Draw(shadow).rounded_rectangle((sx, sy + 24, sx + sw, sy + sh + 24), radius=cfg["radius"], fill=(20, 60, 30, 60))
     canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(40)))
     border = Image.new("RGBA", (sw + 16, sh + 16), (0, 0, 0, 0))
     ImageDraw.Draw(border).rounded_rectangle((0, 0, sw + 15, sh + 15), radius=cfg["radius"] + 8, fill=(255, 255, 255, 255))

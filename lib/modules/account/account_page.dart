@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -166,7 +167,17 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 72, title: Text('Account', style: heading(32, weight: FontWeight.w900))),
+      appBar: AppBar(
+        toolbarHeight: 64,
+        titleSpacing: 18,
+        title: Row(
+          children: [
+            SvgPicture.asset('assets/images/logo.svg', height: 30),
+            const SizedBox(width: 10),
+            Text('Account', style: heading(22)),
+          ],
+        ),
+      ),
       body: FairyBackdrop(
         child: Obx(() {
           final u = _auth.user.value;

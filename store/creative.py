@@ -17,8 +17,8 @@ from frame import CORAL, INK, OUT, POSES, RAW, font, rounded, status_bar
 DEST = OUT / "creative"
 
 
-def sky(size, top=(196, 225, 250), mid=(226, 224, 250), bottom=(249, 224, 236)):
-    """A soft blue-to-pink sky, like the Nestiy turnaround."""
+def sky(size, top=(236, 246, 237), mid=(222, 240, 224), bottom=(250, 246, 234)):
+    """A soft green-to-cream wash, in the My Wallet look."""
     w, h = size
     col = Image.new("RGB", (1, 256))
     for y in range(256):
@@ -70,7 +70,7 @@ def place(canvas, img, center, angle=0.0, shadow=True):
     x, y = round(center[0] - img.width / 2), round(center[1] - img.height / 2)
     if shadow:
         a = img.getchannel("A").point(lambda v: v * 0.28)
-        sh = Image.new("RGBA", img.size, (60, 50, 110, 0))
+        sh = Image.new("RGBA", img.size, (20, 60, 30, 0))
         sh.putalpha(a)
         layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
         layer.alpha_composite(sh, (max(0, x), max(0, y + 40))) if x >= 0 and y + 40 >= 0 else layer.paste(sh, (x, y + 40), sh)
@@ -79,7 +79,7 @@ def place(canvas, img, center, angle=0.0, shadow=True):
 
 
 def nestiy(pose, size):
-    pic = Image.open(POSES / f"nestiy-{pose}.png").convert("RGBA")
+    pic = Image.open(POSES / f"green-{pose}.png").convert("RGBA")
     pic = pic.crop(pic.getbbox())
     scale = size / max(pic.size)
     return pic.resize((round(pic.width * scale), round(pic.height * scale)), Image.LANCZOS)
@@ -111,12 +111,12 @@ def search_results():
     c = sky((W, H))
     sparkles(c, 110, seed=3)
     d = ImageDraw.Draw(c)
-    h1 = font("Nunito-900", 200)
+    h1 = font("Manrope-ExtraBold", 200)
     title = "Your office, with Nestiy"
     tw = d.textlength(title, font=h1)
     d.text(((W - tw) / 2, 150), title, font=h1, fill=INK)
     sub = "Minutes, notes, designs and calendar"
-    f2 = font("Nunito-800", 110)
+    f2 = font("Manrope-Bold", 110)
     d.text(((W - d.textlength(sub, font=f2)) / 2, 400), sub, font=f2, fill=CORAL)
     for name, x, y, w in [
         ("02-office", 1020, 1880, 900),

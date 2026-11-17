@@ -112,6 +112,9 @@ void main() {
       expect(e['status'], 'done');
       expect(find.text('Completed'), findsOneWidget); // the chip on the card
       await shot(tester, 'event_done');
+      await tester.pump(const Duration(seconds: 5)); // the "Marked as completed" message goes
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400)); // clear of the + Event button
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(ValueKey('event-status-${e['id']}')));
       await tester.pumpAndSettle();

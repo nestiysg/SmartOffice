@@ -41,15 +41,15 @@ The app is **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`).
 
 ## Look and feel
 
-A light "fairy sky" theme built around **Nestiy**, the Nestiy character (`brand/`):
-a soft blue-to-lavender sky with a few sparkles, white frosted cards, coral pill buttons (Nestiy's
-roof), blue and lavender accents (chimney and wings), and rounded Nunito headings.
-The app icon, splash screen and sign-in header use the **official Nestiy logo**, unchanged (the
-same files as the Nestiy app in `nestiysg/nestiymainapp`); the character never replaces it.
-Nestiy is the in-app assistant: it greets people on the sign-in screen, greets people on My Offices,
-appears in empty states (sleeping, working), on errors and account limits (oops) and while loading
-(thinking). The pose images in `assets/nestiy/` are renders of `brand/nestiy/`; re-export
-them from there if the character changes. Document pages stay white paper, like the website.
+The **My Wallet look** (owner's choice, Nov 2026), shared with My Wallet: Manrope, Nestiy green
+(`#2E7D32` / `#70B275`) for actions and highlights, white cards with a thin border on a flat
+near-white page, and warm green-tinted greys in the dark theme (`lib/app/theme.dart`). Each tab has the
+official logo beside its title (`ScreenHeader`).
+The assistant is **Green**, the Nestiy house robot with the green roof (`brand/green/`): it greets
+people, appears in empty states, on errors and limits, while loading, and dressed up for public
+holidays. The app icon is the owner's artwork and the splash screen and sign-in header use the
+**official Nestiy logo**, unchanged; the character never replaces it. Document pages stay white paper
+in Inter, like the website.
 
 ## Before the first release
 

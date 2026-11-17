@@ -585,14 +585,21 @@ class _EventEditorPageState extends State<EventEditorPage> {
               children: [
                 Text('Status', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
                 const SizedBox(width: 10),
-                if (status == EventStatus.planned)
-                  Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
-                else
-                  EventStatusChip(status: status),
-                const Spacer(),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: status == EventStatus.planned
+                        ? Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
+                        : EventStatusChip(status: status),
+                  ),
+                ),
                 FilledButton.tonalIcon(
                   key: const ValueKey('event-status-button'),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 14)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    textStyle: heading(14.5, weight: FontWeight.w700),
+                  ),
                   onPressed: _busy ? null : _status,
                   icon: const Icon(Icons.task_alt, size: 18),
                   label: Text(status == EventStatus.rescheduled ? 'New date' : 'Update'),

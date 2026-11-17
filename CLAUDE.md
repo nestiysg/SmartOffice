@@ -15,10 +15,12 @@ the character goes alongside it.
 empty states, onboarding, emails, marketing, store artwork), read `brand/NESTIY_CHARACTER.md` and
 look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 
-For the AI assistant and any new artwork, use the official 3D poses in `brand/nestiy/3d/`
-(transparent renders). New poses are made with a 3D image AI from the master front view
-`brand/nestiy/3d/nestiy-front.png`, as described in `brand/NESTIY_CHARACTER.md`, so Nestiy stays
-on-model; don't redraw the character by hand.
+**Smart Office uses Green** (owner's choice, Nov 2026): the glossy white house robot with the green
+roof (`brand/green/`, guide in `brand/green/README.md`), in the My Wallet look (`lib/app/theme.dart`:
+Manrope, Nestiy green, white bordered cards on a flat near-white page, green-grey dark theme). The app's
+`assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of `brand/green/webp/`
+(same pose names); store artwork uses `brand/green/png/`. The Fairy files (`brand/nestiy/3d/`) stay
+for other teams. Don't redraw a character by hand: new Green poses come from `brand/green/png/green-front.png`.
 
 **Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,

@@ -1,13 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
-/// Nestiy's poses (the official 3D renders, brand/nestiy/3d).
+/// Nestiy's poses: Green, the house robot with the green roof (brand/green, 512 px copies in
+/// assets/nestiy). The pose names are the same for every Nestiy character.
 enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink, talking, pointing, flying }
 
-/// Nestiy, the Smart Office assistant.
+/// Nestiy (Green), the Smart Office assistant.
 class Nestiy extends StatelessWidget {
   const Nestiy(this.pose, {super.key, this.size = 140});
   final NestiyPose pose;
@@ -19,46 +18,16 @@ class Nestiy extends StatelessWidget {
   }
 }
 
-/// The page background: white fading to soft grey by day, the twilight night (navy
-/// with a soft violet glow at the top) in the dark theme.
+/// The page background: flat near-white, or the warm green-tinted dark grey (My Wallet's look).
 class FairyBackdrop extends StatelessWidget {
   const FairyBackdrop({super.key, required this.child, this.sparkles = false});
   final Widget child;
 
-  /// A few stars in the dark theme.
+  /// Kept for older call sites; the flat background has no stars.
   final bool sparkles;
 
   @override
-  Widget build(BuildContext context) {
-    final dark = AppColors.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: dark
-            ? const RadialGradient(center: Alignment(0, -1.1), radius: 1.5, colors: [Color(0xFF1B2257), Color(0xFF0E1230)])
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.skyTop, AppColors.skyMid, AppColors.skyBottom],
-                stops: const [0, 0.3, 1],
-              ),
-      ),
-      child: dark && sparkles ? CustomPaint(painter: _StarPainter(), child: child) : child,
-    );
-  }
-}
-
-class _StarPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rnd = math.Random(7);
-    for (var i = 0; i < 30; i++) {
-      final p = Offset(rnd.nextDouble() * size.width, rnd.nextDouble() * size.height);
-      canvas.drawCircle(p, 0.6 + rnd.nextDouble(), Paint()..color = const Color(0xFFFFF6E6).withValues(alpha: 0.35 + rnd.nextDouble() * 0.35));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_StarPainter old) => false;
+  Widget build(BuildContext context) => ColoredBox(color: AppColors.skyMid, child: child);
 }
 
 /// A four-point twinkle.
@@ -74,9 +43,9 @@ void drawSparkle(Canvas canvas, Offset c, double r, Color color) {
   canvas.drawPath(path, Paint()..color = color);
 }
 
-/// A white card with a soft shadow.
+/// A white card with a thin border and a faint shadow.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 26});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 16});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -105,13 +74,10 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// The soft shadow under cards.
+/// The faint shadow under cards.
 List<BoxShadow> cardShadow() => AppColors.dark
-    ? const [BoxShadow(color: Color(0x73000000), blurRadius: 24, offset: Offset(0, 6))]
-    : [
-        BoxShadow(color: AppColors.shadow.withValues(alpha: 0.10), blurRadius: 22, offset: const Offset(0, 6)),
-        BoxShadow(color: AppColors.shadow.withValues(alpha: 0.06), blurRadius: 3, offset: const Offset(0, 1)),
-      ];
+    ? const []
+    : [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 2))];
 
 /// A soft "clay" tile with a gradient and an icon, for item kinds and Offices.
 class ClayTile extends StatelessWidget {

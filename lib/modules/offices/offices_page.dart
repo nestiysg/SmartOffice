@@ -146,6 +146,7 @@ class _OfficesPageState extends State<OfficesPage> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
+                  const ScreenHeader('Smart Office'),
                   SearchPill(hint: 'Search notes, minutes, events', onTap: () => Get.to(() => const SearchPage())),
                   KindChips(
                     selected: _kind,

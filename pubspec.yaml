@@ -89,7 +89,20 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-700.ttf
           weight: 700
-    # Nunito: rounded headings for the Nestiy fairy look.
+    # Manrope: the app's font, as in My Wallet.
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.ttf
+          weight: 800
+    # Nunito: still used by the store artwork captions.
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito-700.ttf
