@@ -7,6 +7,8 @@ matte salmon-coral house-roof hat with a blue chimney pipe, with dot eyes, a smi
 small arm nubs, stubby legs and iridescent butterfly wings on both sides. The official design is
 `brand/nestiy-turnaround.jpg`.
 
+> **Green (November 2026):** Nestiy also has a character called **Green**, a glossy 3D white house robot with a green roof, a black screen face and glowing cyan eyes (`brand/green/`, see its README). Fairy and Green (and White, where added) all stay. Each product team chooses which one to use for future deployments; until this product's team decides, keep using the character it already shows. Never delete any character's files.
+
 **Never replace the official Nestiy logo** (the green house with the leaf) with the character.
 App icons, splash screens, headers and other places for the logo keep the official logo as it is;
 the character goes alongside it.

@@ -8,6 +8,8 @@ product (app icons, splash screens, empty states, onboarding, error and success 
 social posts, store screenshots, website illustrations, loading animations) should feature or
 follow Nestiy.
 
+> **Green (November 2026):** Nestiy also has a character called **Green**, a glossy 3D white house robot with a green roof, a black screen face and glowing cyan eyes (`brand/green/`, see its README). Fairy and Green (and White, where added) all stay. Each product team chooses which one to use for future deployments; until this product's team decides, keep using the character it already shows. Never delete any character's files.
+
 ## What Nestiy looks like
 
 **The official design is `nestiy-turnaround.jpg`** (front, 3/4, side and back views). When in
