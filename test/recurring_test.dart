@@ -88,9 +88,10 @@ void main() {
     final e = _ev('2026-11-02', {'freq': 'weekly'});
     setOccurrenceStatus(e, '2026-11-09', EventStatus.cancelled);
     setOccurrenceStatus(e, '2026-11-16', EventStatus.done);
+    setOccurrenceStatus(e, '2026-11-23', EventStatus.rescheduled);
     final inv = eventForInvite(e);
     expect(inv['rrule'], 'FREQ=WEEKLY;BYDAY=MO');
-    expect(inv['exdates'], ['2026-11-09']); // a completed date stays in the series
+    expect(inv['exdates'], ['2026-11-09']); // completed and moved dates stay in the series; only cancelled ones go
     expect(inv.containsKey('tz'), isFalse); // time zone unknown
     deviceTimeZone = 'Asia/Singapore';
     addTearDown(() => deviceTimeZone = '');

@@ -498,13 +498,14 @@ Map<String, dynamic> eventForInvite(Map e) => {
   'location': strOf(e['location']),
   'notes': strOf(e['notes']),
   'when': repeats(e) ? '${eventWhen(e)} · ${repeatLabel(e)}' : eventWhen(e),
-  // repeating events: the RRULE and the dates left out (cancelled or moved to a new event)
+  // repeating events: the RRULE and the dates left out. Only cancelled dates: a date moved to a
+  // new event stays in guests' calendars too (only cancelling sends a cancellation)
   'rrule': repeatRule(e),
   if (repeats(e) && e['allDay'] != true && deviceTimeZone.isNotEmpty) 'tz': deviceTimeZone,
   'exdates': [
     if (repeats(e) && e['exceptions'] is Map)
       for (final d in (e['exceptions'] as Map).entries)
-        if (d.value == EventStatus.cancelled.id || d.value == EventStatus.rescheduled.id) d.key,
+        if (d.value == EventStatus.cancelled.id) d.key,
   ],
 };
 
