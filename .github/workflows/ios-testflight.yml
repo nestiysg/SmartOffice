@@ -55,9 +55,23 @@ jobs:
           flutter-version: 3.47.7
           cache: true
 
+      - name: Use the newest Xcode (iOS 27 SDK or later when the Mac has it)
+        run: |
+          # From April 2027 App Store Connect only accepts builds made with the iOS 27 SDK
+          # (Xcode 27) or later (ITMS-90725). Pick the newest Xcode 27+ installed on the
+          # runner; if there is none yet, keep the runner's default.
+          newest=$(ls -d /Applications/Xcode_2[7-9]*.app /Applications/Xcode_[3-9][0-9]*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1 || true)
+          if [ -n "$newest" ]; then
+            sudo xcode-select -s "$newest/Contents/Developer"
+            echo "Using $newest"
+          else
+            echo "::warning::No Xcode 27 on this runner yet; building with $(xcodebuild -version | head -1). Builds must use Xcode 27 from April 2027."
+          fi
+
       - name: Show tool versions
         run: |
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           flutter --version
 
       - name: Install the signing certificate and profile
