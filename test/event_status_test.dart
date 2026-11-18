@@ -152,8 +152,8 @@ void main() {
       expect(next['rescheduledFrom'], e['id']);
       expect(next['date'], '2026-11-18');
       expect(next['start'], '14:00');
-      // the guest gets the new date, and the old one is cancelled
-      expect(calendarApi.calls, ['REQUEST Supplier meeting seq=0 to=bo@example.com', 'CANCEL Supplier meeting seq=1 to=bo@example.com']);
+      // the guest gets an invitation for the new date; the old date is not cancelled
+      expect(calendarApi.calls, ['REQUEST Supplier meeting seq=0 to=bo@example.com']);
 
       // the new date's page shows the whole series as a timeline
       await tester.pumpWidget(const SizedBox());

@@ -260,7 +260,8 @@ class _EventEditorPageState extends State<EventEditorPage> {
       }
       final synced = await syncEvent(it, target, change);
       if (synced != null) messages.add(synced);
-      if (from != null && movedDate.isEmpty) messages.addAll(await _retireOld(it, from));
+      // the old date is not cancelled anywhere (owner's choice): guests get an invitation for the
+      // new date, and only an event someone cancels sends a cancellation
     } on ApiException catch (e) {
       messages.add('Saved, but the email wasn’t sent: ${e.message}');
     } finally {
@@ -269,28 +270,6 @@ class _EventEditorPageState extends State<EventEditorPage> {
     }
     Get.back();
     if (messages.isNotEmpty) showMessage(messages.join('\n'), error: messages.last.startsWith('Saved, but'));
-  }
-
-  /// The old date of a rescheduled event: its invitation and its copy in the other calendar
-  /// are cancelled, since the new date is a new invitation.
-  Future<List<String>> _retireOld(Map<String, dynamic> it, Map<String, dynamic> old) async {
-    final out = <String>[];
-    final invited = listOf(old['invited']).map(strOf).where((e) => e.isNotEmpty).toList();
-    final synced = syncTarget(it, CalendarChange.delete, event: old) != null;
-    if (invited.isEmpty && !synced) return out;
-    old['sequence'] = numOr(old['sequence'], 0).toInt() + 1;
-    if (invited.isNotEmpty) {
-      await Get.find<CalendarApi>().sendInvite(
-        calendar: strOf(it['name']),
-        event: eventForInvite(old),
-        guests: [for (final e in invited) (name: '', email: e)],
-        cancel: true,
-      );
-      out.add('The old date was cancelled for ${invited.join(', ')}.');
-    }
-    final s = await syncEvent(it, old, CalendarChange.delete);
-    if (s != null) out.add(s);
-    return out;
   }
 
   /// Completed, Cancelled, Reschedule… (the same as the button on the calendar).
