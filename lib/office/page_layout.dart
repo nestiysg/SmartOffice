@@ -135,7 +135,21 @@ const Map<String, String> kBullets = {'disc': '•', 'circle': '◦', 'square': 
 const List<String> kNumberStyles = ['decimal', 'paren', 'lower-alpha', 'upper-alpha', 'lower-roman', 'upper-roman'];
 
 String _roman(int n) {
-  const v = [(1000, 'm'), (900, 'cm'), (500, 'd'), (400, 'cd'), (100, 'c'), (90, 'xc'), (50, 'l'), (40, 'xl'), (10, 'x'), (9, 'ix'), (5, 'v'), (4, 'iv'), (1, 'i')];
+  const v = [
+    (1000, 'm'),
+    (900, 'cm'),
+    (500, 'd'),
+    (400, 'cd'),
+    (100, 'c'),
+    (90, 'xc'),
+    (50, 'l'),
+    (40, 'xl'),
+    (10, 'x'),
+    (9, 'ix'),
+    (5, 'v'),
+    (4, 'iv'),
+    (1, 'i'),
+  ];
   final b = StringBuffer();
   for (final (value, s) in v) {
     while (n >= value) {

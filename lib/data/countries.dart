@@ -260,5 +260,4 @@ String countryName(String code) {
 }
 
 /// 🇸🇬 from "SG".
-String countryFlag(String code) =>
-    code.length == 2 ? String.fromCharCodes(code.toUpperCase().codeUnits.map((u) => 0x1F1E6 + u - 65)) : '🏳️';
+String countryFlag(String code) => code.length == 2 ? String.fromCharCodes(code.toUpperCase().codeUnits.map((u) => 0x1F1E6 + u - 65)) : '🏳️';

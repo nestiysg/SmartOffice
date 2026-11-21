@@ -7,7 +7,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>Smart Office</string>
+		<string>My Office</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
 		<key>CFBundleName</key>
-		<string>Smart Office</string>
+		<string>My Office</string>
 		<key>CFBundlePackageType</key>
 		<string>APPL</string>
 		<key>CFBundleShortVersionString</key>
@@ -67,9 +67,9 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>NSCameraUsageDescription</key>
-		<string>Smart Office uses the camera when you add a photo to a note, design or meeting minutes.</string>
+		<string>My Office uses the camera when you add a photo to a note, design or meeting minutes.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Smart Office opens your photo library when you add a photo to a note, design or meeting minutes.</string>
+		<string>My Office opens your photo library when you add a photo to a note, design or meeting minutes.</string>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<!-- Sign in with Google: the iOS OAuth client ID from Google Cloud (same project as the website's
@@ -87,7 +87,7 @@
 				</array>
 			</dict>
 			<dict>
-				<!-- The website's "Back to the Smart Office app" button after buying a plan. -->
+				<!-- The website's "Back to the My Office app" button after buying a plan. -->
 				<key>CFBundleTypeRole</key>
 				<string>Viewer</string>
 				<key>CFBundleURLName</key>

@@ -137,11 +137,7 @@ class _NewMinutesSheetState extends State<_NewMinutesSheet> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.event_outlined),
-                    label: Text(DateFormat.yMMMd().format(_when)),
-                  ),
+                  child: OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.event_outlined), label: Text(DateFormat.yMMMd().format(_when))),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

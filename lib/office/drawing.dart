@@ -89,7 +89,23 @@ void updateShape(Map<String, dynamic> o, Offset a, Offset b) {
   o['h'] = _r(r.height);
 }
 
-const _erasable = {'path', 'line', 'arrow', 'darrow', 'rect', 'ellipse', 'triangle', 'star', 'hexagon', 'flow-rect', 'flow-diamond', 'flow-terminal', 'icon', 'dimension', 'area'};
+const _erasable = {
+  'path',
+  'line',
+  'arrow',
+  'darrow',
+  'rect',
+  'ellipse',
+  'triangle',
+  'star',
+  'hexagon',
+  'flow-rect',
+  'flow-diamond',
+  'flow-terminal',
+  'icon',
+  'dimension',
+  'area',
+};
 
 double _segDist(Offset p, Offset a, Offset b) {
   final d = b - a;
@@ -197,7 +213,8 @@ void translateObject(Map<String, dynamic> o, double dx, double dy) {
 }
 
 /// Photos and shapes can be resized by their corner; photos keep their proportions.
-bool isResizable(Map o) => o['type'] == 'image' || const {'rect', 'ellipse', 'triangle', 'star', 'hexagon', 'flow-rect', 'flow-diamond', 'flow-terminal'}.contains(o['type']);
+bool isResizable(Map o) =>
+    o['type'] == 'image' || const {'rect', 'ellipse', 'triangle', 'star', 'hexagon', 'flow-rect', 'flow-diamond', 'flow-terminal'}.contains(o['type']);
 
 /// Resizes from the bottom-right corner to [w] page units wide (and [h] high for shapes).
 void resizeObject(Map<String, dynamic> o, double w, double h) {

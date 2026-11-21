@@ -79,7 +79,7 @@ def place(canvas, img, center, angle=0.0, shadow=True):
 
 
 def nestiy(pose, size):
-    pic = Image.open(POSES / f"green-{pose}.png").convert("RGBA")
+    pic = Image.open(POSES / f"eggi-{pose}.png").convert("RGBA")
     pic = pic.crop(pic.getbbox())
     scale = size / max(pic.size)
     return pic.resize((round(pic.width * scale), round(pic.height * scale)), Image.LANCZOS)

@@ -341,7 +341,10 @@ class _AnswerFieldState extends State<AnswerField> {
       color: AppColors.sheet,
       elevation: 8,
       shadowColor: AppColors.shadow.withValues(alpha: 0.4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: AppColors.line)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.line),
+      ),
       items: [
         for (final p in widget.people)
           PopupMenuItem(

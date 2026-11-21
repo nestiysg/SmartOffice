@@ -11,6 +11,7 @@ import '../../services/library.dart';
 import '../../widgets/airy.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/guest_banner.dart';
 import '../calendar/calendar_page.dart' show HolidayNestiy;
 import '../calendar/event_status.dart' show EventStatusChip;
 import 'nav.dart';
@@ -55,7 +56,10 @@ class _CalendarTabState extends State<CalendarTab> {
     var cal = calendars.where((c) => calendarKey(c) == _selected).firstOrNull;
     if (cal == null && calendars.length == 1) cal = calendars.single;
     cal ??= await optionSheet<OfficeItem>([
-      Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 8), child: Text('Add the event to', style: heading(18))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: Text('Add the event to', style: heading(18)),
+      ),
       for (final c in calendars)
         ListTile(
           key: ValueKey('add-to-${calendarKey(c)}'),
@@ -87,14 +91,13 @@ class _CalendarTabState extends State<CalendarTab> {
               lib.docs.length;
               final loading = lib.offices.value == null;
               final today = DateTime.now();
-              final calendars = lib.recent(kind: ItemKind.calendar)
-                ..sort((a, b) => calendarLabel(a).toLowerCase().compareTo(calendarLabel(b).toLowerCase()));
+              final calendars = lib.recent(kind: ItemKind.calendar)..sort((a, b) => calendarLabel(a).toLowerCase().compareTo(calendarLabel(b).toLowerCase()));
               // a calendar that was deleted (or belongs to another account) falls back to all of them
               final picked = calendars.where((c) => calendarKey(c) == _selected).firstOrNull;
               final shown = picked == null ? calendars : [picked];
               final coming = upcomingIn(shown, today, days: 90);
-              // the next event still to happen (not done, cancelled or moved)
-              final next = coming.where((e) => !e.holiday && shownStatus(e.calendar.item, e.event) == EventStatus.planned).firstOrNull;
+              final todays = coming.where((e) => !dateOnly(e.start).isAfter(dateOnly(today))).toList();
+              final later = coming.where((e) => dateOnly(e.start).isAfter(dateOnly(today))).take(25).toList();
               return ListView(
                 padding: const EdgeInsets.only(bottom: 110),
                 children: [
@@ -103,6 +106,7 @@ class _CalendarTabState extends State<CalendarTab> {
                     expandTrailing: true,
                     trailing: !loading && calendars.isNotEmpty ? _CalendarPicker(calendars: calendars, picked: picked, onPick: _pick) : null,
                   ),
+                  const GuestBanner(),
                   if (loading)
                     const Padding(
                       padding: EdgeInsets.only(top: 80),
@@ -123,29 +127,31 @@ class _CalendarTabState extends State<CalendarTab> {
                       ),
                     )
                   else ...[
-                    _WeekView(
-                      calendars: shown,
-                      day: _day,
-                      today: dateOnly(today),
-                      onDay: (d) => setState(() => _day = d),
-                    ),
-                    if (next != null) ...[
-                      const SizedBox(height: 14),
-                      FeatureCard(
-                        title: '${next.title}\n${dateOnly(next.start) == dateOnly(today) ? 'is today' : 'is coming up'}',
-                        subtitle: TextSpan(text: eventWhen(next.event)),
-                        art: TearCalendar.until(next.start, today),
-                        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id, direct: true),
-                      ),
-                    ],
-                    SectionTitle('Coming up', padding: const EdgeInsets.fromLTRB(22, 26, 18, 12)),
-                    if (coming.isEmpty)
+                    // today first, then the week, then what's coming up day by day
+                    SectionTitle('Today', padding: const EdgeInsets.fromLTRB(22, 14, 18, 12)),
+                    if (todays.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        padding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
+                        child: Text(
+                          'Nothing planned today.',
+                          key: const ValueKey('today-empty'),
+                          style: TextStyle(color: AppColors.muted),
+                        ),
+                      )
+                    else
+                      for (final e in todays) _EventCard(e: e),
+                    _WeekView(calendars: shown, day: _day, today: dateOnly(today), onDay: (d) => setState(() => _day = d)),
+                    SectionTitle('Coming up', padding: const EdgeInsets.fromLTRB(22, 26, 18, 4)),
+                    if (later.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
                         child: Text('Nothing in the next three months.', style: TextStyle(color: AppColors.muted)),
                       )
                     else
-                      for (final e in coming.take(25)) _EventCard(e: e),
+                      for (final (i, e) in later.indexed) ...[
+                        if (i == 0 || dateOnly(later[i - 1].start) != dateOnly(e.start)) _DateTitle(day: dateOnly(e.start), today: dateOnly(today)),
+                        _EventCard(e: e),
+                      ],
                   ],
                 ],
               );
@@ -185,7 +191,10 @@ class _CalendarPicker extends StatelessWidget {
           style: style,
           onChanged: onPick,
           items: [
-            DropdownMenuItem<String?>(value: null, child: Text('All calendars', overflow: TextOverflow.ellipsis, style: style)),
+            DropdownMenuItem<String?>(
+              value: null,
+              child: Text('All calendars', overflow: TextOverflow.ellipsis, style: style),
+            ),
             for (final c in calendars)
               DropdownMenuItem<String?>(
                 value: calendarKey(c),
@@ -234,11 +243,10 @@ class _WeekView extends StatelessWidget {
                   icon: const Icon(Icons.chevron_left_rounded),
                   onPressed: () => onDay(DateTime(day.year, day.month, day.day - 7)),
                 ),
-                Expanded(child: Text(range, textAlign: TextAlign.center, style: heading(16))),
-                if (!days.contains(today))
-                  TextButton(onPressed: () => onDay(today), child: const Text('Today'))
-                else
-                  const SizedBox(width: 8),
+                Expanded(
+                  child: Text(range, textAlign: TextAlign.center, style: heading(16)),
+                ),
+                if (!days.contains(today)) TextButton(onPressed: () => onDay(today), child: const Text('Today')) else const SizedBox(width: 8),
                 IconButton(
                   tooltip: 'Next week',
                   icon: const Icon(Icons.chevron_right_rounded),
@@ -247,7 +255,14 @@ class _WeekView extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Row(children: [for (final d in days) Expanded(child: _DayCell(d: d, today: d == today, picked: d == day, events: _on(d), onTap: () => onDay(d)))]),
+            Row(
+              children: [
+                for (final d in days)
+                  Expanded(
+                    child: _DayCell(d: d, today: d == today, picked: d == day, events: _on(d), onTap: () => onDay(d)),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -282,10 +297,7 @@ class _DayCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final fill = picked ? AppColors.primary : Colors.transparent;
     final ink = picked ? AppColors.onPrimary : (today ? AppColors.primary : AppColors.deep);
-    final dots = [
-      for (final e in events.take(3))
-        e.holiday ? const Color(0xFFF2A65A) : Color(eventColor(e.calendar.item, e.event)),
-    ];
+    final dots = [for (final e in events.take(3)) e.holiday ? const Color(0xFFF2A65A) : Color(eventColor(e.calendar.item, e.event))];
     return InkWell(
       key: ValueKey('week-day-${DateFormat('yyyy-MM-dd').format(d)}'),
       borderRadius: BorderRadius.circular(16),
@@ -333,6 +345,28 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+/// The date over each day's events under Coming up: "Tomorrow", "Friday 28 November".
+class _DateTitle extends StatelessWidget {
+  const _DateTitle({required this.day, required this.today});
+  final DateTime day, today;
+
+  @override
+  Widget build(BuildContext context) {
+    final days = day.difference(today).inDays;
+    final label = days == 1
+        ? 'Tomorrow · ${DateFormat('EEE d MMM').format(day)}'
+        : DateFormat(day.year == today.year ? 'EEEE d MMMM' : 'EEEE d MMMM y').format(day);
+    return Padding(
+      key: ValueKey('date-title-${DateFormat('yyyy-MM-dd').format(day)}'),
+      padding: const EdgeInsets.fromLTRB(22, 14, 22, 8),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.primary),
+      ),
+    );
+  }
+}
+
 /// One line in the week view's day list: time, title and calendar.
 class _DayEvent extends StatelessWidget {
   const _DayEvent({required this.e});
@@ -350,9 +384,16 @@ class _DayEvent extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: [
-            Container(width: 4, height: 30, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
+            Container(
+              width: 4,
+              height: 30,
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+            ),
             const SizedBox(width: 10),
-            SizedBox(width: 70, child: Text(time, style: TextStyle(fontSize: 13, color: AppColors.muted))),
+            SizedBox(
+              width: 70,
+              child: Text(time, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+            ),
             Expanded(
               child: Text(
                 e.holiday ? '${e.title} · Public holiday' : e.title,
@@ -389,17 +430,17 @@ class _EventCard extends StatelessWidget {
             onTap: open,
             child: Row(
               children: [
-                Padding(padding: const EdgeInsets.fromLTRB(8, 6, 6, 0), child: HolidayNestiy(name: e.title, size: 76)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 6, 0),
+                  child: HolidayNestiy(name: e.title, size: 76),
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(e.title, style: heading(17, color: const Color(0xFF1B4332))),
                       const SizedBox(height: 3),
-                      Text(
-                        '${DateFormat('EEE d MMM').format(e.start)} · Public holiday',
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF6E7391)),
-                      ),
+                      Text('${DateFormat('EEE d MMM').format(e.start)} · Public holiday', style: const TextStyle(fontSize: 13, color: Color(0xFF6E7391))),
                     ],
                   ),
                 ),

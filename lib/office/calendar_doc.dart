@@ -75,8 +75,7 @@ List<Map<String, dynamic>> eventSeries(Map<String, dynamic> item, Map e) {
   final all = calendarEvents(item).where((x) => strOf(x['series']) == series).toList();
   final byId = {for (final x in all) strOf(x['id']): x};
   // follow the links from the first event; anything unlinked goes after, by date
-  final first = all.where((x) => !byId.containsKey(strOf(x['rescheduledFrom']))).toList()
-    ..sort((a, b) => eventStart(a).compareTo(eventStart(b)));
+  final first = all.where((x) => !byId.containsKey(strOf(x['rescheduledFrom']))).toList()..sort((a, b) => eventStart(a).compareTo(eventStart(b)));
   final out = <Map<String, dynamic>>[];
   for (Map<String, dynamic>? x = first.firstOrNull; x != null && !out.contains(x); x = byId[strOf(x['rescheduledTo'])]) {
     out.add(x);
@@ -330,9 +329,7 @@ String repeatLabel(Map e) {
     'daily' => every('day', 'days'),
     'weekly' => () {
       final days = repeatDays(e);
-      final names = days.length == 5 && days.every((d) => d <= 5)
-          ? 'weekdays'
-          : days.map((d) => _weekdayNames[d - 1].substring(0, 3)).join(', ');
+      final names = days.length == 5 && days.every((d) => d <= 5) ? 'weekdays' : days.map((d) => _weekdayNames[d - 1].substring(0, 3)).join(', ');
       return '${every('week', 'weeks')} on $names';
     }(),
     'monthly' => switch (strOf(r['by'])) {
@@ -368,7 +365,11 @@ String repeatRule(Map e) {
   final until = strOf(r['until']);
   if (until.isNotEmpty) {
     final u = dayOf(until);
-    parts.add(e['allDay'] == true ? 'UNTIL=${DateFormat('yyyyMMdd').format(u)}' : 'UNTIL=${_utc(DateTime(u.year, u.month, u.day, 23, 59, 59)).replaceAll(RegExp('[-:]'), '')}');
+    parts.add(
+      e['allDay'] == true
+          ? 'UNTIL=${DateFormat('yyyyMMdd').format(u)}'
+          : 'UNTIL=${_utc(DateTime(u.year, u.month, u.day, 23, 59, 59)).replaceAll(RegExp('[-:]'), '')}',
+    );
   }
   return parts.join(';');
 }
@@ -576,7 +577,13 @@ String? syncTarget(Map<String, dynamic> item, CalendarChange change, {Map? event
 
 /// Puts an action item (that is yours) on [item]'s calendar as an all-day event on its
 /// due date, or updates the one added before. Returns the event and whether it is new.
-(Map<String, dynamic>, bool) upsertTaskEvent(Map<String, dynamic> item, {required String key, required String task, required String due, required String meeting}) {
+(Map<String, dynamic>, bool) upsertTaskEvent(
+  Map<String, dynamic> item, {
+  required String key,
+  required String task,
+  required String due,
+  required String meeting,
+}) {
   final id = 'task-${key.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '-')}';
   final events = calendarOf(item)['events'] as List;
   Map<String, dynamic>? e;

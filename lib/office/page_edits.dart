@@ -228,3 +228,71 @@ String cellLabel(Map<String, dynamic> t, int r, int c) {
   if (c > 0 && labels.contains(c - 1) && cells[r][c - 1].trim().isNotEmpty) return cells[r][c - 1];
   return 'Row ${r + 1}, column ${c + 1}';
 }
+
+/* ---------------- empty lines and copying ---------------- */
+
+/// Puts an empty line at [idx] on page [pageIndex]: that line and the ones below move
+/// down one. A written line pushed off the bottom goes to the top of the next page,
+/// which moves down in turn; when there is no next page, a new one is added.
+/// Returns false if the page doesn't exist.
+bool insertBlankLine(Map<String, dynamic> item, String kind, int pageIndex, int idx) {
+  final pages = itemPages(item);
+  if (pageIndex < 0 || pageIndex >= pages.length) return false;
+  final count = LineGeom.of(kind).ys.length;
+  final lines = pageLines(pages[pageIndex]);
+  final moved = <String, dynamic>{};
+  Object? overflow;
+  lines.forEach((k, v) {
+    final i = int.tryParse(k);
+    if (i == null || i < idx) {
+      moved[k] = v;
+    } else if (i + 1 < count) {
+      moved['${i + 1}'] = v;
+    } else {
+      overflow = v;
+    }
+  });
+  lines
+    ..clear()
+    ..addAll(moved);
+  final carried = overflow;
+  if (carried is Map && strOf(carried['t']).trim().isNotEmpty) {
+    var next = pageIndex + 1;
+    if (next >= itemPages(item).length || pageMeeting(itemPages(item)[next]) != pageMeeting(itemPages(item)[pageIndex])) {
+      next = _insertPageAfter(item, pageIndex);
+    }
+    insertBlankLine(item, kind, next, 0);
+    pageLines(itemPages(item)[next])['0'] = carried;
+  }
+  return true;
+}
+
+/// Everything written in [item] as plain text, in page order: the ruled lines (with
+/// the empty lines between them), then text boxes, lists and tables. For "Copy all".
+String itemPlainText(Map<String, dynamic> item) {
+  final out = <String>[];
+  for (final page in itemPages(item)) {
+    final block = <String>[];
+    final lines = pageLines(page);
+    final idx = lines.keys.map(int.tryParse).whereType<int>().toList()..sort();
+    if (idx.isNotEmpty) {
+      for (var i = idx.first; i <= idx.last; i++) {
+        final l = lines['$i'];
+        block.add(l is Map ? strOf(l['t']) : '');
+      }
+    }
+    for (final o in pageObjects(page)) {
+      if (strOf(o['text']).isNotEmpty) block.add(strOf(o['text']));
+      final items = listOf(o['items']).map(strOf).toList();
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].isNotEmpty) block.add(o['ordered'] == true ? '${i + 1}. ${items[i]}' : '• ${items[i]}');
+      }
+      for (final row in listOf(o['cells'])) {
+        final cells = listOf(row).map(strOf).toList();
+        if (cells.any((c) => c.isNotEmpty)) block.add(cells.join('\t'));
+      }
+    }
+    if (block.isNotEmpty) out.add(block.join('\n'));
+  }
+  return out.join('\n\n');
+}

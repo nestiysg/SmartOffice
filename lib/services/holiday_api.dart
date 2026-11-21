@@ -31,9 +31,8 @@ class HolidayApi {
   Future<List<Country>> countries() async {
     if (_countries != null) return _countries!;
     final data = await _get('/AvailableCountries');
-    final list = [
-      for (final c in (data as List).whereType<Map>()) Country(c['countryCode'].toString(), c['name'].toString()),
-    ]..sort((a, b) => a.name.compareTo(b.name));
+    final list = [for (final c in (data as List).whereType<Map>()) Country(c['countryCode'].toString(), c['name'].toString())]
+      ..sort((a, b) => a.name.compareTo(b.name));
     return _countries = list;
   }
 

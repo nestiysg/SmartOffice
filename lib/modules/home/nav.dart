@@ -10,19 +10,17 @@ import '../office/office_page.dart';
 import '../office/office_session.dart';
 
 /// The bottom tabs.
-enum HomeTab { offices, calendar, newItem, minutes, account }
+enum HomeTab { calendar, minutes, notes, design, account }
 
-/// Which tab is showing (set by the tab bar and by links like "Ask Nestiy for next steps").
-/// If the app was closed on the Calendar tab, it opens there again.
+/// Which tab is showing (set by the tab bar and by links like "See the calendar").
+/// The app opens on the tab it was closed on (the Calendar the first time).
 class ShellController extends GetxController {
-  final tab = (AppPrefs.get(AppPrefs.lastTabKey) == HomeTab.calendar.name ? HomeTab.calendar : HomeTab.offices).obs;
+  final tab = (HomeTab.values.where((t) => t.name == AppPrefs.get(AppPrefs.lastTabKey)).firstOrNull ?? HomeTab.calendar).obs;
 
   @override
   void onInit() {
     super.onInit();
-    ever(tab, (HomeTab t) {
-      if (t != HomeTab.newItem) AppPrefs.set(AppPrefs.lastTabKey, t.name);
-    });
+    ever(tab, (HomeTab t) => AppPrefs.set(AppPrefs.lastTabKey, t.name));
   }
 }
 

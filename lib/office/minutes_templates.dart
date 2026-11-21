@@ -99,8 +99,7 @@ List<List<String>> _blanks(int n, int cols, {bool numbered = false}) => [
 
 Map<String, dynamic> _actions(int n) =>
     _table(['#', 'Action', 'Owner', 'Due date', 'Status'], _blanks(n, 5, numbered: true), widths: [0.4, 3.4, 1.4, 1.2, 1.2]);
-Map<String, dynamic> _decisions(int n) =>
-    _table(['#', 'Decision', 'Agreed by', 'Outcome'], _blanks(n, 4, numbered: true), widths: [0.4, 3.6, 1.5, 1.3]);
+Map<String, dynamic> _decisions(int n) => _table(['#', 'Decision', 'Agreed by', 'Outcome'], _blanks(n, 4, numbered: true), widths: [0.4, 3.6, 1.5, 1.3]);
 Map<String, dynamic> _agenda(int n) => _table(['#', 'Agenda item', 'Presenter', 'Time'], _blanks(n, 4, numbered: true), widths: [0.4, 3.8, 1.5, 1]);
 Map<String, dynamic> _attendees(int n) =>
     _table(['Name', 'Role / organisation', 'Email (optional)', 'Attendance'], _blanks(n, 4), widths: [1.8, 1.8, 2.4, 1.2]);

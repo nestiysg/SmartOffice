@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -149,14 +150,11 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   /// Undo for objects just added to [page].
   void _recordAdd(Map<String, dynamic> page, List<Map<String, dynamic>> objs) {
     _record(
-      _Op(
-        () {
-          for (final o in objs) {
-            (page['objects'] as List).remove(o);
-          }
-        },
-        () => (page['objects'] as List).addAll(objs),
-      ),
+      _Op(() {
+        for (final o in objs) {
+          (page['objects'] as List).remove(o);
+        }
+      }, () => (page['objects'] as List).addAll(objs)),
     );
   }
 
@@ -255,6 +253,15 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       },
       onLineChanged: show,
+      onInsertLine: (i) {
+        final before = itemPages(item!).length;
+        insertBlankLine(item!, kind, pi, i);
+        if (itemPages(item!).length != before) {
+          _undo.clear(); // a page was added; older steps may point at moved pages
+          _redo.clear();
+        }
+        _changed();
+      },
     );
     if (mounted) setState(() => _highlight = null);
   }
@@ -727,13 +734,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     final page = itemPages(item!)[pi];
     final calc = obj['calc'] as Map;
     setState(() => _highlight = (page: pi, rect: bboxOf(obj)));
-    final res = await showCalcEditor(
-      context,
-      label: strOf(calc['label']),
-      expr: strOf(calc['expr']),
-      measurements: measurementsOn(page),
-      canDelete: true,
-    );
+    final res = await showCalcEditor(context, label: strOf(calc['label']), expr: strOf(calc['expr']), measurements: measurementsOn(page), canDelete: true);
     if (mounted) setState(() => _highlight = null);
     if (res == null) return;
     if (res.delete) {
@@ -772,10 +773,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     try {
       file = await ImagePicker().pickImage(source: source);
     } catch (_) {
-      showMessage(
-        'Could not open the ${source == ImageSource.camera ? 'camera' : 'photo library'}. Check the app’s permissions in Settings.',
-        error: true,
-      );
+      showMessage('Could not open the ${source == ImageSource.camera ? 'camera' : 'photo library'}. Check the app’s permissions in Settings.', error: true);
       return;
     }
     if (file == null) return;
@@ -842,6 +840,14 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       case 'pdf':
         await sharePdf(it);
+      case 'copy':
+        final text = itemPlainText(it);
+        if (text.trim().isEmpty) {
+          showMessage('Nothing is written here yet.');
+          return;
+        }
+        await Clipboard.setData(ClipboardData(text: text));
+        showMessage('Copied all the text.');
       case 'send':
         if (!await requireAccount('Emailing minutes and reminders')) return;
         await Get.to(() => ShareMinutesPage(session: session, itemId: widget.itemId));
@@ -867,7 +873,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         ListTile(
           leading: Icon(Icons.auto_awesome, color: AppColors.primaryDeep),
           title: Text(t.text),
-          subtitle: t.owner.isEmpty && t.dueText.isEmpty ? null : Text([if (t.owner.isNotEmpty) t.owner, if (t.dueText.isNotEmpty) 'due ${t.dueText}'].join(' · ')),
+          subtitle: t.owner.isEmpty && t.dueText.isEmpty
+              ? null
+              : Text([if (t.owner.isNotEmpty) t.owner, if (t.dueText.isNotEmpty) 'due ${t.dueText}'].join(' · ')),
           onTap: () => Get.back(result: t),
         ),
     ]);
@@ -1018,6 +1026,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               IconButton(tooltip: 'Redo', onPressed: _redo.isEmpty ? null : _doRedo, icon: const Icon(Icons.redo)),
             ] else
               SaveStatus(session: session),
+            IconButton(key: const ValueKey('copy-all'), tooltip: 'Copy all', onPressed: () => _menu('copy'), icon: const Icon(Icons.copy_all_outlined)),
             PopupMenuButton<String>(
               onSelected: _menu,
               itemBuilder: (_) => [
@@ -1096,12 +1105,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                   child: Row(
                     children: [
                       if (kind == 'minutes') ToolButton(icon: Icons.fact_check_outlined, label: 'Minutes', onTap: _takeMinutes),
-                      ToolButton(
-                        icon: Icons.keyboard_alt_outlined,
-                        label: 'Type',
-                        selected: !_drawing,
-                        onTap: () => _setTool(EditorTool.type),
-                      ),
+                      ToolButton(icon: Icons.keyboard_alt_outlined, label: 'Type', selected: !_drawing, onTap: () => _setTool(EditorTool.type)),
                       ToolButton(icon: Icons.edit, label: 'Pen', selected: _tools.tool == EditorTool.pen, onTap: () => _setTool(EditorTool.pen)),
                       ToolButton(
                         icon: Icons.border_color_outlined,

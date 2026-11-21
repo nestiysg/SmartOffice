@@ -47,10 +47,7 @@ class PhotoCache {
       final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
       final desc = await ui.ImageDescriptor.encoded(buffer);
       final scale = desc.width > kMaxPhotoPx || desc.height > kMaxPhotoPx ? kMaxPhotoPx / (desc.width > desc.height ? desc.width : desc.height) : 1.0;
-      final codec = await desc.instantiateCodec(
-        targetWidth: (desc.width * scale).round(),
-        targetHeight: (desc.height * scale).round(),
-      );
+      final codec = await desc.instantiateCodec(targetWidth: (desc.width * scale).round(), targetHeight: (desc.height * scale).round());
       buffer.dispose();
       return (await codec.getNextFrame()).image;
     } catch (_) {

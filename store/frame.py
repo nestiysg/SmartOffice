@@ -15,8 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "store" / "raw"
 OUT = ROOT / "store" / "appstore"
-# Green, the Nestiy character Smart Office uses (owner's choice, Nov 2026)
-POSES = ROOT / "brand" / "green" / "png"
+# Eggi, the Nestiy character My Office uses (owner's choice, Nov 2026)
+POSES = ROOT / "brand" / "eggi" / "png"
 FONT = ROOT / "assets" / "fonts"
 
 # file -> (headline, subline, Nestiy pose)
@@ -112,7 +112,7 @@ def frame(device, name):
 
     # Nestiy under the caption, sitting on the screen's top edge
     n = cfg["nestiy"]
-    pic = Image.open(POSES / f"green-{pose}.png").convert("RGBA")
+    pic = Image.open(POSES / f"eggi-{pose}.png").convert("RGBA")
     pic = pic.crop(pic.getbbox())
     pic.thumbnail((n, n), Image.LANCZOS)
     ny = sub_bottom + int(cfg["h2"] * 0.4)

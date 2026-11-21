@@ -101,7 +101,9 @@ Future<void> setStatus(OfficeSession session, String itemId, Map<String, dynamic
     setOccurrenceStatus(base, date, status);
     setEventStatus(event, status);
     session.changed(item: item);
-    showMessage(status == EventStatus.planned ? 'Marked as planned.' : '${DateFormat('EEE d MMM').format(dayOf(date))} marked as ${status.label.toLowerCase()}.');
+    showMessage(
+      status == EventStatus.planned ? 'Marked as planned.' : '${DateFormat('EEE d MMM').format(dayOf(date))} marked as ${status.label.toLowerCase()}.',
+    );
     return;
   }
   final was = EventStatus.of(event);
@@ -114,8 +116,14 @@ Future<void> setStatus(OfficeSession session, String itemId, Map<String, dynamic
         title: const Text('Tell the guests?'),
         content: Text('Email ${invited.join(', ')} that “${strOf(event['title'])}” is cancelled, so it leaves their calendars too.'),
         actions: [
-          TextButton(onPressed: () => Get.back(result: 'no'), child: const Text('Don’t tell them')),
-          TextButton(onPressed: () => Get.back(result: 'yes'), child: const Text('Tell guests')),
+          TextButton(
+            onPressed: () => Get.back(result: 'no'),
+            child: const Text('Don’t tell them'),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: 'yes'),
+            child: const Text('Tell guests'),
+          ),
         ],
       ),
     );
@@ -202,7 +210,10 @@ class EventStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
-      child: Text(status.label, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(
+        status.label,
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
@@ -242,9 +253,7 @@ class EventTimeline extends StatelessWidget {
                             border: series[i]['id'] == event['id'] ? Border.all(color: AppColors.deep, width: 2) : null,
                           ),
                         ),
-                        Expanded(
-                          child: Container(width: 2, color: i == series.length - 1 ? Colors.transparent : AppColors.muted.withValues(alpha: 0.35)),
-                        ),
+                        Expanded(child: Container(width: 2, color: i == series.length - 1 ? Colors.transparent : AppColors.muted.withValues(alpha: 0.35))),
                       ],
                     ),
                   ),
@@ -266,9 +275,11 @@ class EventTimeline extends StatelessWidget {
                             children: [
                               EventStatusChip(status: EventStatus.of(series[i])),
                               if (EventStatus.of(series[i]) == EventStatus.planned)
-                                Text('Planned', style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                              if (series[i]['id'] == event['id'])
-                                Text('  · this one', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                                Text(
+                                  'Planned',
+                                  style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              if (series[i]['id'] == event['id']) Text('  · this one', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                             ],
                           ),
                         ],

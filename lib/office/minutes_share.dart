@@ -47,8 +47,7 @@ int _col(List<String> head, RegExp re) {
 
 /// The current meeting's objects, top to bottom (earlier meetings are history).
 List<Map<String, dynamic>> _meetingObjects(Map<String, dynamic> item) => [
-  for (final p in itemPages(item).where((p) => pageMeeting(p) == 0))
-    ...(pageObjects(p)..sort((a, b) => bboxOf(a).top.compareTo(bboxOf(b).top))),
+  for (final p in itemPages(item).where((p) => pageMeeting(p) == 0)) ...(pageObjects(p)..sort((a, b) => bboxOf(a).top.compareTo(bboxOf(b).top))),
 ];
 
 MinutesShareData collectMinutes(Map<String, dynamic> item) {

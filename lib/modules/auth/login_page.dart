@@ -12,7 +12,7 @@ import '../../services/theme_controller.dart';
 import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 
-/// Sign in or create an account. Accounts are the same as on the Smart Office website.
+/// Sign in or create an account. Accounts are the same as on the My Office website.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -74,10 +74,7 @@ class _LoginPageState extends State<LoginPage> {
       Uri(
         scheme: 'mailto',
         path: AppConfig.supportEmail,
-        queryParameters: {
-          'subject': 'Smart Office password reset',
-          'body': 'Please help me reset the password for my Smart Office account: ${_email.text.trim()}',
-        },
+        queryParameters: {'subject': 'My Office password reset', 'body': 'Please help me reset the password for my My Office account: ${_email.text.trim()}'},
       ),
     );
   }
@@ -113,7 +110,7 @@ class _LoginPageState extends State<LoginPage> {
                 Center(child: SvgPicture.asset('assets/images/logo.svg', height: 72)),
                 const SizedBox(height: 14),
                 Text(
-                  'Smart Office',
+                  'My Office',
                   textAlign: TextAlign.center,
                   style: heading(32, weight: FontWeight.w900),
                 ),
@@ -223,7 +220,7 @@ class _LoginPageState extends State<LoginPage> {
                 Center(
                   child: Text.rich(
                     TextSpan(
-                      text: _register ? 'Already have an account? ' : 'New to Smart Office? ',
+                      text: _register ? 'Already have an account? ' : 'New to My Office? ',
                       style: TextStyle(color: AppColors.muted),
                       children: [
                         TextSpan(

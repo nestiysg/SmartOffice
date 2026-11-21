@@ -13,6 +13,8 @@ import '../../data/countries.dart';
 import '../../widgets/country_picker.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
+import '../home/new_sheet.dart' show NewOfficeButton;
+import '../offices/offices_page.dart';
 
 /// The account (shared with the website): name, country, password, sign out, delete.
 class AccountPage extends StatelessWidget {
@@ -105,6 +107,8 @@ class AccountPage extends StatelessWidget {
           child: const Text('Leave guest mode'),
         ),
         const SizedBox(height: 16),
+        const _OfficesCard(),
+        const SizedBox(height: 16),
         const _AppearanceCard(),
       ],
     );
@@ -174,9 +178,10 @@ class AccountPage extends StatelessWidget {
           children: [
             SvgPicture.asset('assets/images/logo.svg', height: 30),
             const SizedBox(width: 10),
-            Text('Account', style: heading(22)),
+            Text('Me', style: heading(22)),
           ],
         ),
+        actions: const [NewOfficeButton(), SizedBox(width: 8)],
       ),
       body: FairyBackdrop(
         child: Obx(() {
@@ -228,6 +233,8 @@ class AccountPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                const _OfficesCard(),
+                const SizedBox(height: 16),
                 const _AppearanceCard(),
                 const SizedBox(height: 16),
                 GlassCard(
@@ -246,7 +253,7 @@ class AccountPage extends StatelessWidget {
                         leading: const Icon(Icons.mail_outline),
                         title: const Text('Contact support'),
                         subtitle: const Text(AppConfig.supportEmail),
-                        onTap: () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, queryParameters: {'subject': 'Smart Office app'})),
+                        onTap: () => launchUrl(Uri(scheme: 'mailto', path: AppConfig.supportEmail, queryParameters: {'subject': 'My Office app'})),
                       ),
                     ],
                   ),
@@ -289,6 +296,26 @@ class AccountPage extends StatelessWidget {
 }
 
 /// Appearance: follow the phone, or always the light fairy sky / dark twilight theme.
+/// "Your Offices": every Office, to open, add or delete one.
+class _OfficesCard extends StatelessWidget {
+  const _OfficesCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const ValueKey('open-offices'),
+        leading: Icon(Icons.business_outlined, color: AppColors.primary),
+        title: const Text('Your Offices'),
+        subtitle: const Text('Open, add or delete an Office'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Get.to(() => const OfficesPage()),
+      ),
+    );
+  }
+}
+
 class _AppearanceCard extends StatelessWidget {
   const _AppearanceCard();
 

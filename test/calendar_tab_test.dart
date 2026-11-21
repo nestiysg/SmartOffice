@@ -93,8 +93,8 @@ void main() {
     expect(find.text('All calendars'), findsOneWidget);
     expect(find.byKey(const ValueKey('week-view')), findsOneWidget);
     expect(find.text('Your calendars'), findsNothing);
-    // today in the week view, and both calendars' events coming up
-    expect(find.text('Today'), findsOneWidget);
+    // today on top and in the week view, and both calendars' events coming up
+    expect(find.text('Today'), findsNWidgets(2));
     expect(find.text('STT meeting'), findsWidgets);
     expect(find.text('Acme handover'), findsWidgets);
     await shot(tester, 'calendar_tab');
@@ -138,7 +138,7 @@ void main() {
     // a calendar that no longer exists falls back to all of them
     SharedPreferences.setMockInitialValues({AppPrefs.calendarKey: 'wp_9/gone'});
     await AppPrefs.init();
-    expect(ShellController().tab.value, HomeTab.offices);
+    expect(ShellController().tab.value, HomeTab.calendar);
     await tester.pumpWidget(const SizedBox());
     await pump(tester);
     expect(find.text('All calendars'), findsOneWidget);

@@ -75,7 +75,9 @@ class _CountrySheetState extends State<_CountrySheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Row(children: [Text(widget.title, style: heading(20, weight: FontWeight.w900))]),
+              child: Row(
+                children: [Text(widget.title, style: heading(20, weight: FontWeight.w900))],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),

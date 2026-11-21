@@ -138,7 +138,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
         final len = dayOf(lastDay(_e)).difference(dayOf(strOf(_e['date']))).inDays;
         // a weekly repeat on one day follows the new start day; several days picked stay as they are
         if (repeatOf(_e)['freq'] == 'weekly' && listOf(repeatOf(_e)['days']).length <= 1) {
-          _e['repeat'] = <String, dynamic>{...repeatOf(_e).cast<String, dynamic>(), 'days': [d.weekday]};
+          _e['repeat'] = <String, dynamic>{
+            ...repeatOf(_e).cast<String, dynamic>(),
+            'days': [d.weekday],
+          };
         }
         _e['date'] = ymd(d);
         _e['endDate'] = len > 0 ? ymd(d.add(Duration(days: len))) : '';
@@ -249,12 +252,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
         messages.add('Invitation emailed to ${res.sent.join(', ')}${res.failed.isNotEmpty ? ' (not sent to ${res.failed.join(', ')})' : ''}.');
       }
       if (removed.isNotEmpty) {
-        await api.sendInvite(
-          calendar: strOf(it['name']),
-          event: eventForInvite(target),
-          guests: [for (final r in removed) (name: '', email: r)],
-          cancel: true,
-        );
+        await api.sendInvite(calendar: strOf(it['name']), event: eventForInvite(target), guests: [for (final r in removed) (name: '', email: r)], cancel: true);
         target['invited'] = listOf(target['invited']).map(strOf).where((e) => !removed.contains(e)).toList();
         messages.add('Told ${removed.join(', ')} they’re no longer invited.');
       }
@@ -357,8 +355,20 @@ class _EventEditorPageState extends State<EventEditorPage> {
     return [
       ('Does not repeat', null),
       ('Every day', {'freq': 'daily'}),
-      ('Every weekday (Mon–Fri)', {'freq': 'weekly', 'days': [1, 2, 3, 4, 5]}),
-      ('Every week on $day', {'freq': 'weekly', 'days': [first.weekday]}),
+      (
+        'Every weekday (Mon–Fri)',
+        {
+          'freq': 'weekly',
+          'days': [1, 2, 3, 4, 5],
+        },
+      ),
+      (
+        'Every week on $day',
+        {
+          'freq': 'weekly',
+          'days': [first.weekday],
+        },
+      ),
       ('Every month on day ${first.day}', {'freq': 'monthly', 'by': 'date'}),
       ('Every month on the ${nth[weekOfMonth(first) - 1]} $day', {'freq': 'monthly', 'by': 'weekday'}),
       if (isLastWeekday(first)) ('Every month on the last $day', {'freq': 'monthly', 'by': 'lastWeekday'}),
@@ -422,7 +432,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   borderRadius: BorderRadius.circular(16),
                   items: [
                     for (var i = 0; i < choices.length; i++)
-                      DropdownMenuItem(value: i, child: Text(choices[i].$1, overflow: TextOverflow.ellipsis, style: style)),
+                      DropdownMenuItem(
+                        value: i,
+                        child: Text(choices[i].$1, overflow: TextOverflow.ellipsis, style: style),
+                      ),
                   ],
                   onChanged: (i) => setState(() {
                     final c = i == null ? null : choices[i].$2;
@@ -461,7 +474,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Text('Every', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              Text(
+                'Every',
+                style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+              ),
               IconButton(
                 tooltip: 'Less often',
                 onPressed: every > 1 ? () => update((m) => m['interval'] = every - 1) : null,
@@ -478,7 +494,10 @@ class _EventEditorPageState extends State<EventEditorPage> {
           ),
           Row(
             children: [
-              Text('Ends', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              Text(
+                'Ends',
+                style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton(
@@ -498,13 +517,16 @@ class _EventEditorPageState extends State<EventEditorPage> {
                   child: Text(until.isEmpty ? 'Never' : DateFormat('EEE d MMM y').format(dayOf(until))),
                 ),
               ),
-              if (until.isNotEmpty)
-                IconButton(tooltip: 'Never ends', onPressed: () => update((m) => m.remove('until')), icon: const Icon(Icons.close)),
+              if (until.isNotEmpty) IconButton(tooltip: 'Never ends', onPressed: () => update((m) => m.remove('until')), icon: const Icon(Icons.close)),
             ],
           ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(repeatLabel(_e), key: const ValueKey('repeat-summary'), style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            child: Text(
+              repeatLabel(_e),
+              key: const ValueKey('repeat-summary'),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            ),
           ),
         ],
       ],
@@ -562,13 +584,19 @@ class _EventEditorPageState extends State<EventEditorPage> {
           children: [
             Row(
               children: [
-                Text('Status', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                Text(
+                  'Status',
+                  style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: status == EventStatus.planned
-                        ? Text('Planned', style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700))
+                        ? Text(
+                            'Planned',
+                            style: TextStyle(color: AppColors.deep, fontWeight: FontWeight.w700),
+                          )
                         : EventStatusChip(status: status),
                   ),
                 ),
@@ -636,10 +664,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                       Icon(Icons.event_repeat, color: Color(kRescheduledColor)),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          'Moving from ${eventWhen(_movedFrom!)}. Check the new date and time, then Save.',
-                          style: TextStyle(color: AppColors.muted),
-                        ),
+                        child: Text('Moving from ${eventWhen(_movedFrom!)}. Check the new date and time, then Save.', style: TextStyle(color: AppColors.muted)),
                       ),
                     ],
                   ),
@@ -731,10 +756,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                 children: [
                   Text('Guests', style: heading(17)),
                   const SizedBox(height: 4),
-                  Text(
-                    'They get an email invitation; one tap adds the event to their own calendar.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 13),
-                  ),
+                  Text('They get an email invitation; one tap adds the event to their own calendar.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -742,10 +764,7 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     children: [
                       for (final g in guests)
                         InputChip(
-                          avatar: Icon(
-                            listOf(_original?['invited']).contains(g['email']) ? Icons.mark_email_read_outlined : Icons.person_outline,
-                            size: 18,
-                          ),
+                          avatar: Icon(listOf(_original?['invited']).contains(g['email']) ? Icons.mark_email_read_outlined : Icons.person_outline, size: 18),
                           label: Text(strOf(g['name']).isEmpty ? strOf(g['email']) : '${g['name']} · ${g['email']}'),
                           onDeleted: () => setState(() => guests.remove(g)),
                         ),

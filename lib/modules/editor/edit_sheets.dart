@@ -38,15 +38,27 @@ Future<void> showLineEditor(
   required String Function(int line) textOf,
   required void Function(int line, String text) onCommit,
   required void Function(int line) onLineChanged,
+  void Function(int line)? onInsertLine,
 }) async {
   final draft = _LineDraft(startLine, textOf(startLine));
-  await _sheet<void>(context, _LineEditor(lineCount: lineCount, draft: draft, textOf: textOf, onCommit: onCommit, onLineChanged: onLineChanged));
+  await _sheet<void>(
+    context,
+    _LineEditor(lineCount: lineCount, draft: draft, textOf: textOf, onCommit: onCommit, onLineChanged: onLineChanged, onInsertLine: onInsertLine),
+  );
   if (!draft.committed) onCommit(draft.line, draft.text);
 }
 
 class _LineEditor extends StatefulWidget {
-  const _LineEditor({required this.lineCount, required this.draft, required this.textOf, required this.onCommit, required this.onLineChanged});
+  const _LineEditor({
+    required this.lineCount,
+    required this.draft,
+    required this.textOf,
+    required this.onCommit,
+    required this.onLineChanged,
+    this.onInsertLine,
+  });
   final int lineCount;
+  final void Function(int)? onInsertLine;
   final _LineDraft draft;
   final String Function(int) textOf;
   final void Function(int, String) onCommit;
@@ -91,6 +103,18 @@ class _LineEditorState extends State<_LineEditor> {
     _focus.requestFocus();
   }
 
+  /// An empty line here: this line and the ones below move down (onto a new page if needed).
+  void _insert() {
+    _commit();
+    widget.onInsertLine!(_line);
+    setState(() {
+      widget.draft.text = widget.textOf(_line);
+      _ctrl.text = widget.draft.text;
+    });
+    widget.onLineChanged(_line);
+    _focus.requestFocus();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -106,6 +130,8 @@ class _LineEditorState extends State<_LineEditor> {
                 style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
               ),
               const Spacer(),
+              if (widget.onInsertLine != null)
+                IconButton(key: const ValueKey('insert-line'), tooltip: 'Add an empty line here', onPressed: _insert, icon: const Icon(Icons.playlist_add)),
               IconButton(tooltip: 'Line above', onPressed: _line > 0 ? () => _go(_line - 1) : null, icon: const Icon(Icons.keyboard_arrow_up)),
               IconButton(
                 tooltip: 'Line below',
@@ -252,11 +278,7 @@ Future<CellEditResult?> showCellEditor(
                     runSpacing: 4,
                     children: [
                       for (final n in suggestions)
-                        ActionChip(
-                          avatar: const Icon(Icons.person_outline, size: 16),
-                          label: Text(n),
-                          onPressed: () => ctrl.text = n,
-                        ),
+                        ActionChip(avatar: const Icon(Icons.person_outline, size: 16), label: Text(n), onPressed: () => ctrl.text = n),
                     ],
                   ),
                 ),
@@ -292,17 +314,8 @@ class ListEditResult {
 }
 
 /// A bullet or numbered list: pick the marker, type one item per line.
-Future<ListEditResult?> showListEditor(
-  BuildContext context, {
-  required bool ordered,
-  String? style,
-  String initial = '',
-  bool canDelete = false,
-}) {
-  return _sheet<ListEditResult>(
-    context,
-    _ListEditor(ordered: ordered, style: style, initial: initial, canDelete: canDelete),
-  );
+Future<ListEditResult?> showListEditor(BuildContext context, {required bool ordered, String? style, String initial = '', bool canDelete = false}) {
+  return _sheet<ListEditResult>(context, _ListEditor(ordered: ordered, style: style, initial: initial, canDelete: canDelete));
 }
 
 class _ListEditor extends StatefulWidget {
@@ -321,14 +334,7 @@ class _ListEditorState extends State<_ListEditor> {
   late bool _ordered = widget.ordered;
   late String _style = widget.style ?? (widget.ordered ? 'decimal' : 'disc');
 
-  static const _numberLabels = {
-    'decimal': '1.',
-    'paren': '1)',
-    'lower-alpha': 'a.',
-    'upper-alpha': 'A.',
-    'lower-roman': 'i.',
-    'upper-roman': 'I.',
-  };
+  static const _numberLabels = {'decimal': '1.', 'paren': '1)', 'lower-alpha': 'a.', 'upper-alpha': 'A.', 'lower-roman': 'i.', 'upper-roman': 'I.'};
 
   @override
   void dispose() {
@@ -386,7 +392,10 @@ class _ListEditorState extends State<_ListEditor> {
             children: [
               for (final e in styles.entries)
                 ChoiceChip(
-                  label: Text(e.value, style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600)),
+                  label: Text(
+                    e.value,
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   selected: _style == e.key,
                   onSelected: (_) => setState(() => _style = e.key),
                 ),
@@ -430,7 +439,12 @@ class _TablePickerState extends State<_TablePicker> {
   Widget _stepper(String label, int value, int min, int max, ValueChanged<int> set) {
     return Row(
       children: [
-        Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
+          ),
+        ),
         IconButton.outlined(onPressed: value > min ? () => set(value - 1) : null, icon: const Icon(Icons.remove)),
         SizedBox(
           width: 44,
@@ -461,10 +475,7 @@ class _TablePickerState extends State<_TablePicker> {
             onChanged: (v) => setState(() => _header = v),
           ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop((rows: _rows, cols: _cols, header: _header)),
-            child: const Text('Insert table'),
-          ),
+          FilledButton(onPressed: () => Navigator.of(context).pop((rows: _rows, cols: _cols, header: _header)), child: const Text('Insert table')),
         ],
       ),
     );

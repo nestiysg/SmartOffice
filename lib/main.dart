@@ -55,7 +55,7 @@ class SmartOfficeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(title: 'Smart Office', debugShowCheckedModeBanner: false, theme: buildTheme(), home: const AuthGate());
+    return GetMaterialApp(title: 'My Office', debugShowCheckedModeBanner: false, theme: buildTheme(), home: const AuthGate());
   }
 }
 
