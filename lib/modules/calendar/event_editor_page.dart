@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import 'calendar_sync.dart';
+import 'event_files_card.dart';
 import 'event_status.dart';
 
 import '../../api/api_client.dart';
@@ -743,8 +744,13 @@ class _EventEditorPageState extends State<EventEditorPage> {
                     minLines: 2,
                     maxLines: 6,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.notes), hintText: 'Notes'),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.notes),
+                      hintText: _movedFrom != null || (_original != null && strOf(_original!['series']).isNotEmpty) ? 'Notes for this date' : 'Notes',
+                    ),
                   ),
+                  const SizedBox(height: 6),
+                  EventFilesList(event: _e, onChanged: () => setState(() {})),
                 ],
               ),
             ),

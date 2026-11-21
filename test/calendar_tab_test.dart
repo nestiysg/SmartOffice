@@ -97,6 +97,14 @@ void main() {
     expect(find.text('Today'), findsNWidgets(2));
     expect(find.text('STT meeting'), findsWidgets);
     expect(find.text('Acme handover'), findsWidgets);
+    // today on top, then the week, then coming up under date titles
+    expect(tester.getTopLeft(find.text('Today').first).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('week-view'))).dy));
+    await tester.dragUntilVisible(find.text('Coming up'), find.byType(ListView).first, const Offset(0, -200));
+    expect(
+      find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('date-title-'), skipOffstage: false),
+      findsWidgets,
+    );
+    await tester.dragUntilVisible(find.text('All calendars'), find.byType(ListView).first, const Offset(0, 200));
     await shot(tester, 'calendar_tab');
 
     await tester.tap(find.byKey(const ValueKey('calendar-picker')));

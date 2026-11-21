@@ -27,7 +27,7 @@ Map<String, dynamic> _meeting(String day) => newEvent(day: DateTime.parse(day), 
 void main() {
   setUpAll(loadFonts);
 
-  test('a rescheduled event becomes a series; its last date decides the colour of all', () {
+  test('a rescheduled event becomes a series; each date keeps its own colour', () {
     final cal = newCalendarItem('Team');
     final first = _meeting('2026-11-16');
     (calendarOf(cal)['events'] as List).add(first);
@@ -53,14 +53,14 @@ void main() {
     expect(eventColor(cal, second), kRescheduledColor);
     expect(eventColor(cal, third), kEventColors['teal']); // still planned
 
+    // completed on the last date: only that one turns green, the moved dates stay pink
     setEventStatus(third, EventStatus.done);
-    for (final e in [first, second, third]) {
-      expect(eventColor(cal, e), kDoneColor);
-    }
+    expect(eventColor(cal, third), kDoneColor);
+    expect(eventColor(cal, first), kRescheduledColor);
+    expect(eventColor(cal, second), kRescheduledColor);
     setEventStatus(third, EventStatus.cancelled);
-    for (final e in [first, second, third]) {
-      expect(eventColor(cal, e), kCancelledColor);
-    }
+    expect(eventColor(cal, third), kCancelledColor);
+    expect(eventColor(cal, second), kRescheduledColor);
     setEventStatus(third, EventStatus.planned);
     expect(third.containsKey('status'), isFalse);
     expect(eventColor(cal, first), kRescheduledColor);
@@ -170,7 +170,8 @@ void main() {
       await tester.tap(find.text('Completed'));
       await tester.pumpAndSettle();
       expect(next['status'], 'done');
-      expect(eventColor(cal, e), kDoneColor);
+      expect(eventColor(cal, next), kDoneColor);
+      expect(eventColor(cal, e), kRescheduledColor); // the original stays pink
       await tester.pump(const Duration(seconds: 5));
     });
   });

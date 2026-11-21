@@ -86,14 +86,10 @@ List<Map<String, dynamic>> eventSeries(Map<String, dynamic> item, Map e) {
   return out;
 }
 
-/// How [e] shows on the calendar: the outcome of its series (completed or cancelled) wins,
-/// then its own status, then its colour.
-EventStatus shownStatus(Map<String, dynamic> item, Map e) {
-  final last = eventSeries(item, e).last;
-  final outcome = EventStatus.of(last);
-  if (outcome == EventStatus.done || outcome == EventStatus.cancelled) return outcome;
-  return EventStatus.of(e);
-}
+/// How [e] shows on the calendar: its own status. In a rescheduled series each date keeps
+/// its colour: the dates that were moved stay pink, and only the one that was held (or
+/// cancelled) in the end turns green (or red).
+EventStatus shownStatus(Map<String, dynamic> item, Map e) => EventStatus.of(e);
 
 /// The colour [e] shows in, as ARGB.
 int eventColor(Map<String, dynamic> item, Map e) => switch (shownStatus(item, e)) {
@@ -116,6 +112,7 @@ Map<String, dynamic> rescheduledCopy(Map old, DateTime day, {String? start}) {
     ..remove('invitedAt')
     ..remove('invited')
     ..remove('syncedAt')
+    ..remove('files') // the files stay with the date they were added to
     ..['id'] = newId('ev')
     ..['sequence'] = 0
     ..['guests'] = [for (final g in listOf(old['guests']).whereType<Map>()) Map<String, dynamic>.from(g)];
