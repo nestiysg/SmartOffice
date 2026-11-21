@@ -129,3 +129,5 @@ uses 640 px copies in `assets/nestiy/holidays/<key>.webp`.
 
 Props are cultural and festive, never religious figures. Holidays are matched to a key by name
 (`lib/office/holiday_themes.dart` in Smart Office).
+
+> **Eggi (November 2026):** Nestiy also has a character called **Eggi**, an egg-shaped white robot head with a black screen face and glowing cyan eyes (`brand/eggi/`, see its README). It is stored here for later: don't use it in this product until the owner asks for it, and keep showing the character the product already uses. Never delete any character's files.
