@@ -12,6 +12,7 @@ import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import 'ask_tab.dart';
+import '../../record/nestiy_record_page.dart';
 import 'nav.dart';
 import 'office_picker.dart';
 import 'new_sheet.dart';
@@ -126,6 +127,32 @@ class _MinutesTabState extends State<MinutesTab> with OfficeTabState {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
                       child: OfficePicker(offices: offices, picked: picked!, onPick: pickOffice, pickerKey: const ValueKey('minutes-office-picker')),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                      child: GlassCard(
+                        key: const ValueKey('open-nestiy-record'),
+                        radius: 22,
+                        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+                        onTap: () => Get.to(() => NestiyRecordPage(officeId: picked.id, officeName: picked.name)),
+                        child: Row(
+                          children: [
+                            const Nestiy(NestiyPose.talking, size: 56),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Nestiy Record', style: heading(16.5)),
+                                  const SizedBox(height: 2),
+                                  Text('Listen to a meeting and write the minutes, person by person', style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.mic_rounded, color: AppColors.primary),
+                          ],
+                        ),
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),

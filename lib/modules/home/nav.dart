@@ -34,6 +34,7 @@ bool showTab(HomeTab tab) {
 /// Opens an Office; then optionally an item in it, a new item of [create], or [then].
 /// [direct] shows just the item, so Back returns to where it was opened from.
 /// [newEventOn] (with a calendar and [direct]) opens a new event on that day instead.
+/// [prepare] changes the Office as it is loaded (for example adds recorded minutes).
 Future<void> openOffice(
   String id, {
   String? itemId,
@@ -41,9 +42,12 @@ Future<void> openOffice(
   DateTime? newEventOn,
   ItemKind? create,
   void Function(OfficeSession session)? then,
+  bool Function(Map<String, dynamic> office)? prepare,
 }) async {
   try {
     final loaded = await BusyOverlay.run(() => Get.find<OfficeApi>().get(id), label: 'Opening…');
+    // [prepare] can add to the Office before it opens (false: don't open it)
+    if (prepare != null && !prepare(loaded.office)) return;
     await Get.to(
       () => OfficePage(
         office: loaded.office,

@@ -15,12 +15,20 @@ the character goes alongside it.
 empty states, onboarding, emails, marketing, store artwork), read `brand/NESTIY_CHARACTER.md` and
 look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 
-**Smart Office uses Green** (owner's choice, Nov 2026): the glossy white house robot with the green
-roof (`brand/green/`, guide in `brand/green/README.md`), in the My Wallet look (`lib/app/theme.dart`:
-Manrope, Nestiy green, white bordered cards on a flat near-white page, green-grey dark theme). The app's
-`assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of `brand/green/webp/`
-(same pose names); store artwork uses `brand/green/png/`. The Fairy files (`brand/nestiy/3d/`) stay
-for other teams. Don't redraw a character by hand: new Green poses come from `brand/green/png/green-front.png`.
+**The app is called My Office** (owner's request, Nov 2026) in everything people see; the identifiers stay
+`com.nestiy.smartoffice` and `smart_office`.
+
+**My Office uses Eggi** (owner's choice, Nov 2026): the round white egg-shaped robot head with the black
+screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the My Wallet look
+(`lib/app/theme.dart`: Manrope, Nestiy green, white bordered cards on a flat near-white page, green-grey
+dark theme). The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of
+`brand/eggi/webp/eggi-<pose>.webp` (holidays: eid = hari-raya, generic = celebrate, lunar-new-year =
+chinese-new-year, national-day = flag); store artwork uses `brand/eggi/png/`. The Green and Fairy files
+stay for other teams. Don't redraw a character by hand: new poses come from the website's `brand/eggi/`.
+
+**Nestiy Record runs on the phone** (owner's choice, Nov 2026): speech to text, voice detection and voice
+matching use sherpa-onnx with models downloaded once from the sherpa-onnx releases
+(`lib/record/record_models.dart`); no audio or text is sent to a server. Keep it that way.
 
 **Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,

@@ -24,6 +24,12 @@ meeting,minutes,notes,calendar,agenda,tasks,layout,measure,office,AI,assistant,h
 
 My Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
 
+NESTIY RECORD
+• Put your iPhone on the table and Nestiy listens to the meeting
+• Nestiy tells the voices apart and asks "Who is talking?" when someone new speaks
+• The minutes are written for you: who was there, what each person said and the whole conversation
+• Private by design: listening happens on your iPhone, and nothing you say is sent anywhere
+
 MEETING MINUTES, STEP BY STEP
 • Pick a template and Nestiy walks you through it: details, attendees, agenda, discussion, decisions and action items
 • Choose owners straight from the attendee list
@@ -40,6 +46,8 @@ NOTES THAT FEEL LIKE PAPER
 • Coloured pens, highlighter, eraser and shapes
 • Bullet and numbered lists (1., a., i., A., I.) and tables
 • Add photos, then move and resize them
+• Add an empty line anywhere: the lines below move down, onto a new page if needed
+• Copy a whole note in one go
 
 DESIGNS AND LAYOUTS
 • Draw rooms and layouts on a grid
@@ -48,7 +56,9 @@ DESIGNS AND LAYOUTS
 
 CALENDAR
 • Public holidays for your country, with a festive Nestiy for each one
+• Today first, then your week, then what's coming up day by day
 • Add, change and delete events, and invite guests by email
+• Mark events completed, cancelled or rescheduled, with notes and files for every date
 • Send events automatically to your Google, Outlook or iCloud calendar
 
 ONE ACCOUNT, EVERYWHERE
@@ -112,6 +122,7 @@ Use a **normal account** with sample data as the demo account (not an admin acco
 - **In-App Purchases and Subscriptions** on the version page: add **none**. Leave
   `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted, or remove them.
 - **App Privacy:** remove "Purchases" (Purchase History) and "Payment Info" if they were added.
+- **App Privacy, Audio Data:** not collected. Nestiy Record listens on the iPhone and sends no audio or text anywhere (say so in the review notes too).
   The rest stays: contact info (name, email) and user content (notes, designs, minutes, photos),
   linked to the user, for app functionality, not used for tracking.
 - Delete the iPad screenshots and the in-app purchase review screenshots.

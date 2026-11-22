@@ -17,7 +17,6 @@ import 'package:smart_office/models/user.dart';
 import 'package:smart_office/modules/calendar/calendar_page.dart';
 import 'package:smart_office/modules/editor/item_editor_page.dart';
 import 'package:smart_office/modules/home/home_shell.dart';
-import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
 import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/office/office_page.dart';
@@ -28,6 +27,7 @@ import 'package:smart_office/office/drawing.dart';
 import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
+import 'package:smart_office/record/nestiy_record_page.dart';
 import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/calendar_api.dart';
 import 'package:smart_office/services/holiday_api.dart';
@@ -328,11 +328,11 @@ void main() {
         await shot(tester, '01-home');
       });
 
-      testWidgets('02 office', (tester) async {
-        final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
-        await shot(tester, '02-office');
-        await tester.pump(const Duration(seconds: 3));
+      testWidgets('02 notes', (tester) async {
+        await pump(tester, const HomeShell());
+        await tester.tap(find.byKey(const ValueKey('tab-notes')));
+        await tester.pumpAndSettle();
+        await shot(tester, '02-notes');
       });
 
       testWidgets('03 minutes wizard', (tester) async {
@@ -359,18 +359,17 @@ void main() {
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('05 ask nestiy', (tester) async {
-        final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
-        final minutes = officeItems(office).first;
-        final session = sessionFor(tester, office);
-        Get.to(() => ShareMinutesPage(session: session, itemId: minutes['id'] as String));
+      testWidgets('05 nestiy record', (tester) async {
+        await pump(tester, const HomeShell());
+        await tester.tap(find.byKey(const ValueKey('tab-minutes')));
         await tester.pumpAndSettle();
-        final task = collectMinutes(minutes).tasks.first;
-        showAskNestiy(tester.element(find.byType(ShareMinutesPage)), session: session, itemId: minutes['id'] as String, task: task);
+        askWhoIsTalking('Good morning everyone. Shall we start with the launch budget?', suggestion: 'Person 1');
         await tester.pumpAndSettle();
-        await shot(tester, '05-ask-nestiy');
-        await tester.pump(const Duration(seconds: 3));
+        await tester.enterText(find.byKey(const ValueKey('who-name')), 'Priya');
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await shot(tester, '05-nestiy-record');
       });
 
       testWidgets('06 calendar', (tester) async {

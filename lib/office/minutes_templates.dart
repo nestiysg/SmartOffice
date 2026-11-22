@@ -352,3 +352,90 @@ Map<String, dynamic> createMinutesItem(String name, DateTime when, MinutesTempla
   }
   return item;
 }
+
+/// Meeting minutes written by Nestiy Record from what each person said, in order:
+/// the people as attendees, each person's notes, then the whole conversation.
+Map<String, dynamic> createRecordedMinutes(String name, DateTime when, List<({String speaker, String text})> said, {Duration? length}) {
+  final item = newItem(ItemKind.minutes, name)
+    ..['template'] = 'standard'
+    ..['recorded'] = true;
+  final date = DateFormat('EEE, d MMMM y').format(when);
+  final time = DateFormat.jm().format(when);
+  final people = <String>[];
+  for (final s in said) {
+    if (!people.contains(s.speaker)) people.add(s.speaker);
+  }
+  final mins = length == null ? '' : '${(length.inSeconds / 60).ceil()} min';
+  final objs = <Map<String, dynamic>>[
+    _title('Meeting Minutes'),
+    _sub(name),
+    _meta([
+      ['Date', date],
+      ['Time', time],
+      ['Location', ''],
+      [
+        'Recorded',
+        ['Nestiy Record', if (mins.isNotEmpty) mins].join(' · '),
+      ],
+    ]),
+    _section('Attendees'),
+    _table(
+      ['Name', 'Role / organisation', 'Email (optional)', 'Attendance'],
+      [
+        for (final p in people) [p, '', '', 'Present'],
+        if (people.isEmpty) ['', '', '', ''],
+      ],
+      widths: [1.8, 1.8, 2.4, 1.2],
+    ),
+    _section('What each person said'),
+    for (final p in people) ...[
+      _text(p, bold: true, color: '#0C3A2B')..['keepNext'] = true,
+      ..._chunks(
+        [
+          for (final s in said)
+            if (s.speaker == p) s.text,
+        ].join(' '),
+      ),
+    ],
+    _section('Conversation'),
+    ..._chunks([for (final s in _merged(said)) '${s.speaker}: ${s.text}'].join('\n')),
+    _section('Action items'),
+    _actions(3),
+  ];
+  _layoutTemplate(item, objs);
+  return item;
+}
+
+/// Phrases one after another by the same person, joined.
+List<({String speaker, String text})> _merged(List<({String speaker, String text})> said) {
+  final out = <({String speaker, String text})>[];
+  for (final s in said) {
+    if (out.isNotEmpty && out.last.speaker == s.speaker) {
+      out[out.length - 1] = (speaker: s.speaker, text: '${out.last.text} ${s.text}');
+    } else {
+      out.add(s);
+    }
+  }
+  return out;
+}
+
+/// Text boxes of at most about a third of a page each, so long text flows over the pages.
+List<Map<String, dynamic>> _chunks(String text) {
+  if (text.trim().isEmpty) return [_text('')];
+  const maxChars = 900;
+  final out = <Map<String, dynamic>>[];
+  var cur = StringBuffer();
+  for (final para in text.split('\n')) {
+    for (final word in para.split(' ')) {
+      if (cur.length + word.length + 1 > maxChars) {
+        out.add(_text(cur.toString().trim()));
+        cur = StringBuffer();
+      }
+      cur.write('$word ');
+    }
+    final s = cur.toString();
+    cur = StringBuffer(s.isEmpty ? '' : '${s.trimRight()}\n');
+  }
+  if (cur.toString().trim().isNotEmpty) out.add(_text(cur.toString().trim()));
+  return out;
+}

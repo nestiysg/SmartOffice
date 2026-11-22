@@ -97,7 +97,7 @@ def header():
         ("06-calendar", 420, 1080, 9, 760),
         ("08-design", 3420, 1080, -9, 760),
         ("03-minutes-wizard", 1130, 1010, 4, 800),
-        ("05-ask-nestiy", 2710, 1010, -4, 800),
+        ("05-nestiy-record", 2710, 1010, -4, 800),
     ]:
         place(c, phone(name, w), (x, y), angle=a)
     glow(c, (W // 2, 700), 620)
@@ -119,7 +119,7 @@ def search_results():
     f2 = font("Manrope-Bold", 110)
     d.text(((W - d.textlength(sub, font=f2)) / 2, 400), sub, font=f2, fill=CORAL)
     for name, x, y, w in [
-        ("02-office", 1020, 1880, 900),
+        ("02-notes", 1020, 1880, 900),
         ("06-calendar", 2820, 1880, 900),
         ("01-home", 1920, 1820, 980),
     ]:

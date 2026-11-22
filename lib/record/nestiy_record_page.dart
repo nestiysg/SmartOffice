@@ -1,0 +1,490 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../app/theme.dart';
+import '../models/user.dart';
+import '../modules/home/nav.dart';
+import '../office/minutes_templates.dart';
+import '../office/office_doc.dart';
+import '../services/auth_service.dart';
+import '../services/plan_rules.dart';
+import '../widgets/dialogs.dart';
+import '../widgets/fairy.dart';
+import '../widgets/limit_notice.dart';
+import 'record_engine.dart';
+import 'record_listener.dart';
+import 'record_models.dart';
+
+/// A phrase as shown and saved: who said it (their voice) and what was said.
+class SaidLine {
+  SaidLine(this.voice, this.text, this.at);
+  final int voice;
+  final String text;
+  final Duration at;
+}
+
+/// The names given to the voices; a voice left unnamed is "Person 1", "Person 2"…
+class VoiceNames {
+  final _names = <int, String>{};
+  var _unnamed = 0;
+
+  bool has(int voice) => _names.containsKey(voice);
+  String of(int voice) => _names[voice] ?? 'Person $voice';
+
+  /// Names [voice]; an empty name gives the next "Person N".
+  void set(int voice, String name) {
+    final n = name.trim();
+    if (n.isEmpty) {
+      if (_names[voice]?.startsWith('Person ') ?? false) return;
+      _names[voice] = 'Person ${++_unnamed}';
+    } else {
+      _names[voice] = n;
+    }
+  }
+}
+
+/// The lines as minutes: who said what, in order.
+List<({String speaker, String text})> saidFor(List<SaidLine> lines, VoiceNames names) => [for (final l in lines) (speaker: names.of(l.voice), text: l.text)];
+
+enum _Stage { checking, needsModels, downloading, ready, recording, saving }
+
+/// Nestiy Record: listens to a meeting on this phone, tells the voices apart, asks
+/// "Who is talking?" for each new voice and writes the meeting minutes, person by person.
+class NestiyRecordPage extends StatefulWidget {
+  const NestiyRecordPage({super.key, required this.officeId, required this.officeName});
+  final String officeId, officeName;
+
+  @override
+  State<NestiyRecordPage> createState() => _NestiyRecordPageState();
+}
+
+class _NestiyRecordPageState extends State<NestiyRecordPage> {
+  _Stage _stage = _Stage.checking;
+  RecordModelFiles? _files;
+  double _progress = 0;
+  String _step = '';
+  String? _error;
+
+  RecordListener? _listener;
+  StreamSubscription<HeardPhrase>? _sub;
+  final _lines = <SaidLine>[];
+  final _names = VoiceNames();
+  final _asking = <HeardPhrase>[];
+  bool _dialogOpen = false;
+  bool _paused = false;
+  DateTime? _startedAt;
+  final _clock = Stopwatch();
+  Timer? _tick;
+  final _title = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _title.text = 'Meeting ${DateFormat('d MMM').format(DateTime.now())}';
+    RecordModels.ready().then((f) {
+      if (!mounted) return;
+      setState(() {
+        _files = f;
+        _stage = f == null ? _Stage.needsModels : _Stage.ready;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _sub?.cancel();
+    _listener?.dispose();
+    WakelockPlus.disable();
+    _title.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _download() async {
+    setState(() {
+      _stage = _Stage.downloading;
+      _error = null;
+    });
+    try {
+      final f = await RecordModels.download(
+        onProgress: (p, step) {
+          if (mounted) {
+            setState(() {
+              _progress = p;
+              _step = step;
+            });
+          }
+        },
+      );
+      if (mounted) {
+        setState(() {
+          _files = f;
+          _stage = _Stage.ready;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _stage = _Stage.needsModels;
+          _error = 'The download didn’t finish. Check your connection and try again.';
+        });
+      }
+    }
+  }
+
+  Future<void> _start() async {
+    final l = RecordListener(_files!);
+    if (!await l.hasPermission()) {
+      await l.dispose();
+      final open = await confirmDialog(
+        'Microphone is off',
+        'Nestiy Record needs the microphone to listen to the meeting. Turn it on for My Office in Settings.',
+        confirm: 'Open Settings',
+        danger: false,
+      );
+      if (open) await launchUrl(Uri.parse('app-settings:'));
+      return;
+    }
+    try {
+      await BusyOverlay.run(l.start, label: 'Getting ready to listen…');
+    } catch (e) {
+      await l.dispose();
+      showMessage('Nestiy Record could not start listening. Please try again.', error: true);
+      return;
+    }
+    _listener = l;
+    _sub = l.phrases.listen(_heard, onError: (_) => showMessage('Nestiy Record stopped listening.', error: true));
+    _startedAt = DateTime.now();
+    _clock
+      ..reset()
+      ..start();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+    WakelockPlus.enable();
+    setState(() => _stage = _Stage.recording);
+  }
+
+  void _heard(HeardPhrase p) {
+    if (!mounted) return;
+    setState(() => _lines.add(SaidLine(p.voice, p.text, _clock.elapsed)));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    });
+    if (!_names.has(p.voice) && !_asking.any((a) => a.voice == p.voice)) {
+      _asking.add(p);
+      _askNext();
+    }
+  }
+
+  /// "Who is talking?" for each new voice, one at a time.
+  Future<void> _askNext() async {
+    if (_dialogOpen || _asking.isEmpty || !mounted) return;
+    _dialogOpen = true;
+    final p = _asking.first;
+    final name = await askWhoIsTalking(p.text, suggestion: 'Person ${_unnamedNext()}');
+    _names.set(p.voice, name ?? '');
+    _asking.removeAt(0);
+    _dialogOpen = false;
+    if (mounted) setState(() {});
+    _askNext();
+  }
+
+  int _unnamedNext() => _names._unnamed + 1;
+
+  Future<void> _rename(int voice) async {
+    final name = await textInputDialog('Who is this?', initial: _names.of(voice), action: 'Save');
+    if (name == null) return;
+    setState(() => _names.set(voice, name));
+  }
+
+  Future<void> _togglePause() async {
+    final l = _listener;
+    if (l == null) return;
+    if (_paused) {
+      await l.resume();
+      _clock.start();
+    } else {
+      await l.pause();
+      _clock.stop();
+    }
+    setState(() => _paused = !_paused);
+  }
+
+  Future<void> _stop() async {
+    final l = _listener;
+    if (l == null) return;
+    setState(() => _stage = _Stage.saving);
+    _clock.stop();
+    _tick?.cancel();
+    await BusyOverlay.run(l.stop, label: 'Writing the last words…');
+    await _sub?.cancel();
+    _listener = null;
+    WakelockPlus.disable();
+    // anyone still unnamed gets a "Person N"
+    while (_dialogOpen) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    for (final line in _lines) {
+      if (!_names.has(line.voice)) _names.set(line.voice, '');
+    }
+    if (_lines.isEmpty) {
+      showMessage('Nestiy didn’t hear anyone speak, so there is nothing to save.');
+      if (mounted) setState(() => _stage = _Stage.ready);
+      return;
+    }
+    await _save();
+  }
+
+  Future<void> _save() async {
+    final name = _title.text.trim().isEmpty ? 'Recorded meeting' : _title.text.trim();
+    final item = createRecordedMinutes(name, _startedAt ?? DateTime.now(), saidFor(_lines, _names), length: _clock.elapsed);
+    final id = strOf(item['id']);
+    final auth = Get.find<AuthService>();
+    Get.back(); // this page
+    await openOffice(
+      widget.officeId,
+      itemId: id,
+      direct: true,
+      prepare: (office) {
+        final user = auth.user.value;
+        if (user != null && !PlanRules(user.plan, office).canCreate(ItemKind.minutes)) {
+          showLimitNotice(AccountLimit.forKind(ItemKind.minutes));
+          return false;
+        }
+        (office['items'] as List).add(item);
+        return true;
+      },
+      then: (session) => session.changed(item: session.itemById(id)),
+    );
+  }
+
+  Future<bool> _confirmLeave() async {
+    if (_stage != _Stage.recording) return true;
+    return confirmDialog('Stop without saving?', 'What Nestiy has written so far will be lost.', confirm: 'Discard');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _stage != _Stage.recording && _stage != _Stage.saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _stage == _Stage.saving) return;
+        if (await _confirmLeave()) {
+          await _listener?.dispose();
+          _listener = null;
+          setState(() => _stage = _Stage.ready);
+          Get.back();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Nestiy Record')),
+        body: FairyBackdrop(sparkles: false, child: SafeArea(top: false, child: _body())),
+      ),
+    );
+  }
+
+  Widget _body() {
+    switch (_stage) {
+      case _Stage.checking:
+        return const Center(child: CircularProgressIndicator());
+      case _Stage.needsModels:
+      case _Stage.downloading:
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          children: [
+            const Center(child: Nestiy(NestiyPose.talking, size: 150)),
+            const SizedBox(height: 12),
+            Text('Nestiy Record', textAlign: TextAlign.center, style: heading(24)),
+            const SizedBox(height: 10),
+            Text(
+              'Nestiy listens to your meeting, tells the voices apart and writes the minutes person by person. '
+              'Everything happens on this iPhone: nothing you say is sent anywhere.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 22),
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('One-time setup', style: heading(17)),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Nestiy first downloads its listening skills, about ${RecordModels.downloadMb} MB. Wi-Fi is best.',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_stage == _Stage.downloading) ...[
+                    LinearProgressIndicator(value: _progress, key: const ValueKey('record-progress')),
+                    const SizedBox(height: 8),
+                    Text('$_step… ${(_progress * 100).round()}%', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                  ] else
+                    FilledButton.icon(
+                      key: const ValueKey('record-download'),
+                      onPressed: _download,
+                      icon: const Icon(Icons.download_rounded),
+                      label: const Text('Download and start'),
+                    ),
+                  if (_error != null) ...[const SizedBox(height: 10), Text(_error!, style: TextStyle(color: AppColors.danger))],
+                ],
+              ),
+            ),
+          ],
+        );
+      case _Stage.ready:
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          children: [
+            const Center(child: Nestiy(NestiyPose.hello, size: 140)),
+            const SizedBox(height: 12),
+            Text('Ready to listen', textAlign: TextAlign.center, style: heading(22)),
+            const SizedBox(height: 6),
+            Text(
+              'Put the phone in the middle of the table. When someone new speaks, Nestiy asks who is talking.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              key: const ValueKey('record-title'),
+              controller: _title,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: 'Meeting name', helperText: 'Saved to ${widget.officeName}'),
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              key: const ValueKey('record-start'),
+              onPressed: _start,
+              icon: const Icon(Icons.mic_rounded),
+              label: const Text('Start listening'),
+            ),
+          ],
+        );
+      case _Stage.recording:
+      case _Stage.saving:
+        final t = _clock.elapsed;
+        final time = '${t.inHours > 0 ? '${t.inHours}:' : ''}${(t.inMinutes % 60).toString().padLeft(2, '0')}:${(t.inSeconds % 60).toString().padLeft(2, '0')}';
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Icon(_paused ? Icons.pause_circle : Icons.fiber_manual_record, color: _paused ? AppColors.muted : AppColors.danger),
+                  const SizedBox(width: 8),
+                  Text(_paused ? 'Paused · $time' : 'Listening · $time', key: const ValueKey('record-clock'), style: heading(16)),
+                  const Spacer(),
+                  Text('${_lines.map((l) => l.voice).toSet().length} voices', style: TextStyle(color: AppColors.muted)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _lines.isEmpty
+                  ? const Center(
+                      child: NestiyMessage(pose: NestiyPose.thinking, title: 'Listening…', message: 'What people say appears here.'),
+                    )
+                  : ListView.builder(
+                      controller: _scroll,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      itemCount: _lines.length,
+                      itemBuilder: (_, i) {
+                        final l = _lines[i];
+                        final first = i == 0 || _lines[i - 1].voice != l.voice;
+                        return Padding(
+                          padding: EdgeInsets.only(top: first ? 10 : 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (first)
+                                ActionChip(
+                                  key: ValueKey('record-voice-${l.voice}-$i'),
+                                  visualDensity: VisualDensity.compact,
+                                  avatar: Icon(Icons.record_voice_over_outlined, size: 16, color: AppColors.primary),
+                                  label: Text(_names.has(l.voice) ? _names.of(l.voice) : 'New voice…'),
+                                  onPressed: () => _rename(l.voice),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 6, top: 2),
+                                child: Text(l.text, style: TextStyle(color: AppColors.deep, fontSize: 15.5, height: 1.35)),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('record-pause'),
+                      onPressed: _stage == _Stage.saving ? null : _togglePause,
+                      icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+                      label: Text(_paused ? 'Resume' : 'Pause'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('record-stop'),
+                      onPressed: _stage == _Stage.saving ? null : _stop,
+                      icon: const Icon(Icons.stop_rounded),
+                      label: const Text('Stop & write minutes'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+    }
+  }
+}
+
+/// The "Who is talking?" box for a new voice. Returns the name typed, or null (Skip),
+/// which saves the voice as [suggestion] ("Person 1").
+Future<String?> askWhoIsTalking(String heard, {required String suggestion}) {
+  final ctrl = TextEditingController();
+  return Get.dialog<String>(
+    barrierDismissible: false,
+    barrierColor: kDialogBarrier,
+    AlertDialog(
+      key: const ValueKey('who-is-talking'),
+      icon: const Nestiy(NestiyPose.talking, size: 90),
+      title: const Text('Who is talking?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('A new voice said: “${heard.length > 90 ? '${heard.substring(0, 90)}…' : heard}”', style: TextStyle(color: AppColors.muted)),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('who-name'),
+            controller: ctrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: suggestion),
+            onSubmitted: (v) => Get.back(result: v.trim().isEmpty ? null : v.trim()),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Get.back(result: null), child: Text('Skip ($suggestion)')),
+        TextButton(
+          onPressed: () => Get.back(result: ctrl.text.trim().isEmpty ? null : ctrl.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
+    ),
+  );
+}

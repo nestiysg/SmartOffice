@@ -53,6 +53,10 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_timezone: ^5.1.1
   file_selector: ^1.1.0
+  sherpa_onnx: ^2.0.2
+  record: ^7.2.0
+  archive: ^4.7.1
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
