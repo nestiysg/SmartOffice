@@ -52,9 +52,8 @@ class RecordModels {
         final archive = '${dir.path}/speech.tar.bz2';
         await _get(client, _speech, archive, (p) => onProgress(0.27 + p * 0.63, 'Speech to text'));
         onProgress(0.9, 'Unpacking');
-        final into = dir.path;
         try {
-          await Isolate.run(() => _unpack(archive, into));
+          await _unpackInBackground(archive, dir.path);
         } catch (e) {
           // a broken archive: download it again next time
           if (File(archive).existsSync()) File(archive).deleteSync();
@@ -119,6 +118,21 @@ class RecordModels {
     await part.rename(path);
   }
 
+  /// Unpacks in a background isolate. Only the two paths are sent to it: a closure would
+  /// also carry what's around it (the screen), which can't go to another isolate.
+  static Future<void> _unpackInBackground(String archive, String dir) async {
+    final done = ReceivePort();
+    final errors = ReceivePort();
+    try {
+      await Isolate.spawn(_unpackMain, (done.sendPort, archive, dir), onError: errors.sendPort);
+      final result = await Future.any([done.first, errors.first.then((e) => 'error: ${e is List && e.isNotEmpty ? e.first : e}')]);
+      if (result != 'ok') throw RecordDownloadError('$result');
+    } finally {
+      done.close();
+      errors.close();
+    }
+  }
+
   static Future<void> _unpack(String archive, String dir) async {
     final tar = '$dir/speech.tar';
     final input = InputFileStream(archive);
@@ -141,5 +155,16 @@ class RecordModels {
   static Future<void> remove() async {
     final dir = await folder();
     if (dir.existsSync()) await dir.delete(recursive: true);
+  }
+}
+
+/// The background isolate that unpacks the speech model (top-level, so nothing else is sent).
+Future<void> _unpackMain((SendPort, String, String) args) async {
+  final (reply, archive, dir) = args;
+  try {
+    await RecordModels._unpack(archive, dir);
+    reply.send('ok');
+  } catch (e) {
+    reply.send('error: $e');
   }
 }
