@@ -112,6 +112,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
       _stage = _Stage.downloading;
       _error = null;
     });
+    WakelockPlus.enable(); // a locked screen stops the download
     try {
       final f = await RecordModels.download(
         onProgress: (p, step) {
@@ -133,9 +134,11 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
       if (mounted) {
         setState(() {
           _stage = _Stage.needsModels;
-          _error = 'The download didn’t finish. Check your connection and try again.';
+          _error = 'The download didn’t finish. Check your connection and try again; it carries on where it stopped.\n($e)';
         });
       }
+    } finally {
+      if (_stage != _Stage.recording) WakelockPlus.disable();
     }
   }
 
@@ -326,6 +329,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                     LinearProgressIndicator(value: _progress, key: const ValueKey('record-progress')),
                     const SizedBox(height: 8),
                     Text('$_step… ${(_progress * 100).round()}%', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                    const SizedBox(height: 4),
+                    Text('Keep My Office open until it’s ready.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                   ] else
                     FilledButton.icon(
                       key: const ValueKey('record-download'),

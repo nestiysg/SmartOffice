@@ -214,7 +214,7 @@ void main() {
     expect(find.text('Weekly sync'), findsOneWidget);
     await shot(tester, 'office');
 
-    await tester.tap(find.text('New'));
+    await tester.tap(find.byKey(const ValueKey('office-new')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Note'));
     await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
     );
     expect(auth.user.value!.plan.limitFor(ItemKind.calendar), 1);
     await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.text('New'));
+    await tester.tap(find.byKey(const ValueKey('office-new')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Calendar').last);
     await tester.pumpAndSettle();
@@ -733,7 +733,7 @@ void main() {
     (office['items'] as List).add(prev);
     auth.user.value = auth.user.value!.copyWith(plan: Plan.fromJson({'id': 'pro', 'name': 'Pro', 'paid': true, 'unlimited': true}));
     await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.text('New'));
+    await tester.tap(find.byKey(const ValueKey('office-new')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Meeting minutes').last);
     await tester.pumpAndSettle();

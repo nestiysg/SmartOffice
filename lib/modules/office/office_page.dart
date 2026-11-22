@@ -268,8 +268,7 @@ class _OfficePageState extends State<OfficePage> {
         if (await _leave() && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: FloatingActionButton.extended(onPressed: _showCreateSheet, icon: const Icon(Icons.add), label: const Text('New')),
+        floatingActionButton: AddFab(key: const ValueKey('office-new'), tooltip: 'New', onPressed: _showCreateSheet),
         body: FairyBackdrop(
           child: SafeArea(
             bottom: false,

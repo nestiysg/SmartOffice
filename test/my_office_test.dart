@@ -194,7 +194,7 @@ void main() {
       await pump(tester, const ItemsTab(kind: ItemKind.design));
       expect(find.text('Floor layout'), findsOneWidget);
       expect(find.text('Launch notes'), findsNothing);
-      expect(find.text('New design'), findsOneWidget);
+      expect(find.byTooltip('New design'), findsOneWidget);
     });
   });
 }

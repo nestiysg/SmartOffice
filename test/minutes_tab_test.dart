@@ -124,7 +124,7 @@ void main() {
     openOffice('wp_1', itemId: 'cal_team', direct: true);
     await tester.pumpAndSettle();
     expect(find.byType(CalendarPage), findsOneWidget);
-    expect(find.text('New'), findsNothing); // not the Office page
+    expect(find.byKey(const ValueKey('office-new')), findsNothing); // not the Office page
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Calendar tab'), findsOneWidget);

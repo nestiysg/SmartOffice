@@ -148,7 +148,7 @@ void main() {
       await shot(tester, 'calendar_holiday');
 
       // add an event with a guest
-      await tester.tap(find.text('Event'));
+      await tester.tap(find.byTooltip('New event'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('event-title')), 'Team lunch');
       await tester.dragUntilVisible(find.byTooltip('Add guest'), find.byType(ListView).last, const Offset(0, -200));
@@ -227,7 +227,7 @@ void main() {
       expect(syncSettings(cal)['onUpdate'], false);
       expect(find.byTooltip('Sending to me@gmail.com'), findsOneWidget);
 
-      await tester.tap(find.text('Event'));
+      await tester.tap(find.byTooltip('New event'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('event-title')), 'Dentist');
       await tester.tap(find.text('Save'));

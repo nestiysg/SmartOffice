@@ -13,6 +13,7 @@ import '../../services/holiday_api.dart';
 import '../../widgets/dialogs.dart';
 import '../../data/countries.dart' show countryName;
 import '../../services/auth_service.dart';
+import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../office/office_session.dart';
@@ -235,7 +236,7 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(onPressed: () => _openEvent(null), icon: const Icon(Icons.add), label: const Text('Event')),
+        floatingActionButton: AddFab(key: const ValueKey('calendar-add-event'), tooltip: 'New event', onPressed: () => _openEvent(null)),
         body: FairyBackdrop(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),

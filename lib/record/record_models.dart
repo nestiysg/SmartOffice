@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
 import 'package:http/http.dart' as http;
@@ -9,6 +10,14 @@ import 'record_engine.dart';
 
 /// Nestiy Record's speech models: downloaded once (about 150 MB), then everything runs on
 /// the phone. They are open models published with sherpa-onnx (Apache 2.0 / MIT).
+/// Why the download stopped, with the detail to show.
+class RecordDownloadError implements Exception {
+  RecordDownloadError(this.detail);
+  final String detail;
+  @override
+  String toString() => detail;
+}
+
 class RecordModels {
   RecordModels._();
 
@@ -43,7 +52,14 @@ class RecordModels {
         final archive = '${dir.path}/speech.tar.bz2';
         await _get(client, _speech, archive, (p) => onProgress(0.27 + p * 0.63, 'Speech to text'));
         onProgress(0.9, 'Unpacking');
-        await Isolate.run(() => _unpack(archive, dir.path));
+        final into = dir.path;
+        try {
+          await Isolate.run(() => _unpack(archive, into));
+        } catch (e) {
+          // a broken archive: download it again next time
+          if (File(archive).existsSync()) File(archive).deleteSync();
+          throw RecordDownloadError('unpacking: $e');
+        }
       }
       await File('${dir.path}/.ready').writeAsString('1');
       onProgress(1, 'Ready');
@@ -53,26 +69,53 @@ class RecordModels {
     }
   }
 
+  /// The exact size of each download, to know it arrived whole.
+  static const _sizes = {_vad: 643854, _speaker: 40257283, _speech: 107600538};
+
+  /// Downloads [url] to [path], picking up where it stopped when the connection drops
+  /// (a few tries), and checks the size.
   static Future<void> _get(http.Client client, String url, String path, void Function(double) onProgress) async {
-    final res = await client.send(http.Request('GET', Uri.parse(url)));
-    if (res.statusCode != 200) throw HttpException('Download failed (${res.statusCode})', uri: Uri.parse(url));
-    final total = res.contentLength ?? 0;
+    final total = _sizes[url] ?? 0;
     final part = File('$path.part');
-    final sink = part.openWrite();
-    var got = 0;
-    try {
-      await for (final chunk in res.stream) {
-        sink.add(chunk);
-        got += chunk.length;
-        if (total > 0) onProgress(got / total);
+    Object? lastError;
+    for (var attempt = 0; attempt < 5; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(Duration(seconds: 2 * attempt));
+      var got = part.existsSync() ? part.lengthSync() : 0;
+      if (total > 0 && got > total) {
+        part.deleteSync();
+        got = 0;
       }
-    } finally {
-      await sink.close();
+      if (total > 0 && got == total) break;
+      try {
+        final req = http.Request('GET', Uri.parse(url))
+          ..headers['Accept-Encoding'] = 'identity'
+          ..headers['User-Agent'] = 'MyOffice-NestiyRecord';
+        if (got > 0) req.headers['Range'] = 'bytes=$got-';
+        final res = await client.send(req).timeout(const Duration(seconds: 45));
+        if (res.statusCode == 200 && got > 0) {
+          got = 0; // the server sent the whole file again
+        } else if (res.statusCode != 200 && res.statusCode != 206) {
+          await res.stream.drain<void>();
+          throw HttpException('the server answered ${res.statusCode}');
+        }
+        final sink = part.openWrite(mode: got > 0 ? FileMode.append : FileMode.write);
+        try {
+          await for (final chunk in res.stream.timeout(const Duration(seconds: 45))) {
+            sink.add(chunk);
+            got += chunk.length;
+            if (total > 0) onProgress(math.min(1, got / total));
+          }
+        } finally {
+          await sink.close();
+        }
+        if (total == 0 || got == total) break;
+        lastError = 'only $got of $total bytes arrived';
+      } catch (e) {
+        lastError = e;
+      }
     }
-    if (total > 0 && got != total) {
-      await part.delete();
-      throw const HttpException('The download was cut off. Please try again.');
-    }
+    final size = part.existsSync() ? part.lengthSync() : 0;
+    if (total > 0 && size != total) throw RecordDownloadError('${url.split('/').last}: $lastError');
     await part.rename(path);
   }
 

@@ -76,12 +76,7 @@ class _CalendarTabState extends State<CalendarTab> {
   Widget build(BuildContext context) {
     final lib = Library.instance;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('calendar-tab-add-event'),
-        onPressed: _addEvent,
-        icon: const Icon(Icons.add),
-        label: const Text('Event'),
-      ),
+      floatingActionButton: AddFab(key: const ValueKey('calendar-tab-add-event'), tooltip: 'New event', onPressed: _addEvent),
       body: FairyBackdrop(
         child: SafeArea(
           bottom: false,
@@ -101,11 +96,12 @@ class _CalendarTabState extends State<CalendarTab> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 110),
                 children: [
-                  ScreenHeader(
-                    'Calendar',
-                    expandTrailing: true,
-                    trailing: !loading && calendars.isNotEmpty ? _CalendarPicker(calendars: calendars, picked: picked, onPick: _pick) : null,
-                  ),
+                  const ScreenHeader('Calendar'),
+                  if (!loading && calendars.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: _CalendarPicker(calendars: calendars, picked: picked, onPick: _pick),
+                    ),
                   const GuestBanner(),
                   if (loading)
                     const Padding(
@@ -163,7 +159,8 @@ class _CalendarTabState extends State<CalendarTab> {
   }
 }
 
-/// The drop-down next to the title: "All calendars" and every calendar as "Office - Calendar".
+/// The calendar bar under the title (like the Office bar on Minutes, Notes and Design):
+/// "All calendars" and every calendar as "Office - Calendar".
 class _CalendarPicker extends StatelessWidget {
   const _CalendarPicker({required this.calendars, required this.picked, required this.onPick});
   final List<OfficeItem> calendars;
@@ -172,36 +169,44 @@ class _CalendarPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.deep);
+    final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.deep);
     return Container(
-      padding: const EdgeInsets.only(left: 14, right: 6),
+      padding: const EdgeInsets.only(left: 14, right: 8),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.muted.withValues(alpha: 0.25)),
       ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String?>(
-          key: const ValueKey('calendar-picker'),
-          value: picked == null ? null : calendarKey(picked!),
-          isExpanded: true,
-          borderRadius: BorderRadius.circular(18),
-          dropdownColor: AppColors.card,
-          icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.muted),
-          style: style,
-          onChanged: onPick,
-          items: [
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text('All calendars', overflow: TextOverflow.ellipsis, style: style),
-            ),
-            for (final c in calendars)
-              DropdownMenuItem<String?>(
-                value: calendarKey(c),
-                child: Text(calendarLabel(c), overflow: TextOverflow.ellipsis, style: style),
+      child: Row(
+        children: [
+          Icon(Icons.calendar_month_outlined, color: AppColors.muted, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String?>(
+                key: const ValueKey('calendar-picker'),
+                value: picked == null ? null : calendarKey(picked!),
+                isExpanded: true,
+                borderRadius: BorderRadius.circular(18),
+                dropdownColor: AppColors.card,
+                icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.muted),
+                style: style,
+                onChanged: onPick,
+                items: [
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('All calendars', overflow: TextOverflow.ellipsis, style: style),
+                  ),
+                  for (final c in calendars)
+                    DropdownMenuItem<String?>(
+                      value: calendarKey(c),
+                      child: Text(calendarLabel(c), overflow: TextOverflow.ellipsis, style: style),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

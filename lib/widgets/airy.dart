@@ -746,3 +746,23 @@ class ScreenHeader extends StatelessWidget {
     );
   }
 }
+
+/// The round + button for a new item at the bottom of a tab (the same on every tab).
+class AddFab extends StatelessWidget {
+  const AddFab({super.key, required this.tooltip, required this.onPressed});
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 60,
+    height: 60,
+    child: FloatingActionButton(
+      heroTag: null,
+      tooltip: tooltip,
+      shape: const CircleBorder(),
+      onPressed: onPressed,
+      child: const Icon(Icons.add_rounded, size: 32),
+    ),
+  );
+}

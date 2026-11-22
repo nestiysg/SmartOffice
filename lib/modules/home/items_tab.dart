@@ -60,11 +60,10 @@ class _ItemsTabState extends State<ItemsTab> with OfficeTabState {
     return Scaffold(
       floatingActionButton: officeId == null
           ? null
-          : FloatingActionButton.extended(
+          : AddFab(
               key: ValueKey('new-${kind.id}'),
+              tooltip: 'New $_one',
               onPressed: () => openOffice(officeId!, create: kind),
-              icon: const Icon(Icons.add),
-              label: Text('New $_one'),
             ),
       body: FairyBackdrop(
         child: SafeArea(

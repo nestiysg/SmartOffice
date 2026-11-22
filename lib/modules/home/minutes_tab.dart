@@ -74,11 +74,10 @@ class _MinutesTabState extends State<MinutesTab> with OfficeTabState {
     return Scaffold(
       floatingActionButton: officeId == null
           ? null
-          : FloatingActionButton.extended(
+          : AddFab(
               key: const ValueKey('new-minutes'),
+              tooltip: 'New minutes',
               onPressed: () => openOffice(officeId!, create: ItemKind.minutes),
-              icon: const Icon(Icons.add),
-              label: const Text('New minutes'),
             ),
       body: FairyBackdrop(
         child: SafeArea(
