@@ -26,6 +26,7 @@ import '../../office/minutes_share.dart';
 import '../minutes/ask_nestiy_sheet.dart';
 import '../minutes/meeting_wizard_page.dart';
 import '../minutes/share_minutes_page.dart';
+import '../../record/nestiy_record_page.dart';
 import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'draw_toolbar.dart';
@@ -882,6 +883,17 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     if (t != null && mounted) await showAskNestiy(context, session: session, itemId: widget.itemId, task: t);
   }
 
+  /// Nestiy Record carries on these minutes: what it hears is added after the current meeting.
+  Future<void> _nestiyRecord() async {
+    final added = await Get.to<bool>(() => NestiyRecordPage.addTo(session: session, itemId: widget.itemId));
+    if (added == true && mounted) {
+      _undo.clear(); // pages were added
+      _redo.clear();
+      setState(() => _active = lastPageOfCurrentMeeting(item!));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(_active, Rect.zero));
+    }
+  }
+
   Future<void> _takeMinutes() async {
     await Get.to(() => MeetingWizardPage(session: session, itemId: widget.itemId));
     if (!mounted) return;
@@ -1026,6 +1038,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               IconButton(tooltip: 'Redo', onPressed: _redo.isEmpty ? null : _doRedo, icon: const Icon(Icons.redo)),
             ] else
               SaveStatus(session: session),
+            if (kind == 'minutes')
+              IconButton(key: const ValueKey('editor-nestiy-record'), tooltip: 'Nestiy Record', onPressed: _nestiyRecord, icon: const Icon(Icons.mic_rounded)),
             IconButton(key: const ValueKey('copy-all'), tooltip: 'Copy all', onPressed: () => _menu('copy'), icon: const Icon(Icons.copy_all_outlined)),
             PopupMenuButton<String>(
               onSelected: _menu,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -6,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../office/minutes_form.dart';
+import '../../record/nestiy_record_page.dart';
 import '../../office/minutes_share.dart';
 import '../../widgets/dialogs.dart';
 import '../../widgets/bottom_actions.dart';
@@ -101,6 +103,20 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
     }
   }
 
+  /// Nestiy Record carries on these minutes; then the steps are read again from the pages.
+  Future<void> _record() async {
+    _dirty = true;
+    _commit();
+    final added = await Get.to<bool>(() => NestiyRecordPage.addTo(session: session, itemId: widget.itemId));
+    final item = session.itemById(widget.itemId);
+    if (added == true && item != null && mounted) {
+      setState(() {
+        _form = MinutesForm.read(item);
+        _step = _step.clamp(0, math.max(0, _form.sections.length - 1));
+      });
+    }
+  }
+
   /// Ask Nestiy about one row of an action-items table.
   Future<void> _askNestiy(RowsPart part, int index) async {
     if (!await requireAccount('Ask Nestiy')) return;
@@ -139,7 +155,10 @@ class _MeetingWizardPageState extends State<MeetingWizardPage> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Take minutes'),
-          actions: [SaveStatus(session: session)],
+          actions: [
+            SaveStatus(session: session),
+            IconButton(key: const ValueKey('wizard-nestiy-record'), tooltip: 'Nestiy Record', onPressed: _record, icon: const Icon(Icons.mic_rounded)),
+          ],
         ),
         body: FairyBackdrop(
           sparkles: false,

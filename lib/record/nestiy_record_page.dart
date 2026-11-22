@@ -9,10 +9,14 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app/theme.dart';
 import '../models/user.dart';
+import '../api/api_client.dart';
 import '../modules/home/nav.dart';
+import '../modules/office/office_session.dart';
+import '../office/minutes_share.dart' show collectMinutes;
 import '../office/minutes_templates.dart';
 import '../office/office_doc.dart';
 import '../services/auth_service.dart';
+import '../services/minutes_api.dart';
 import '../services/plan_rules.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/fairy.dart';
@@ -57,8 +61,17 @@ enum _Stage { checking, needsModels, downloading, ready, recording, saving }
 /// Nestiy Record: listens to a meeting on this phone, tells the voices apart, asks
 /// "Who is talking?" for each new voice and writes the meeting minutes, person by person.
 class NestiyRecordPage extends StatefulWidget {
-  const NestiyRecordPage({super.key, required this.officeId, required this.officeName});
-  final String officeId, officeName;
+  /// New minutes in an Office.
+  const NestiyRecordPage({super.key, required String this.officeId, required String this.officeName}) : session = null, itemId = null;
+
+  /// Carries on minutes being written: what Nestiy hears is added to them.
+  const NestiyRecordPage.addTo({super.key, required OfficeSession this.session, required String this.itemId}) : officeId = null, officeName = null;
+
+  final String? officeId, officeName;
+  final OfficeSession? session;
+  final String? itemId;
+
+  bool get adding => session != null;
 
   @override
   State<NestiyRecordPage> createState() => _NestiyRecordPageState();
@@ -87,7 +100,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   @override
   void initState() {
     super.initState();
-    _title.text = 'Meeting ${DateFormat('d MMM').format(DateTime.now())}';
+    final it = widget.session?.itemById(widget.itemId!);
+    _title.text = it != null ? strOf(it['name']) : 'Meeting ${DateFormat('d MMM').format(DateTime.now())}';
     RecordModels.ready().then((f) {
       if (!mounted) return;
       setState(() {
@@ -251,14 +265,64 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     await _save();
   }
 
+  /// The website's AI writes professional minutes from the conversation (text only); null
+  /// when it can't (a guest, an older website, no connection): then the conversation is kept as is.
+  Future<RecordedSummary?> _summarise(String title, List<({String speaker, String text})> said, {String earlier = ''}) async {
+    if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
+    try {
+      final s = await BusyOverlay.run(
+        () => Get.find<MinutesApi>().summarise(
+          title: title,
+          meetingDate: DateFormat('EEE, d MMMM y').format(_startedAt ?? DateTime.now()),
+          attendees: peopleIn(said),
+          transcript: [for (final l in said) '${l.speaker}: ${l.text}'].join('\n'),
+          earlier: earlier,
+        ),
+        label: 'Nestiy is writing the minutes…',
+      );
+      if (s.isEmpty) return null;
+      return (summary: s.summary, topics: s.topics, decisions: s.decisions, actions: s.actions);
+    } on ApiException catch (e) {
+      // never the server's own text: it can mention plans (see widgets/limit_notice.dart)
+      if (!e.isOutdatedServer) {
+        showMessage(
+          e.status == 429
+              ? 'Nestiy has written enough summaries for today, so the conversation is saved as it was said.'
+              : 'Nestiy couldn’t write a summary this time, so the conversation is saved as it was said.',
+          error: true,
+        );
+      }
+      return null;
+    } catch (_) {
+      showMessage('Nestiy couldn’t write a summary this time, so the conversation is saved as it was said.', error: true);
+      return null;
+    }
+  }
+
   Future<void> _save() async {
+    final said = saidFor(_lines, _names);
+    final s = widget.session;
+    if (s != null) {
+      final item = s.itemById(widget.itemId!);
+      if (item == null) return;
+      final earlier = collectMinutes(item).context;
+      final summary = await _summarise(strOf(item['name']), said, earlier: earlier);
+      final from = _startedAt ?? DateTime.now();
+      final heading = 'Nestiy Record · ${DateFormat.jm().format(from)}–${DateFormat.jm().format(DateTime.now())}';
+      appendRecorded(item, said, summary: summary, heading: heading);
+      s.changed(item: item);
+      Get.back(result: true);
+      showMessage(summary != null ? 'Nestiy added the minutes and action items.' : 'Nestiy added the conversation to the minutes.');
+      return;
+    }
     final name = _title.text.trim().isEmpty ? 'Recorded meeting' : _title.text.trim();
-    final item = createRecordedMinutes(name, _startedAt ?? DateTime.now(), saidFor(_lines, _names), length: _clock.elapsed);
+    final summary = await _summarise(name, said);
+    final item = createRecordedMinutes(name, _startedAt ?? DateTime.now(), said, length: _clock.elapsed, summary: summary);
     final id = strOf(item['id']);
     final auth = Get.find<AuthService>();
     Get.back(); // this page
     await openOffice(
-      widget.officeId,
+      widget.officeId!,
       itemId: id,
       direct: true,
       prepare: (office) {
@@ -313,8 +377,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
             Text('Nestiy Record', textAlign: TextAlign.center, style: heading(24)),
             const SizedBox(height: 10),
             Text(
-              'Nestiy listens to your meeting, tells the voices apart and writes the minutes person by person. '
-              'Everything happens on this phone: nothing you say is sent anywhere.',
+              'Nestiy listens to your meeting, tells the voices apart and writes professional minutes with action items. '
+              'Listening happens on this phone; no recording is sent anywhere.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
@@ -358,17 +422,25 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
             Text('Ready to listen', textAlign: TextAlign.center, style: heading(22)),
             const SizedBox(height: 6),
             Text(
-              'Put the phone in the middle of the table. When someone new speaks, Nestiy asks who is talking.',
+              'Put the phone in the middle of the table. When someone new speaks, Nestiy asks who is talking. '
+              'When you stop, only the written conversation goes to Nestiy’s AI on nestiy.com to write the minutes.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
             const SizedBox(height: 20),
-            TextField(
-              key: const ValueKey('record-title'),
-              controller: _title,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: 'Meeting name', helperText: 'Saved to ${widget.officeName}'),
-            ),
+            if (widget.adding)
+              Text(
+                'What Nestiy hears is added to “${_title.text}”: the summary, decisions and action items, then the conversation.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.deep, height: 1.4),
+              )
+            else
+              TextField(
+                key: const ValueKey('record-title'),
+                controller: _title,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(labelText: 'Meeting name', helperText: 'Saved to ${widget.officeName}'),
+              ),
             const SizedBox(height: 20),
             FilledButton.icon(
               key: const ValueKey('record-start'),
