@@ -79,17 +79,22 @@ class Library extends GetxController {
       offices.value = list;
       error.value = null;
       final ids = list.take(maxLoaded).map((o) => o.id).toList();
-      final loaded = await Future.wait(ids.map((id) async {
-        try {
-          return (await api.get(id)).office;
-        } catch (_) {
-          return null; // shown without its items until the next refresh
-        }
-      }));
+      final loaded = await Future.wait(
+        ids.map((id) async {
+          try {
+            return (await api.get(id)).office;
+          } catch (_) {
+            return null; // shown without its items until the next refresh
+          }
+        }),
+      );
       if (run != _run) return;
       docs
         ..clear()
-        ..addAll({for (var i = 0; i < ids.length; i++) if (loaded[i] != null) ids[i]: loaded[i]!});
+        ..addAll({
+          for (var i = 0; i < ids.length; i++)
+            if (loaded[i] != null) ids[i]: loaded[i]!,
+        });
     } on ApiException catch (e) {
       if (run == _run) error.value = e.message;
     }
@@ -113,8 +118,7 @@ class Library extends GetxController {
   }
 
   /// Items, most recently changed first.
-  List<OfficeItem> recent({ItemKind? kind}) =>
-      allItems.where((i) => kind == null || i.kind == kind).toList()..sort((a, b) => b.updated.compareTo(a.updated));
+  List<OfficeItem> recent({ItemKind? kind}) => allItems.where((i) => kind == null || i.kind == kind).toList()..sort((a, b) => b.updated.compareTo(a.updated));
 
   List<UpcomingEvent> upcoming(DateTime today, {int days = 60}) => upcomingIn(allItems, today, days: days);
   List<OpenTask> openTasks() => openTasksIn(allItems);

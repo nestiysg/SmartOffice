@@ -37,7 +37,9 @@ class MinutesApi {
       'meetingDate': meetingDate,
       'filename': filename,
       'pdf': pdfBase64,
-      'recipients': [for (final r in recipients) {'name': r.name, 'email': r.email}],
+      'recipients': [
+        for (final r in recipients) {'name': r.name, 'email': r.email},
+      ],
       'note': note,
     }, const Duration(seconds: 120));
     List<String> strs(dynamic v) => (v as List? ?? const []).map((e) => e.toString()).toList();

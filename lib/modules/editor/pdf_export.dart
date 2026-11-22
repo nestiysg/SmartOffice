@@ -19,7 +19,7 @@ Future<File> buildPdf(Map<String, dynamic> item) async {
   final pages = itemPages(item);
   await PhotoCache.instance.loadAll(pages);
   final kind = strOf(item['kind']);
-  final doc = pw.Document(title: strOf(item['name']), creator: 'Nestiy Smart Office');
+  final doc = pw.Document(title: strOf(item['name']), creator: 'Nestiy My Office');
   for (final page in pages) {
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);

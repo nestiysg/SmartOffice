@@ -1,4 +1,4 @@
-// Draws a Smart Office page the way the website's canvas does (drawPage() in
+// Draws a My Office page the way the website's canvas does (drawPage() in
 // assets/js/workplace.js): background, typed lines, then every object in order.
 
 import 'dart:math' as math;
@@ -375,13 +375,7 @@ void _drawObject(Canvas canvas, Map<String, dynamic> o, Map<String, ui.Image> im
         canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst, Paint()..filterQuality = FilterQuality.high);
       } else {
         canvas.drawPath(dashPath(Path()..addRect(dst), dashArray: CircularIntervalList([4.0, 3.0])), _stroke(const Color(0xFFCFE3D8), 1));
-        drawTextMiddle(
-          canvas,
-          'Loading photo…',
-          x + 8,
-          y + 16,
-          const TextStyle(fontFamily: kFont, fontSize: 12, color: Color(0xFF8AA89A), height: 1),
-        );
+        drawTextMiddle(canvas, 'Loading photo…', x + 8, y + 16, const TextStyle(fontFamily: kFont, fontSize: 12, color: Color(0xFF8AA89A), height: 1));
       }
     case 'icon':
       final s = numOr(o['size'], 32);

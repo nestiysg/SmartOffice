@@ -75,8 +75,7 @@ List<Map<String, dynamic>> eventSeries(Map<String, dynamic> item, Map e) {
   final all = calendarEvents(item).where((x) => strOf(x['series']) == series).toList();
   final byId = {for (final x in all) strOf(x['id']): x};
   // follow the links from the first event; anything unlinked goes after, by date
-  final first = all.where((x) => !byId.containsKey(strOf(x['rescheduledFrom']))).toList()
-    ..sort((a, b) => eventStart(a).compareTo(eventStart(b)));
+  final first = all.where((x) => !byId.containsKey(strOf(x['rescheduledFrom']))).toList()..sort((a, b) => eventStart(a).compareTo(eventStart(b)));
   final out = <Map<String, dynamic>>[];
   for (Map<String, dynamic>? x = first.firstOrNull; x != null && !out.contains(x); x = byId[strOf(x['rescheduledTo'])]) {
     out.add(x);
@@ -87,14 +86,10 @@ List<Map<String, dynamic>> eventSeries(Map<String, dynamic> item, Map e) {
   return out;
 }
 
-/// How [e] shows on the calendar: the outcome of its series (completed or cancelled) wins,
-/// then its own status, then its colour.
-EventStatus shownStatus(Map<String, dynamic> item, Map e) {
-  final last = eventSeries(item, e).last;
-  final outcome = EventStatus.of(last);
-  if (outcome == EventStatus.done || outcome == EventStatus.cancelled) return outcome;
-  return EventStatus.of(e);
-}
+/// How [e] shows on the calendar: its own status. In a rescheduled series each date keeps
+/// its colour: the dates that were moved stay pink, and only the one that was held (or
+/// cancelled) in the end turns green (or red).
+EventStatus shownStatus(Map<String, dynamic> item, Map e) => EventStatus.of(e);
 
 /// The colour [e] shows in, as ARGB.
 int eventColor(Map<String, dynamic> item, Map e) => switch (shownStatus(item, e)) {
@@ -117,6 +112,7 @@ Map<String, dynamic> rescheduledCopy(Map old, DateTime day, {String? start}) {
     ..remove('invitedAt')
     ..remove('invited')
     ..remove('syncedAt')
+    ..remove('files') // the files stay with the date they were added to
     ..['id'] = newId('ev')
     ..['sequence'] = 0
     ..['guests'] = [for (final g in listOf(old['guests']).whereType<Map>()) Map<String, dynamic>.from(g)];
@@ -330,9 +326,7 @@ String repeatLabel(Map e) {
     'daily' => every('day', 'days'),
     'weekly' => () {
       final days = repeatDays(e);
-      final names = days.length == 5 && days.every((d) => d <= 5)
-          ? 'weekdays'
-          : days.map((d) => _weekdayNames[d - 1].substring(0, 3)).join(', ');
+      final names = days.length == 5 && days.every((d) => d <= 5) ? 'weekdays' : days.map((d) => _weekdayNames[d - 1].substring(0, 3)).join(', ');
       return '${every('week', 'weeks')} on $names';
     }(),
     'monthly' => switch (strOf(r['by'])) {
@@ -368,7 +362,11 @@ String repeatRule(Map e) {
   final until = strOf(r['until']);
   if (until.isNotEmpty) {
     final u = dayOf(until);
-    parts.add(e['allDay'] == true ? 'UNTIL=${DateFormat('yyyyMMdd').format(u)}' : 'UNTIL=${_utc(DateTime(u.year, u.month, u.day, 23, 59, 59)).replaceAll(RegExp('[-:]'), '')}');
+    parts.add(
+      e['allDay'] == true
+          ? 'UNTIL=${DateFormat('yyyyMMdd').format(u)}'
+          : 'UNTIL=${_utc(DateTime(u.year, u.month, u.day, 23, 59, 59)).replaceAll(RegExp('[-:]'), '')}',
+    );
   }
   return parts.join(';');
 }
@@ -498,13 +496,14 @@ Map<String, dynamic> eventForInvite(Map e) => {
   'location': strOf(e['location']),
   'notes': strOf(e['notes']),
   'when': repeats(e) ? '${eventWhen(e)} · ${repeatLabel(e)}' : eventWhen(e),
-  // repeating events: the RRULE and the dates left out (cancelled or moved to a new event)
+  // repeating events: the RRULE and the dates left out. Only cancelled dates: a date moved to a
+  // new event stays in guests' calendars too (only cancelling sends a cancellation)
   'rrule': repeatRule(e),
   if (repeats(e) && e['allDay'] != true && deviceTimeZone.isNotEmpty) 'tz': deviceTimeZone,
   'exdates': [
     if (repeats(e) && e['exceptions'] is Map)
       for (final d in (e['exceptions'] as Map).entries)
-        if (d.value == EventStatus.cancelled.id || d.value == EventStatus.rescheduled.id) d.key,
+        if (d.value == EventStatus.cancelled.id) d.key,
   ],
 };
 
@@ -575,7 +574,13 @@ String? syncTarget(Map<String, dynamic> item, CalendarChange change, {Map? event
 
 /// Puts an action item (that is yours) on [item]'s calendar as an all-day event on its
 /// due date, or updates the one added before. Returns the event and whether it is new.
-(Map<String, dynamic>, bool) upsertTaskEvent(Map<String, dynamic> item, {required String key, required String task, required String due, required String meeting}) {
+(Map<String, dynamic>, bool) upsertTaskEvent(
+  Map<String, dynamic> item, {
+  required String key,
+  required String task,
+  required String due,
+  required String meeting,
+}) {
   final id = 'task-${key.replaceAll(RegExp(r'[^A-Za-z0-9_\-]'), '-')}';
   final events = calendarOf(item)['events'] as List;
   Map<String, dynamic>? e;

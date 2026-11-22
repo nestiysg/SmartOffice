@@ -1,4 +1,6 @@
-# Smart Office (iPhone and Android)
+# My Office (iPhone)
+
+Shown to people as **My Office** (it was called Smart Office); the identifiers are unchanged.
 
 The Nestiy Smart Office app, the **free mobile companion of nestiy.com's Smart Workplace**. It uses
 the **same accounts, Offices and account limits as the Smart Office website** (www.nestiy.com/workplace.html): it talks to the website's PHP API in
@@ -9,12 +11,26 @@ It does not use Firebase, and it is a separate app from the Nestiy home app (`ne
 
 - **Sign in / create account** with email and password, Google, or Apple (iPhone). An account made in
   the app works on the website and the other way round.
-- **My Offices**: every Office saved on the website, plus new ones made in the app.
+- **Tabs: Calendar, Minutes, Notes, Design, Me.** Minutes, Notes and Design each pick an Office in
+  a drop-down at the top (remembered on the phone) and show only that kind of item. Every tab has a
+  **New Office** button at the top; *Me → Your Offices* lists, opens and deletes Offices.
+- **Calendar**: today's events first, then the week, then *Coming up* under a title for each date.
+  A rescheduled event keeps every date: the moved dates stay pink and only the date that was held
+  (or cancelled) turns green (or red). Opening any of them shows the whole series, latest on top,
+  with each date's notes and attached files (`event['files']`, kept in the event, up to 4 MB each).
+- **Nestiy Record** (Minutes tab): listens to a meeting **on the phone**, tells the voices apart, asks
+  "Who is talking?" for each new voice (skipped: "Person 1", "Person 2"…) and writes meeting minutes
+  with the attendees, what each person said and the whole conversation. The speech models (about
+  150 MB: Silero VAD, Moonshine tiny English, NeMo TitaNet small) are downloaded once from the
+  sherpa-onnx releases on first use; nothing said leaves the phone. `test/nestiy_record_test.dart`
+  can listen to real speech on a computer (see the top of the file).
 - **Notes, designs and meeting minutes**: pages look the same as on the website (same layout, font
   and wrapping). In the app you can:
   - type on the lines of a page (long text flows onto the next lines, as on the website),
   - edit text boxes and lists, fill in table cells (with *Next* to move along), add or delete rows,
   - add text boxes and photos (camera or library), add and delete pages,
+  - add an empty line between written lines (the lines below move down, onto a new page if needed),
+  - copy all the text of a note, design or minutes at once (*Copy all*),
   - create meeting minutes from the same six templates as the website,
   - share any item as a PDF.
   Drawing shapes, lines and freehand on designs stays on the website; the app shows them and can delete them.
@@ -45,7 +61,7 @@ The **My Wallet look** (owner's choice, Nov 2026), shared with My Wallet: Manrop
 (`#2E7D32` / `#70B275`) for actions and highlights, white cards with a thin border on a flat
 near-white page, and warm green-tinted greys in the dark theme (`lib/app/theme.dart`). Each tab has the
 official logo beside its title (`ScreenHeader`).
-The assistant is **Green**, the Nestiy house robot with the green roof (`brand/green/`): it greets
+The assistant is **Eggi**, the round white Nestiy robot head with the cyan eyes (`brand/eggi/`): it greets
 people, appears in empty states, on errors and limits, while loading, and dressed up for public
 holidays. The app icon is the owner's artwork and the splash screen and sign-in header use the
 **official Nestiy logo**, unchanged; the character never replaces it. Document pages stay white paper
@@ -95,7 +111,8 @@ flutter test test/api_integration_test.dart --dart-define=NESTIY_SITE=http://127
 | --- | --- |
 | `lib/api`, `lib/services` | API client (token sign-in), accounts, Offices, limit checks |
 | `lib/office` | The Office format: page layout, drawing, minutes templates, edits. Ported from the website's `assets/js/workplace.js`; keep the two in step when the website's format changes. |
-| `lib/modules` | Screens: sign-in, My Offices, an Office, the page editor, account |
+| `lib/modules` | Screens: sign-in, the tabs (`home/`), Offices, an Office, the page editor, calendar, account |
+| `lib/record` | Nestiy Record: model download, microphone, the on-phone listening engine and its screen |
 
 The app keeps each Office as the JSON the website saved and changes only what it edits, so anything
 the website adds later is kept when the app saves.

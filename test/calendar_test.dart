@@ -58,7 +58,12 @@ void main() {
   test('events by day, several days, and invitations in UTC', () {
     final cal = newCalendarItem('Team');
     expect(itemSubtitle(cal), 'Calendar · 0 events');
-    expect(countKinds({'items': [cal]}), {'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 1});
+    expect(
+      countKinds({
+        'items': [cal],
+      }),
+      {'notes': 0, 'designs': 0, 'minutes': 0, 'calendars': 1},
+    );
     final e = newEvent(day: DateTime(2026, 10, 20))
       ..['title'] = 'Offsite'
       ..['endDate'] = '2026-10-22'
@@ -146,9 +151,12 @@ void main() {
       await tester.tap(find.text('Event'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('event-title')), 'Team lunch');
+      await tester.dragUntilVisible(find.byTooltip('Add guest'), find.byType(ListView).last, const Offset(0, -200));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('guest-email')), 'bo@example.com');
       await tester.tap(find.byTooltip('Add guest'));
       await tester.pumpAndSettle();
+      await tester.dragUntilVisible(find.text('Email invitations when I save'), find.byType(ListView).last, const Offset(0, -200));
       expect(find.text('Email invitations when I save'), findsOneWidget);
       await shot(tester, 'calendar_event_editor');
       await tester.tap(find.text('Save'));

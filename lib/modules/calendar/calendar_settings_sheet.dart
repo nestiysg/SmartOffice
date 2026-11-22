@@ -80,7 +80,9 @@ class _CalendarSettingsState extends State<_CalendarSettings> {
               children: [
                 const Nestiy(NestiyPose.working, size: 60),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Calendar settings', style: heading(21, weight: FontWeight.w900))),
+                Expanded(
+                  child: Text('Calendar settings', style: heading(21, weight: FontWeight.w900)),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -108,7 +110,10 @@ class _CalendarSettingsState extends State<_CalendarSettings> {
               decoration: InputDecoration(labelText: 'Other calendar’s email', hintText: 'you@gmail.com', errorText: _error),
             ),
             const SizedBox(height: 12),
-            Text('Send an invitation when', style: TextStyle(fontWeight: FontWeight.w700, color: on ? AppColors.deep : AppColors.muted)),
+            Text(
+              'Send an invitation when',
+              style: TextStyle(fontWeight: FontWeight.w700, color: on ? AppColors.deep : AppColors.muted),
+            ),
             _when('onCreate', 'I add an event', 'It’s added to the other calendar.'),
             _when('onUpdate', 'I change an event', 'The other calendar updates the same event.'),
             _when('onDelete', 'I delete an event', 'A cancellation removes it from the other calendar.'),

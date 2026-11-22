@@ -235,18 +235,13 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => _openEvent(null),
-          icon: const Icon(Icons.add),
-          label: const Text('Event'),
-        ),
+        floatingActionButton: FloatingActionButton.extended(onPressed: () => _openEvent(null), icon: const Icon(Icons.add), label: const Text('Event')),
         body: FairyBackdrop(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(14, 6, 14, 110),
             children: [
               const GuestBanner(),
-              if (holidaySettings(it) == null)
-                _HolidayPrompt(country: countryName(_myCountry), onTurnOn: _turnOnHolidays, onNo: () => _noHolidays(it)),
+              if (holidaySettings(it) == null) _HolidayPrompt(country: countryName(_myCountry), onTurnOn: _turnOnHolidays, onNo: () => _noHolidays(it)),
               _monthCard(it),
               const SizedBox(height: 14),
               _dayAgenda(it),
@@ -338,11 +333,7 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
             const SizedBox(height: 4),
             for (var w = 0; w < weeks; w++)
-              Row(
-                children: [
-                  for (var d = 0; d < 7; d++) Expanded(child: _dayCell(it, DateTime(start.year, start.month, start.day + w * 7 + d))),
-                ],
-              ),
+              Row(children: [for (var d = 0; d < 7; d++) Expanded(child: _dayCell(it, DateTime(start.year, start.month, start.day + w * 7 + d)))]),
           ],
         ),
       ),
@@ -355,7 +346,9 @@ class _CalendarPageState extends State<CalendarPage> {
     final today = day == _today;
     final hols = holidaysOnDay(it, day);
     final events = eventsOn(it, day);
-    final textColor = selected ? AppColors.onPrimary : (inMonth ? (hols.isNotEmpty ? AppColors.primaryDeep : AppColors.ink) : AppColors.muted.withValues(alpha: 0.6));
+    final textColor = selected
+        ? AppColors.onPrimary
+        : (inMonth ? (hols.isNotEmpty ? AppColors.primaryDeep : AppColors.ink) : AppColors.muted.withValues(alpha: 0.6));
     return Semantics(
       button: true,
       label: '${DateFormat.yMMMMEEEEd().format(day)}${hols.isNotEmpty ? ', ${hols.first['name']}' : ''}${events.isNotEmpty ? ', ${events.length} events' : ''}',
@@ -397,10 +390,7 @@ class _CalendarPageState extends State<CalendarPage> {
                               width: 6,
                               height: 6,
                               margin: const EdgeInsets.symmetric(horizontal: 1),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: selected ? AppColors.onPrimary : Color(eventColor(it, e)),
-                              ),
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? AppColors.onPrimary : Color(eventColor(it, e))),
                             ),
                         ],
                       ),
@@ -512,9 +502,7 @@ class _HolidayCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          colors: AppColors.dark ? const [Color(0x404CAF50), Color(0x40FBBF24)] : const [Color(0xFFE8F5E9), Color(0xFFFFF8E1)],
-        ),
+        gradient: LinearGradient(colors: AppColors.dark ? const [Color(0x404CAF50), Color(0x40FBBF24)] : const [Color(0xFFE8F5E9), Color(0xFFFFF8E1)]),
         border: Border.all(color: AppColors.cardRim),
       ),
       child: Row(
@@ -577,7 +565,12 @@ class _EventCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Flexible(child: Text(time, style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600))),
+                          Flexible(
+                            child: Text(
+                              time,
+                              style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
                           if (status != EventStatus.planned) ...[const SizedBox(width: 8), EventStatusChip(status: status)],
                         ],
                       ),
@@ -593,7 +586,9 @@ class _EventCard extends StatelessWidget {
                             children: [
                               Icon(Icons.repeat, size: 15, color: AppColors.muted),
                               const SizedBox(width: 4),
-                              Expanded(child: Text(repeatLabel(event), style: TextStyle(color: AppColors.muted, fontSize: 13))),
+                              Expanded(
+                                child: Text(repeatLabel(event), style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                              ),
                             ],
                           ),
                         ),
@@ -634,15 +629,12 @@ class _EventCard extends StatelessWidget {
                 key: ValueKey('event-status-${strOf(event['id'])}'),
                 tooltip: 'Completed, cancelled or reschedule',
                 onPressed: onStatus,
-                icon: Icon(
-                  switch (EventStatus.of(event)) {
-                    EventStatus.done => Icons.check_circle,
-                    EventStatus.cancelled => Icons.cancel,
-                    EventStatus.rescheduled => Icons.event_repeat,
-                    EventStatus.planned => Icons.task_alt,
-                  },
-                  color: EventStatus.of(event) == EventStatus.planned ? AppColors.muted : color,
-                ),
+                icon: Icon(switch (EventStatus.of(event)) {
+                  EventStatus.done => Icons.check_circle,
+                  EventStatus.cancelled => Icons.cancel,
+                  EventStatus.rescheduled => Icons.event_repeat,
+                  EventStatus.planned => Icons.task_alt,
+                }, color: EventStatus.of(event) == EventStatus.planned ? AppColors.muted : color),
               ),
               const SizedBox(width: 2),
             ],

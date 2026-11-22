@@ -6,7 +6,7 @@ import '../app/theme.dart';
 /// assets/nestiy). The pose names are the same for every Nestiy character.
 enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink, talking, pointing, flying }
 
-/// Nestiy (Green), the Smart Office assistant.
+/// Nestiy (Eggi), the My Office assistant.
 class Nestiy extends StatelessWidget {
   const Nestiy(this.pose, {super.key, this.size = 140});
   final NestiyPose pose;
@@ -54,10 +54,7 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: cardShadow(),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: cardShadow()),
       child: Material(
         color: AppColors.card,
         shape: RoundedRectangleBorder(
@@ -75,9 +72,8 @@ class GlassCard extends StatelessWidget {
 }
 
 /// The faint shadow under cards.
-List<BoxShadow> cardShadow() => AppColors.dark
-    ? const []
-    : [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 2))];
+List<BoxShadow> cardShadow() =>
+    AppColors.dark ? const [] : [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 2))];
 
 /// A soft "clay" tile with a gradient and an icon, for item kinds and Offices.
 class ClayTile extends StatelessWidget {

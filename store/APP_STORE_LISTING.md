@@ -1,4 +1,4 @@
-# Smart Office by Nestiy: App Store listing
+# My Office by Nestiy: App Store listing
 
 Paste these into App Store Connect, on the "1.0 Prepare for Submission" page and on App Information.
 
@@ -8,7 +8,7 @@ there are no in-app purchases. Keep it that way.
 
 ## App Information
 
-- **Name** (30 max): `Smart Office by Nestiy`
+- **Name** (30 max): `My Office by Nestiy`
 - **Subtitle** (30 max): `Notes, minutes and calendar`
 - **Category:** Productivity (secondary: Business)
 
@@ -22,7 +22,13 @@ meeting,minutes,notes,calendar,agenda,tasks,layout,measure,office,AI,assistant,h
 
 ## Description (4000 max)
 
-Smart Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
+My Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
+
+NESTIY RECORD
+• Put your iPhone on the table and Nestiy listens to the meeting
+• Nestiy tells the voices apart and asks "Who is talking?" when someone new speaks
+• The minutes are written for you: who was there, what each person said and the whole conversation
+• Private by design: listening happens on your iPhone, and nothing you say is sent anywhere
 
 MEETING MINUTES, STEP BY STEP
 • Pick a template and Nestiy walks you through it: details, attendees, agenda, discussion, decisions and action items
@@ -40,6 +46,8 @@ NOTES THAT FEEL LIKE PAPER
 • Coloured pens, highlighter, eraser and shapes
 • Bullet and numbered lists (1., a., i., A., I.) and tables
 • Add photos, then move and resize them
+• Add an empty line anywhere: the lines below move down, onto a new page if needed
+• Copy a whole note in one go
 
 DESIGNS AND LAYOUTS
 • Draw rooms and layouts on a grid
@@ -48,7 +56,9 @@ DESIGNS AND LAYOUTS
 
 CALENDAR
 • Public holidays for your country, with a festive Nestiy for each one
+• Today first, then your week, then what's coming up day by day
 • Add, change and delete events, and invite guests by email
+• Mark events completed, cancelled or rescheduled, with notes and files for every date
 • Send events automatically to your Google, Outlook or iCloud calendar
 
 ONE ACCOUNT, EVERYWHERE
@@ -101,7 +111,7 @@ python3 store/frame.py
 
 Use a **normal account** with sample data as the demo account (not an admin account).
 
-> Smart Office is the free mobile companion of nestiy.com's Smart Workplace; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
+> My Office is the free mobile companion of nestiy.com's Smart Workplace; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
 > Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
 > "Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
 > Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.
@@ -112,6 +122,7 @@ Use a **normal account** with sample data as the demo account (not an admin acco
 - **In-App Purchases and Subscriptions** on the version page: add **none**. Leave
   `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted, or remove them.
 - **App Privacy:** remove "Purchases" (Purchase History) and "Payment Info" if they were added.
+- **App Privacy, Audio Data:** not collected. Nestiy Record listens on the iPhone and sends no audio or text anywhere (say so in the review notes too).
   The rest stays: contact info (name, email) and user content (notes, designs, minutes, photos),
   linked to the user, for app functionality, not used for tracking.
 - Delete the iPad screenshots and the in-app purchase review screenshots.

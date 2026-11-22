@@ -118,7 +118,12 @@ class _TaskCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.task.text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep)),
+                  Text(
+                    t.task.text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep),
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     [
@@ -142,7 +147,10 @@ class _TaskCard extends StatelessWidget {
                 children: [
                   Icon(Icons.auto_awesome, size: 16, color: AppColors.primaryDeep),
                   const SizedBox(width: 4),
-                  Text(hasReport ? 'Report' : 'Ask', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.deep)),
+                  Text(
+                    hasReport ? 'Report' : 'Ask',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.deep),
+                  ),
                 ],
               ),
             ),

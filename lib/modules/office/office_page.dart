@@ -257,9 +257,7 @@ class _OfficePageState extends State<OfficePage> {
           if (await _leave() && context.mounted) Navigator.of(context).pop();
         },
         child: only['kind'] == ItemKind.calendar.id
-            ? (widget.newEventOn != null
-                  ? EventEditorPage(session: session, itemId: id, day: widget.newEventOn!)
-                  : CalendarPage(session: session, itemId: id))
+            ? (widget.newEventOn != null ? EventEditorPage(session: session, itemId: id, day: widget.newEventOn!) : CalendarPage(session: session, itemId: id))
             : ItemEditorPage(session: session, itemId: id),
       );
     }
@@ -345,7 +343,10 @@ class _OfficePageState extends State<OfficePage> {
         title: '${tasks.length} action item${tasks.length == 1 ? '' : 's'} due this week',
         subtitle: TextSpan(
           children: [
-            TextSpan(text: t.task.text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep)),
+            TextSpan(
+              text: t.task.text,
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
+            ),
             TextSpan(text: ' · due ${DateFormat('EEE d MMM').format(t.due!)}'),
           ],
         ),
@@ -378,7 +379,12 @@ class _OfficePageState extends State<OfficePage> {
           padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
           child: GestureDetector(
             onTap: _rename,
-            child: Text(session.name, style: heading(32, weight: FontWeight.w900), maxLines: 2, overflow: TextOverflow.ellipsis),
+            child: Text(
+              session.name,
+              style: heading(32, weight: FontWeight.w900),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         Padding(
@@ -414,7 +420,10 @@ class _OfficePageState extends State<OfficePage> {
             if (list.isEmpty)
               NestiyMessage(pose: NestiyPose.sleeping, title: 'No ${filter.plural} here yet', message: 'Tap New to start one.')
             else
-              TileGrid(count: list.length, builder: (size, i) => _tile(list[i], size: size)),
+              TileGrid(
+                count: list.length,
+                builder: (size, i) => _tile(list[i], size: size),
+              ),
           ],
         );
       }

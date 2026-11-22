@@ -16,7 +16,9 @@ final _themes = <(String, RegExp)>[
   ('labour-day', _r(r'labou?r|workers|may day')),
   (
     'national-day',
-    _r(r"national|independence|republic|constitution|unification|liberation|freedom|king'?s|queen'?s|sovereign|statehood|australia day|canada day|anzac|memorial|veterans|heroes"),
+    _r(
+      r"national|independence|republic|constitution|unification|liberation|freedom|king'?s|queen'?s|sovereign|statehood|australia day|canada day|anzac|memorial|veterans|heroes",
+    ),
   ),
 ];
 

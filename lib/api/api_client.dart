@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../app/config.dart';
 
-/// An error answer from the Smart Office API (or no answer at all).
+/// An error answer from the My Office API (or no answer at all).
 class ApiException implements Exception {
   ApiException(this.message, {this.status = 0, this.code = '', this.data, this.offline = false});
 

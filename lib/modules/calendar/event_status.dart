@@ -12,6 +12,8 @@ import '../../widgets/dialogs.dart';
 import '../office/office_session.dart';
 import 'calendar_sync.dart';
 import 'event_editor_page.dart';
+import 'event_files_card.dart';
+import '../../office/event_files.dart';
 
 /// The status button on an event: Completed, Cancelled or Reschedule (and back to planned).
 Future<void> showEventActions(OfficeSession session, String itemId, Map<String, dynamic> event) async {
@@ -101,7 +103,9 @@ Future<void> setStatus(OfficeSession session, String itemId, Map<String, dynamic
     setOccurrenceStatus(base, date, status);
     setEventStatus(event, status);
     session.changed(item: item);
-    showMessage(status == EventStatus.planned ? 'Marked as planned.' : '${DateFormat('EEE d MMM').format(dayOf(date))} marked as ${status.label.toLowerCase()}.');
+    showMessage(
+      status == EventStatus.planned ? 'Marked as planned.' : '${DateFormat('EEE d MMM').format(dayOf(date))} marked as ${status.label.toLowerCase()}.',
+    );
     return;
   }
   final was = EventStatus.of(event);
@@ -114,8 +118,14 @@ Future<void> setStatus(OfficeSession session, String itemId, Map<String, dynamic
         title: const Text('Tell the guests?'),
         content: Text('Email ${invited.join(', ')} that “${strOf(event['title'])}” is cancelled, so it leaves their calendars too.'),
         actions: [
-          TextButton(onPressed: () => Get.back(result: 'no'), child: const Text('Don’t tell them')),
-          TextButton(onPressed: () => Get.back(result: 'yes'), child: const Text('Tell guests')),
+          TextButton(
+            onPressed: () => Get.back(result: 'no'),
+            child: const Text('Don’t tell them'),
+          ),
+          TextButton(
+            onPressed: () => Get.back(result: 'yes'),
+            child: const Text('Tell guests'),
+          ),
         ],
       ),
     );
@@ -202,12 +212,16 @@ class EventStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
-      child: Text(status.label, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(
+        status.label,
+        style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700),
+      ),
     );
   }
 }
 
-/// Every date of a rescheduled event, earliest first, with what happened to each.
+/// Every date of a rescheduled event, the latest on top, with what happened to each and
+/// its notes and files.
 class EventTimeline extends StatelessWidget {
   const EventTimeline({super.key, required this.item, required this.event, required this.onOpen});
   final Map<String, dynamic> item;
@@ -216,7 +230,7 @@ class EventTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final series = eventSeries(item, event);
+    final series = eventSeries(item, event).reversed.toList();
     return Column(
       key: const ValueKey('event-timeline'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,9 +256,7 @@ class EventTimeline extends StatelessWidget {
                             border: series[i]['id'] == event['id'] ? Border.all(color: AppColors.deep, width: 2) : null,
                           ),
                         ),
-                        Expanded(
-                          child: Container(width: 2, color: i == series.length - 1 ? Colors.transparent : AppColors.muted.withValues(alpha: 0.35)),
-                        ),
+                        Expanded(child: Container(width: 2, color: i == series.length - 1 ? Colors.transparent : AppColors.muted.withValues(alpha: 0.35))),
                       ],
                     ),
                   ),
@@ -264,13 +276,49 @@ class EventTimeline extends StatelessWidget {
                           const SizedBox(height: 3),
                           Row(
                             children: [
+                              if (i == 0 && series.length > 1)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: Text(
+                                    'Latest',
+                                    style: TextStyle(color: AppColors.primary, fontSize: 12, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
                               EventStatusChip(status: EventStatus.of(series[i])),
                               if (EventStatus.of(series[i]) == EventStatus.planned)
-                                Text('Planned', style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600)),
-                              if (series[i]['id'] == event['id'])
-                                Text('  · this one', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                                Text(
+                                  'Planned',
+                                  style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              if (series[i]['id'] == event['id']) Text('  · this one', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                             ],
                           ),
+                          if (strOf(series[i]['notes']).isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              strOf(series[i]['notes']),
+                              key: ValueKey('timeline-notes-${series[i]['id']}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.deep, fontSize: 13),
+                            ),
+                          ],
+                          if (eventFiles(series[i]).isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                for (final f in eventFiles(series[i]))
+                                  ActionChip(
+                                    visualDensity: VisualDensity.compact,
+                                    avatar: const Icon(Icons.attach_file, size: 16),
+                                    label: Text(strOf(f['name']), overflow: TextOverflow.ellipsis),
+                                    onPressed: () => openEventFile(f),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),

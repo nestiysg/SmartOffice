@@ -21,11 +21,10 @@ import 'calendar_test.dart' show FakeCalendarApi, FakeHolidayApi;
 import 'screens_test.dart' show FakeOfficeApi, freePlan, loadFonts, shot;
 
 /// A 10:00–11:00 event starting on [day] that repeats as [repeat].
-Map<String, dynamic> _ev(String day, Map<String, dynamic>? repeat, {String title = 'Stand-up'}) =>
-    newEvent(day: DateTime.parse(day), title: title)
-      ..['start'] = '10:00'
-      ..['end'] = '11:00'
-      ..['repeat'] = repeat;
+Map<String, dynamic> _ev(String day, Map<String, dynamic>? repeat, {String title = 'Stand-up'}) => newEvent(day: DateTime.parse(day), title: title)
+  ..['start'] = '10:00'
+  ..['end'] = '11:00'
+  ..['repeat'] = repeat;
 
 /// The days in November 2026 an occurrence of [e] starts on.
 List<int> _novDays(Map e) => [
@@ -44,8 +43,25 @@ void main() {
     expect(_novDays(_ev('2026-11-02', {'freq': 'daily', 'interval': 3})), [2, 5, 8, 11, 14, 17, 20, 23, 26, 29]);
     // every Monday; Mondays and Wednesdays every other week
     expect(_novDays(_ev('2026-11-02', {'freq': 'weekly'})), [2, 9, 16, 23, 30]);
-    expect(_novDays(_ev('2026-11-02', {'freq': 'weekly', 'interval': 2, 'days': [1, 3]})), [2, 4, 16, 18, 30]);
-    expect(_novDays(_ev('2026-11-02', {'freq': 'weekly', 'days': [1, 2, 3, 4, 5]})).length, 21);
+    expect(
+      _novDays(
+        _ev('2026-11-02', {
+          'freq': 'weekly',
+          'interval': 2,
+          'days': [1, 3],
+        }),
+      ),
+      [2, 4, 16, 18, 30],
+    );
+    expect(
+      _novDays(
+        _ev('2026-11-02', {
+          'freq': 'weekly',
+          'days': [1, 2, 3, 4, 5],
+        }),
+      ).length,
+      21,
+    );
     // monthly on day 31: months without one are skipped
     final d31 = _ev('2026-10-31', {'freq': 'monthly'});
     expect(startsOn(d31, DateTime(2026, 11, 30)), isFalse);
@@ -69,14 +85,40 @@ void main() {
 
   test('labels and the RRULE for invitations', () {
     expect(repeatLabel(_ev('2026-11-02', {'freq': 'weekly'})), 'Every week on Mon');
-    expect(repeatLabel(_ev('2026-11-02', {'freq': 'weekly', 'days': [1, 2, 3, 4, 5]})), 'Every week on weekdays');
-    expect(repeatLabel(_ev('2026-11-02', {'freq': 'weekly', 'interval': 2, 'days': [1, 3]})), 'Every 2 weeks on Mon, Wed');
+    expect(
+      repeatLabel(
+        _ev('2026-11-02', {
+          'freq': 'weekly',
+          'days': [1, 2, 3, 4, 5],
+        }),
+      ),
+      'Every week on weekdays',
+    );
+    expect(
+      repeatLabel(
+        _ev('2026-11-02', {
+          'freq': 'weekly',
+          'interval': 2,
+          'days': [1, 3],
+        }),
+      ),
+      'Every 2 weeks on Mon, Wed',
+    );
     expect(repeatLabel(_ev('2026-11-02', {'freq': 'monthly', 'by': 'weekday'})), 'Every month on the first Monday');
     expect(repeatLabel(_ev('2026-11-30', {'freq': 'monthly', 'by': 'lastWeekday'})), 'Every month on the last Monday');
     expect(repeatLabel(_ev('2026-11-16', {'freq': 'monthly', 'until': '2027-03-16'})), 'Every month on day 16 until 16 Mar 2027');
     expect(repeatLabel(_ev('2026-11-16', {'freq': 'daily', 'interval': 3})), 'Every 3 days');
 
-    expect(repeatRule(_ev('2026-11-02', {'freq': 'weekly', 'interval': 2, 'days': [1, 3]})), 'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE');
+    expect(
+      repeatRule(
+        _ev('2026-11-02', {
+          'freq': 'weekly',
+          'interval': 2,
+          'days': [1, 3],
+        }),
+      ),
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE',
+    );
     expect(repeatRule(_ev('2026-11-19', {'freq': 'monthly', 'by': 'weekday'})), 'FREQ=MONTHLY;BYDAY=3TH');
     expect(repeatRule(_ev('2026-11-30', {'freq': 'monthly', 'by': 'lastWeekday'})), 'FREQ=MONTHLY;BYDAY=-1MO');
     expect(repeatRule(_ev('2026-11-16', {'freq': 'monthly'})), 'FREQ=MONTHLY;BYMONTHDAY=16');
@@ -88,9 +130,10 @@ void main() {
     final e = _ev('2026-11-02', {'freq': 'weekly'});
     setOccurrenceStatus(e, '2026-11-09', EventStatus.cancelled);
     setOccurrenceStatus(e, '2026-11-16', EventStatus.done);
+    setOccurrenceStatus(e, '2026-11-23', EventStatus.rescheduled);
     final inv = eventForInvite(e);
     expect(inv['rrule'], 'FREQ=WEEKLY;BYDAY=MO');
-    expect(inv['exdates'], ['2026-11-09']); // a completed date stays in the series
+    expect(inv['exdates'], ['2026-11-09']); // completed and moved dates stay in the series; only cancelled ones go
     expect(inv.containsKey('tz'), isFalse); // time zone unknown
     deviceTimeZone = 'Asia/Singapore';
     addTearDown(() => deviceTimeZone = '');

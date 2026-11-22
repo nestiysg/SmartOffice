@@ -7,6 +7,7 @@ import '../office/office_doc.dart';
 import '../office/page_layout.dart';
 import '../office/page_painter.dart';
 import '../office/photo_cache.dart';
+import '../modules/home/new_sheet.dart' show NewOfficeButton;
 import 'fairy.dart';
 
 // The building blocks of the home-style screens: big rounded cards, pill chips with
@@ -37,7 +38,15 @@ class PillChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? AppColors.soft : AppColors.card,
         borderRadius: BorderRadius.circular(23),
-        boxShadow: selected ? null : [BoxShadow(color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.3 : 0.08), blurRadius: 10, offset: const Offset(0, 3))],
+        boxShadow: selected
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.3 : 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -51,7 +60,10 @@ class PillChip extends StatelessWidget {
               children: [
                 SizedBox(width: 30, height: 30, child: icon),
                 const SizedBox(width: 8),
-                Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep)),
+                Text(
+                  label,
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep),
+                ),
               ],
             ),
           ),
@@ -154,9 +166,18 @@ class TearCalendar extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(top, style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A))),
-                    Text(big, style: TextStyle(fontFamily: kHeadingFont, fontSize: 34 * s, height: 1, fontWeight: FontWeight.w900, color: const Color(0xFF2E7D32))),
-                    Text(bottom, style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A))),
+                    Text(
+                      top,
+                      style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A)),
+                    ),
+                    Text(
+                      big,
+                      style: TextStyle(fontFamily: kHeadingFont, fontSize: 34 * s, height: 1, fontWeight: FontWeight.w900, color: const Color(0xFF2E7D32)),
+                    ),
+                    Text(
+                      bottom,
+                      style: TextStyle(fontSize: 9 * s, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: const Color(0xFF5C607A)),
+                    ),
                   ],
                 ),
               ),
@@ -291,7 +312,12 @@ class FeatureCard extends StatelessWidget {
                   Text(title, style: heading(19.5), maxLines: 3, overflow: TextOverflow.ellipsis),
                   if (subtitle != null) ...[
                     const SizedBox(height: 8),
-                    Text.rich(subtitle!, style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.35), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text.rich(
+                      subtitle!,
+                      style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.35),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ],
               ),
@@ -355,7 +381,13 @@ class CoverTile extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.35 : 0.08), blurRadius: 8, offset: const Offset(0, 2))],
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.35 : 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -373,7 +405,10 @@ class CoverTile extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))],
                         ),
-                        child: Text(badge!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF222634))),
+                        child: Text(
+                          badge!,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF222634)),
+                        ),
                       ),
                     ),
                   if (menu != null) Positioned(right: 4, top: 4, child: menu!),
@@ -381,10 +416,20 @@ class CoverTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.deep)),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.deep),
+            ),
             if (subtitle.isNotEmpty) ...[
               const SizedBox(height: 2),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AppColors.muted)),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
             ],
           ],
         ),
@@ -421,7 +466,9 @@ class NestiyCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = kPastels[pickFor(seed, kPastels.length)];
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+      ),
       child: LayoutBuilder(
         builder: (_, c) => Stack(
           children: [
@@ -463,7 +510,10 @@ class PagePreview extends StatelessWidget {
                     maxHeight: w * kPageH / kPageW,
                     child: Transform.translate(
                       offset: Offset(-w * 0.05, -w * 0.035),
-                      child: CustomPaint(size: Size(w, w * kPageH / kPageW), painter: PagePainter(kind: kind, page: pages.first, images: PhotoCache.instance.images)),
+                      child: CustomPaint(
+                        size: Size(w, w * kPageH / kPageW),
+                        painter: PagePainter(kind: kind, page: pages.first, images: PhotoCache.instance.images),
+                      ),
                     ),
                   );
                 },
@@ -500,7 +550,10 @@ class PromoCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(color: AppColors.soft, borderRadius: BorderRadius.circular(22)),
-                    child: Text(action, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep)),
+                    child: Text(
+                      action,
+                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep),
+                    ),
                   ),
                 ],
               ),
@@ -533,7 +586,14 @@ class SearchPill extends StatelessWidget {
           children: [
             Icon(Icons.search_rounded, size: 24, color: AppColors.deep),
             const SizedBox(width: 10),
-            Flexible(child: Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.deep))),
+            Flexible(
+              child: Text(
+                hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.deep),
+              ),
+            ),
           ],
         ),
       ),
@@ -640,8 +700,19 @@ class TileMenu extends StatelessWidget {
 
 /// A tab's header, as in My Wallet: the official Nestiy logo, then the title and any actions.
 class ScreenHeader extends StatelessWidget {
-  const ScreenHeader(this.title, {super.key, this.leading, this.trailing, this.expandTrailing = false, this.padding = const EdgeInsets.fromLTRB(18, 14, 12, 6)});
+  const ScreenHeader(
+    this.title, {
+    super.key,
+    this.leading,
+    this.trailing,
+    this.expandTrailing = false,
+    this.newOffice = true,
+    this.padding = const EdgeInsets.fromLTRB(18, 14, 8, 6),
+  });
   final String title;
+
+  /// The "new Office" button at the end (on every tab).
+  final bool newOffice;
 
   /// Before the logo (for example a back button).
   final Widget? leading;
@@ -661,9 +732,15 @@ class ScreenHeader extends StatelessWidget {
           ?leading,
           SvgPicture.asset('assets/images/logo.svg', height: 30, key: const ValueKey('header-logo')),
           const SizedBox(width: 10),
-          if (expandTrailing) Text(title, style: heading(22)) else Expanded(child: Text(title, style: heading(22), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (expandTrailing)
+            Text(title, style: heading(22))
+          else
+            Expanded(
+              child: Text(title, style: heading(22), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
           if (t != null && expandTrailing) ...[const SizedBox(width: 12), Expanded(child: t)],
           if (t != null && !expandTrailing) t,
+          if (newOffice) const NewOfficeButton(),
         ],
       ),
     );

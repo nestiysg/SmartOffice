@@ -166,8 +166,7 @@ class MinutesForm {
     final pages = itemPages(item);
     final out = <Map<String, dynamic>>[];
     for (final i in _currentPages(item)) {
-      final objs = pageObjects(pages[i]).where((o) => _blockTypes.contains(o['type'])).toList()
-        ..sort((a, b) => numOr(a['y'], 0).compareTo(numOr(b['y'], 0)));
+      final objs = pageObjects(pages[i]).where((o) => _blockTypes.contains(o['type'])).toList()..sort((a, b) => numOr(a['y'], 0).compareTo(numOr(b['y'], 0)));
       out.addAll(objs);
     }
     return out;
@@ -213,8 +212,7 @@ class MinutesForm {
           final header = o['header'] == true;
           final cols = listOf(o['colW']).length;
           final names = [
-            for (var c = 0; c < cols; c++)
-              header && c < cells[0].length && cells[0][c].trim().isNotEmpty ? cells[0][c].trim() : 'Column ${c + 1}',
+            for (var c = 0; c < cols; c++) header && c < cells[0].length && cells[0][c].trim().isNotEmpty ? cells[0][c].trim() : 'Column ${c + 1}',
           ];
           final numberCol = names.indexOf('#');
           final data = cells.skip(header ? 1 : 0).toList();

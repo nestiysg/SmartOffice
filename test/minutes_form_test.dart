@@ -83,7 +83,9 @@ void main() {
 
   test('laying out an untouched template again changes nothing', () {
     final item = minutes();
-    List<List<double>> ys() => [for (final p in itemPages(item)) [for (final o in pageObjects(p)) numOr(o['y'], 0)]];
+    List<List<double>> ys() => [
+      for (final p in itemPages(item)) [for (final o in pageObjects(p)) numOr(o['y'], 0)],
+    ];
     final before = ys();
     MinutesForm.read(item).apply();
     expect(ys(), before);
@@ -98,7 +100,12 @@ void main() {
   });
 
   test('list markers', () {
-    Map<String, dynamic> list(bool ordered, String? style) => {'type': 'list', 'ordered': ordered, 'listStyle': ?style, 'items': ['a', 'b', 'c', 'd']};
+    Map<String, dynamic> list(bool ordered, String? style) => {
+      'type': 'list',
+      'ordered': ordered,
+      'listStyle': ?style,
+      'items': ['a', 'b', 'c', 'd'],
+    };
     expect(listMarker(list(true, null), 3), '4.');
     expect(listMarker(list(true, 'paren'), 0), '1)');
     expect(listMarker(list(true, 'lower-alpha'), 27), 'ab.');

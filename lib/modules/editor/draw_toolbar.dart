@@ -51,15 +51,7 @@ class DrawSettings {
 
 /// Colours, sizes and shapes for the tool that is on, shown above the toolbar.
 class DrawOptionsBar extends StatelessWidget {
-  const DrawOptionsBar({
-    super.key,
-    required this.settings,
-    required this.onChanged,
-    this.scale = 1,
-    this.onScale,
-    this.areaPoints = 0,
-    this.onFinishArea,
-  });
+  const DrawOptionsBar({super.key, required this.settings, required this.onChanged, this.scale = 1, this.onScale, this.areaPoints = 0, this.onFinishArea});
   final DrawSettings settings;
   final VoidCallback onChanged;
 
@@ -119,10 +111,7 @@ class DrawOptionsBar extends StatelessWidget {
                 tooltip: 'Drawing scale',
                 onSelected: onScale,
                 itemBuilder: (_) => [for (final k in kScales) PopupMenuItem(value: k, child: Text(k == 1 ? 'Actual size' : '1 : $k'))],
-                child: Chip(
-                  avatar: const Icon(Icons.aspect_ratio, size: 16),
-                  label: Text(scale == 1 ? 'Actual size' : '1 : $scale'),
-                ),
+                child: Chip(avatar: const Icon(Icons.aspect_ratio, size: 16), label: Text(scale == 1 ? 'Actual size' : '1 : $scale')),
               ),
             ],
           ),
@@ -144,10 +133,7 @@ class DrawOptionsBar extends StatelessWidget {
               ],
             )
           else
-            Text(
-              s.measureArea ? 'Tap each corner of the area.' : 'Drag from one end to the other.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
+            Text(s.measureArea ? 'Tap each corner of the area.' : 'Drag from one end to the other.', style: TextStyle(color: AppColors.muted, fontSize: 12)),
         ],
       ),
     );
@@ -229,10 +215,7 @@ class DrawOptionsBar extends StatelessWidget {
                 )
               else
                 Expanded(
-                  child: Text(
-                    'Rub over a drawing to erase it.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 13),
-                  ),
+                  child: Text('Rub over a drawing to erase it.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                 ),
               Container(width: 1, height: 26, color: AppColors.line, margin: const EdgeInsets.symmetric(horizontal: 6)),
               for (var i = 0; i < widths.length; i++)

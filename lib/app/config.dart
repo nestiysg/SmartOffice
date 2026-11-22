@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
 /// App-wide settings. The app talks to the same PHP API (and so the same
-/// accounts and Offices) as the Smart Office website.
+/// accounts and Offices) as the My Office website.
 class AppConfig {
   AppConfig._();
 
@@ -27,5 +27,5 @@ class AppConfig {
   static bool get appleSignInAvailable => Platform.isIOS;
 
   /// Sent as `X-Nestiy-Device` so people can tell their signed-in devices apart.
-  static String get deviceLabel => Platform.isIOS ? 'Smart Office for iPhone' : 'Smart Office for Android';
+  static String get deviceLabel => Platform.isIOS ? 'My Office for iPhone' : 'My Office for Android';
 }

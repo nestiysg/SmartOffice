@@ -17,7 +17,6 @@ import 'package:smart_office/models/user.dart';
 import 'package:smart_office/modules/calendar/calendar_page.dart';
 import 'package:smart_office/modules/editor/item_editor_page.dart';
 import 'package:smart_office/modules/home/home_shell.dart';
-import 'package:smart_office/modules/minutes/ask_nestiy_sheet.dart';
 import 'package:smart_office/modules/minutes/meeting_wizard_page.dart';
 import 'package:smart_office/modules/minutes/share_minutes_page.dart';
 import 'package:smart_office/modules/office/office_page.dart';
@@ -28,6 +27,7 @@ import 'package:smart_office/office/drawing.dart';
 import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
+import 'package:smart_office/record/nestiy_record_page.dart';
 import 'package:smart_office/services/auth_service.dart';
 import 'package:smart_office/services/calendar_api.dart';
 import 'package:smart_office/services/holiday_api.dart';
@@ -59,11 +59,9 @@ class _StoreOfficeApi extends OfficeApi {
     _docs.putIfAbsent(id, () {
       final o = switch (id) {
         'wp_1' => _sampleOffice(),
-        'wp_2' => newOffice('Client projects')
-          ..['items'] = [
-            createMinutesItem('Client kick-off — Acme', DateTime(2026, 10, 9, 14), kMinutesTemplates[1]),
-            newItem(ItemKind.note, 'Acme brief'),
-          ],
+        'wp_2' => newOffice(
+          'Client projects',
+        )..['items'] = [createMinutesItem('Client kick-off — Acme', DateTime(2026, 10, 9, 14), kMinutesTemplates[1]), newItem(ItemKind.note, 'Acme brief')],
         'wp_3' => newOffice('New office fit-out')..['items'] = [_sampleDesign()..['name'] = 'Pantry layout'],
         _ => newOffice('Home & family')..['items'] = [newItem(ItemKind.note, 'Weekend plans')],
       };
@@ -85,8 +83,7 @@ const _devices = [
 
 /* ---------------- sample data ---------------- */
 
-List<Map<String, dynamic>> _tables(Map<String, dynamic> item) =>
-    itemPages(item).expand(pageObjects).where((o) => o['type'] == 'table').toList();
+List<Map<String, dynamic>> _tables(Map<String, dynamic> item) => itemPages(item).expand(pageObjects).where((o) => o['type'] == 'table').toList();
 
 Map<String, dynamic> _sampleMinutes() {
   final m = createMinutesItem('Weekly team sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first);
@@ -153,8 +150,16 @@ Map<String, dynamic> _sampleNote() {
   final star = newShape(ShapeKind.ellipse, const Offset(78, 70 + 34 * 19), const Offset(330, 70 + 34 * 21.5), color: '#7b4fd6', width: 3);
   objs.add(star);
   final txt = <String, dynamic>{
-    'id': newId('text'), 'type': 'text', 'x': 100.0, 'y': 70.0 + 34 * 19 + 22, 'w': 220.0, 'h': 40.0,
-    'text': 'Sign the lease by 1 Nov!', 'fontSize': 18, 'color': '#7b4fd6', 'bold': true,
+    'id': newId('text'),
+    'type': 'text',
+    'x': 100.0,
+    'y': 70.0 + 34 * 19 + 22,
+    'w': 220.0,
+    'h': 40.0,
+    'text': 'Sign the lease by 1 Nov!',
+    'fontSize': 18,
+    'color': '#7b4fd6',
+    'bold': true,
   };
   objs.add(txt);
   return note;
@@ -170,7 +175,16 @@ Map<String, dynamic> _sampleDesign() {
     ..add(room(460, 120, 250, 300, 'rgba(140,233,154,0.22)'))
     ..add(room(80, 420, 630, 260, 'rgba(255,212,59,0.16)'));
   Map<String, dynamic> label(String t, double x, double y) => {
-    'id': newId('text'), 'type': 'text', 'x': x, 'y': y, 'w': 220.0, 'h': 30.0, 'text': t, 'fontSize': 18, 'color': '#0f241a', 'bold': true,
+    'id': newId('text'),
+    'type': 'text',
+    'x': x,
+    'y': y,
+    'w': 220.0,
+    'h': 30.0,
+    'text': t,
+    'fontSize': 18,
+    'color': '#0f241a',
+    'bold': true,
   };
   objs
     ..add(label('Open office', 200, 250))
@@ -228,7 +242,8 @@ Map<String, dynamic> _sampleOffice() {
   final key = collectMinutes(minutes).tasks.first.key;
   minutes['supportReports'] = {
     key: {
-      'markdown': '## Next steps for the office move\n\n'
+      'markdown':
+          '## Next steps for the office move\n\n'
           '**Goal:** movers booked by **24 Oct**, move on **12–14 Dec**.\n\n'
           '### Steps\n'
           '1. Ask 3 moving companies for a quote (volume: ~25 desks, 6 cabinets).\n'
@@ -313,11 +328,11 @@ void main() {
         await shot(tester, '01-home');
       });
 
-      testWidgets('02 office', (tester) async {
-        final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
-        await shot(tester, '02-office');
-        await tester.pump(const Duration(seconds: 3));
+      testWidgets('02 notes', (tester) async {
+        await pump(tester, const HomeShell());
+        await tester.tap(find.byKey(const ValueKey('tab-notes')));
+        await tester.pumpAndSettle();
+        await shot(tester, '02-notes');
       });
 
       testWidgets('03 minutes wizard', (tester) async {
@@ -344,18 +359,17 @@ void main() {
         await tester.pump(const Duration(seconds: 3));
       });
 
-      testWidgets('05 ask nestiy', (tester) async {
-        final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
-        final minutes = officeItems(office).first;
-        final session = sessionFor(tester, office);
-        Get.to(() => ShareMinutesPage(session: session, itemId: minutes['id'] as String));
+      testWidgets('05 nestiy record', (tester) async {
+        await pump(tester, const HomeShell());
+        await tester.tap(find.byKey(const ValueKey('tab-minutes')));
         await tester.pumpAndSettle();
-        final task = collectMinutes(minutes).tasks.first;
-        showAskNestiy(tester.element(find.byType(ShareMinutesPage)), session: session, itemId: minutes['id'] as String, task: task);
+        askWhoIsTalking('Good morning everyone. Shall we start with the launch budget?', suggestion: 'Person 1');
         await tester.pumpAndSettle();
-        await shot(tester, '05-ask-nestiy');
-        await tester.pump(const Duration(seconds: 3));
+        await tester.enterText(find.byKey(const ValueKey('who-name')), 'Priya');
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await shot(tester, '05-nestiy-record');
       });
 
       testWidgets('06 calendar', (tester) async {
@@ -391,7 +405,6 @@ void main() {
         await shot(tester, '08-design');
         await tester.pump(const Duration(seconds: 3));
       });
-
 
       testWidgets('09 dark', (tester) async {
         Get.find<ThemeController>().set(ThemeChoice.dark);

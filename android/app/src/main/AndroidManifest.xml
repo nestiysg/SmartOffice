@@ -2,7 +2,7 @@
     <!-- Talks to the Nestiy website API (debug builds add this automatically; release builds need it). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Smart Office"
+        android:label="My Office"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -26,7 +26,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- The website's "Back to the Smart Office app" button after buying a plan. -->
+            <!-- The website's "Back to the My Office app" button after buying a plan. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

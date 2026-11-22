@@ -152,7 +152,9 @@ class _AskNestiyState extends State<_AskNestiy> {
               children: [
                 Nestiy(_busy ? NestiyPose.thinking : (report != null ? NestiyPose.celebrate : NestiyPose.idea), size: 64),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Ask Nestiy', style: heading(22, weight: FontWeight.w900))),
+                Expanded(
+                  child: Text('Ask Nestiy', style: heading(22, weight: FontWeight.w900)),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -162,7 +164,10 @@ class _AskNestiyState extends State<_AskNestiy> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(t.text, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep)),
+                  Text(
+                    t.text,
+                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                  ),
                   if (t.owner.isNotEmpty || t.dueText.isNotEmpty)
                     Text(
                       [if (t.owner.isNotEmpty) 'Owner: ${t.owner}', if (t.dueText.isNotEmpty) 'Due: ${t.dueText}'].join('  ·  '),
@@ -209,11 +214,7 @@ class _AskNestiyState extends State<_AskNestiy> {
                   decoration: BoxDecoration(color: AppColors.errorFill, borderRadius: BorderRadius.circular(14)),
                   child: Text(_error!, style: TextStyle(color: AppColors.danger)),
                 ),
-              FilledButton.icon(
-                onPressed: _ask,
-                icon: const Icon(Icons.auto_awesome),
-                label: Text(report != null ? 'Ask again' : 'Ask Nestiy'),
-              ),
+              FilledButton.icon(onPressed: _ask, icon: const Icon(Icons.auto_awesome), label: Text(report != null ? 'Ask again' : 'Ask Nestiy')),
               const SizedBox(height: 6),
               Text(
                 emailRe.hasMatch(t.email)
@@ -225,8 +226,7 @@ class _AskNestiyState extends State<_AskNestiy> {
             if (report != null && !_busy) ...[
               const Divider(height: 32),
               Text('Nestiy’s report', style: heading(18)),
-              if (report['sentTo'] != null)
-                Text('Emailed to ${report['sentTo']}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+              if (report['sentTo'] != null) Text('Emailed to ${report['sentTo']}', style: TextStyle(color: AppColors.muted, fontSize: 13)),
               const SizedBox(height: 8),
               MarkdownBody(
                 data: (report['markdown'] as String?) ?? 'This report was written on the website. Open the minutes there to read it.',

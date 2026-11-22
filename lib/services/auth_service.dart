@@ -18,7 +18,7 @@ import 'office_api.dart';
 import '../app/config.dart';
 import '../models/user.dart';
 
-/// The signed-in Smart Office account. Same accounts as the website: sign-in
+/// The signed-in My Office account. Same accounts as the website: sign-in
 /// goes through `api/auth.php`, which returns a token for the app.
 class AuthService extends GetxService with WidgetsBindingObserver {
   AuthService(this.api);
@@ -202,11 +202,7 @@ class AuthService extends GetxService with WidgetsBindingObserver {
     final cfg = await api.get('auth', 'config');
     final clientId = (cfg['googleClientId'] as String?) ?? '';
     if (clientId.isEmpty) throw ApiException('Google sign-in is not set up on the Nestiy website yet.');
-    _google = GoogleSignIn(
-      scopes: const ['email', 'profile'],
-      clientId: Platform.isIOS ? AppConfig.googleIosClientId : null,
-      serverClientId: clientId,
-    );
+    _google = GoogleSignIn(scopes: const ['email', 'profile'], clientId: Platform.isIOS ? AppConfig.googleIosClientId : null, serverClientId: clientId);
     return _google!;
   }
 

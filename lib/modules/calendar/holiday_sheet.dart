@@ -179,7 +179,10 @@ class _HolidaySheetState extends State<_HolidaySheet> {
 
   Widget _header(String t) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-    child: Text(t, style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: 13)),
+    child: Text(
+      t,
+      style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: 13),
+    ),
   );
 
   Widget _tile(Country c) => ListTile(
@@ -190,6 +193,5 @@ class _HolidaySheetState extends State<_HolidaySheet> {
   );
 
   /// 🇸🇬 from "SG".
-  static String _flag(String code) =>
-      code.length == 2 ? String.fromCharCodes(code.toUpperCase().codeUnits.map((u) => 0x1F1E6 + u - 65)) : '🏳️';
+  static String _flag(String code) => code.length == 2 ? String.fromCharCodes(code.toUpperCase().codeUnits.map((u) => 0x1F1E6 + u - 65)) : '🏳️';
 }

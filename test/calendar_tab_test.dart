@@ -93,10 +93,18 @@ void main() {
     expect(find.text('All calendars'), findsOneWidget);
     expect(find.byKey(const ValueKey('week-view')), findsOneWidget);
     expect(find.text('Your calendars'), findsNothing);
-    // today in the week view, and both calendars' events coming up
-    expect(find.text('Today'), findsOneWidget);
+    // today on top and in the week view, and both calendars' events coming up
+    expect(find.text('Today'), findsNWidgets(2));
     expect(find.text('STT meeting'), findsWidgets);
     expect(find.text('Acme handover'), findsWidgets);
+    // today on top, then the week, then coming up under date titles
+    expect(tester.getTopLeft(find.text('Today').first).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('week-view'))).dy));
+    await tester.dragUntilVisible(find.text('Coming up'), find.byType(ListView).first, const Offset(0, -200));
+    expect(
+      find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('date-title-'), skipOffstage: false),
+      findsWidgets,
+    );
+    await tester.dragUntilVisible(find.text('All calendars'), find.byType(ListView).first, const Offset(0, 200));
     await shot(tester, 'calendar_tab');
 
     await tester.tap(find.byKey(const ValueKey('calendar-picker')));
@@ -138,7 +146,7 @@ void main() {
     // a calendar that no longer exists falls back to all of them
     SharedPreferences.setMockInitialValues({AppPrefs.calendarKey: 'wp_9/gone'});
     await AppPrefs.init();
-    expect(ShellController().tab.value, HomeTab.offices);
+    expect(ShellController().tab.value, HomeTab.calendar);
     await tester.pumpWidget(const SizedBox());
     await pump(tester);
     expect(find.text('All calendars'), findsOneWidget);

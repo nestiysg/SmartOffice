@@ -15,17 +15,17 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "store" / "raw"
 OUT = ROOT / "store" / "appstore"
-# Green, the Nestiy character Smart Office uses (owner's choice, Nov 2026)
-POSES = ROOT / "brand" / "green" / "png"
+# Eggi, the Nestiy character My Office uses (owner's choice, Nov 2026)
+POSES = ROOT / "brand" / "eggi" / "png"
 FONT = ROOT / "assets" / "fonts"
 
 # file -> (headline, subline, Nestiy pose)
 SHOTS = {
-    "01-home": ("Your whole office\nin one place", "Search, what's coming up and your Offices", "hello"),
-    "02-office": ("Minutes, notes\nand designs together", "One Office for each team or project", "celebrate"),
+    "01-home": ("Today, your week\nand what's next", "Every calendar of every Office", "hello"),
+    "02-notes": ("Notes for\neach Office", "Pick an Office, find any note", "celebrate"),
     "03-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
     "04-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
-    "05-ask-nestiy": ("Ask Nestiy\nfor next steps", "Drafts, checklists and research for any task", "idea"),
+    "05-nestiy-record": ("Nestiy writes\nthe minutes", "Who said what, heard on your iPhone", "talking"),
     "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "christmas"),
     "07-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
     "08-design": ("Measure rooms\nand layouts", "Lengths, areas and quick calculations", "pointing"),
@@ -112,7 +112,7 @@ def frame(device, name):
 
     # Nestiy under the caption, sitting on the screen's top edge
     n = cfg["nestiy"]
-    pic = Image.open(POSES / f"green-{pose}.png").convert("RGBA")
+    pic = Image.open(POSES / f"eggi-{pose}.png").convert("RGBA")
     pic = pic.crop(pic.getbbox())
     pic.thumbnail((n, n), Image.LANCZOS)
     ny = sub_bottom + int(cfg["h2"] * 0.4)

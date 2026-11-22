@@ -22,7 +22,55 @@ import '../home/nav.dart';
 import '../home/search_page.dart';
 import '../office/office_page.dart';
 
-/// The home screen ("My Offices"): search, what's coming up, the Offices, Nestiy's
+/// Older accounts and Google / Apple sign-ups have no country yet: ask once.
+Future<void> askCountry() async {
+  final auth = Get.find<AuthService>();
+  final u = auth.user.value;
+  if (u == null || u.guest || u.country.isNotEmpty) return;
+  String? country = deviceCountry();
+  await Get.dialog<void>(
+    barrierDismissible: false,
+    barrierColor: kDialogBarrier,
+    StatefulBuilder(
+      builder: (ctx, setLocal) => AlertDialog(
+        icon: const Nestiy(NestiyPose.hello, size: 96),
+        title: const Text('Where are you based?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Your country goes with your account, so calendars can show your public holidays.'),
+            const SizedBox(height: 14),
+            CountryField(value: country, onChanged: (c) => setLocal(() => country = c)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              final c = country;
+              if (c == null || c.isEmpty) return;
+              try {
+                await auth.updateCountry(c);
+                Get.back();
+              } on ApiException catch (e) {
+                if (e.isOutdatedServer) {
+                  // The website isn't updated yet: use the country on this phone for now
+                  // (and ask again once the website can keep it).
+                  auth.user.value = auth.user.value?.copyWith(country: c);
+                  Get.back();
+                } else {
+                  showMessage(e.message, error: true);
+                }
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The Offices page (from the Me tab): search, what's coming up, the Offices, Nestiy's
 /// tips and the items worked on last. Everything this account has saved, on the
 /// website or in the app.
 class OfficesPage extends StatefulWidget {
@@ -47,54 +95,6 @@ class _OfficesPageState extends State<OfficesPage> {
   void initState() {
     super.initState();
     _load();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _askCountry());
-  }
-
-  /// Older accounts and Google / Apple sign-ups have no country yet: ask once.
-  Future<void> _askCountry() async {
-    final u = _auth.user.value;
-    if (u == null || u.guest || u.country.isNotEmpty || !mounted) return;
-    String? country = deviceCountry();
-    await Get.dialog<void>(
-      barrierDismissible: false,
-      barrierColor: kDialogBarrier,
-      StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          icon: const Nestiy(NestiyPose.hello, size: 96),
-          title: const Text('Where are you based?'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Your country goes with your account, so calendars can show your public holidays.'),
-              const SizedBox(height: 14),
-              CountryField(value: country, onChanged: (c) => setLocal(() => country = c)),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                final c = country;
-                if (c == null || c.isEmpty) return;
-                try {
-                  await _auth.updateCountry(c);
-                  Get.back();
-                } on ApiException catch (e) {
-                  if (e.isOutdatedServer) {
-                    // The website isn't updated yet: use the country on this phone for now
-                    // (and ask again once the website can keep it).
-                    _auth.user.value = _auth.user.value?.copyWith(country: c);
-                    Get.back();
-                  } else {
-                    showMessage(e.message, error: true);
-                  }
-                }
-              },
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _load() async {
@@ -111,10 +111,7 @@ class _OfficesPageState extends State<OfficesPage> {
   }
 
   Future<void> _delete(OfficeSummary o) async {
-    final ok = await confirmDialog(
-      'Delete Office?',
-      'Delete "${o.name}" and everything in it? This also removes it from the website and cannot be undone.',
-    );
+    final ok = await confirmDialog('Delete Office?', 'Delete "${o.name}" and everything in it? This also removes it from the website and cannot be undone.');
     if (!ok) return;
     try {
       final plan = await _officeApi.delete(o.id);
@@ -146,7 +143,7 @@ class _OfficesPageState extends State<OfficesPage> {
               return ListView(
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
-                  const ScreenHeader('Smart Office'),
+                  ScreenHeader('Offices', leading: Navigator.of(context).canPop() ? const BackButton() : null),
                   SearchPill(hint: 'Search notes, minutes, events', onTap: () => Get.to(() => const SearchPage())),
                   KindChips(
                     selected: _kind,
@@ -275,7 +272,10 @@ class _OfficesPageState extends State<OfficesPage> {
         title: '${soon.length} action item${soon.length == 1 ? '' : 's'}\ndue this week',
         subtitle: TextSpan(
           children: [
-            TextSpan(text: t.task.text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep)),
+            TextSpan(
+              text: t.task.text,
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.deep),
+            ),
             TextSpan(text: ' · due ${DateFormat('EEE d MMM').format(t.due!)}'),
           ],
         ),
@@ -346,7 +346,10 @@ class _OfficesPageState extends State<OfficesPage> {
 
   List<Widget> _officesGrid(List<OfficeSummary> offices) => [
     SectionTitle('All Offices', onMore: null, padding: const EdgeInsets.fromLTRB(22, 18, 18, 14)),
-    TileGrid(count: offices.length + 1, builder: (size, i) => i < offices.length ? _officeTile(offices[i], size: size) : _newOfficeTile(size: size)),
+    TileGrid(
+      count: offices.length + 1,
+      builder: (size, i) => i < offices.length ? _officeTile(offices[i], size: size) : _newOfficeTile(size: size),
+    ),
   ];
 
   List<Widget> _kindView(ItemKind kind) {
@@ -361,7 +364,10 @@ class _OfficesPageState extends State<OfficesPage> {
       if (items.isEmpty)
         NestiyMessage(pose: NestiyPose.sleeping, title: 'No ${kind.plural} yet', message: 'Open an Office and tap New to start one.')
       else
-        TileGrid(count: items.length, builder: (size, i) => _itemTile(items[i], size: size)),
+        TileGrid(
+          count: items.length,
+          builder: (size, i) => _itemTile(items[i], size: size),
+        ),
     ];
   }
 }

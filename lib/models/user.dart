@@ -1,4 +1,4 @@
-/// A Smart Office account, as returned by `auth.php` (`public_user()` on the server).
+/// A My Office account, as returned by `auth.php` (`public_user()` on the server).
 class AppUser {
   AppUser({
     required this.id,

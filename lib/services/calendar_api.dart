@@ -18,7 +18,9 @@ class CalendarApi {
       'calendar': calendar,
       'method': cancel ? 'CANCEL' : 'REQUEST',
       'event': event,
-      'recipients': [for (final g in guests) {'name': g.name, 'email': g.email}],
+      'recipients': [
+        for (final g in guests) {'name': g.name, 'email': g.email},
+      ],
       'note': note,
     }, const Duration(seconds: 90));
     List<String> strs(dynamic v) => (v as List? ?? const []).map((e) => e.toString()).toList();
