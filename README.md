@@ -20,14 +20,16 @@ It does not use Firebase, and it is a separate app from the Nestiy home app (`ne
   with each date's notes and attached files (`event['files']`, kept in the event, up to 4 MB each).
 - **Nestiy Record** (Minutes tab, and the mic button in minutes being written): listens to a meeting
   **on the phone**, tells the voices apart and asks "Who is talking?" for each new voice (skipped:
-  "Person 1", "Person 2"…). When recording stops, only the written conversation goes to the website's
-  AI (`minutes.php?action=summarise`), which writes the minutes professionally: a summary, the
+  "Person 1", "Person 2"…). The first box also asks the meeting language (English unless changed). With
+  **Improve accuracy with AI** on, the recording is packed as FLAC on the phone and sent to the website when
+  recording stops, where Gemini 2.5 Flash-Lite writes an accurate transcript with the names given (a few cents
+  per hour; nothing is kept). Then the website's AI (`minutes.php?action=summarise`) writes the minutes professionally: a summary, the
   discussion point by point (who raised what, who agreed), decisions and action items with owners and
   due dates, followed by the full conversation. Started from minutes already being written, it adds
   this after the current meeting and puts new speakers in the attendee list. Without the AI (guest,
   older website, error) it saves what each person said. The speech models (about 150 MB: Silero VAD,
-  Moonshine tiny English, NeMo TitaNet small) are downloaded once from the sherpa-onnx releases; no audio
-  leaves the phone. `test/nestiy_record_test.dart` can listen to real speech on a computer.
+  Moonshine tiny English, NeMo TitaNet small) are downloaded once from the sherpa-onnx releases; with the
+  switch off, no audio leaves the phone. `test/nestiy_record_test.dart` can listen to real speech on a computer.
 - **Notes, designs and meeting minutes**: pages look the same as on the website (same layout, font
   and wrapping). In the app you can:
   - type on the lines of a page (long text flows onto the next lines, as on the website),

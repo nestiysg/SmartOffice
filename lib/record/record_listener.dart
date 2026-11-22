@@ -1,16 +1,23 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:record/record.dart';
 
+import 'flac_encoder.dart';
 import 'record_engine.dart';
 
 /// Records from the microphone and listens in a background isolate (so the screen stays
 /// smooth). [phrases] gets each phrase as it is finished.
 class RecordListener {
-  RecordListener(this.files);
+  /// With [audioPath], the meeting is also kept there as raw 16 kHz 16-bit audio (paused
+  /// parts left out), to send to the website's AI for an accurate transcript.
+  RecordListener(this.files, {this.audioPath});
   final RecordModelFiles files;
+  final String? audioPath;
+  IOSink? _audio;
+  int audioBytes = 0;
 
   final _recorder = AudioRecorder();
   final _phrases = StreamController<HeardPhrase>.broadcast();
@@ -49,8 +56,13 @@ class RecordListener {
     final stream = await _recorder.startStream(
       const RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: kRecordSampleRate, numChannels: 1, noiseSuppress: true, autoGain: true),
     );
+    final path = audioPath;
+    if (path != null) _audio = File(path).openWrite();
     _mic = stream.listen((bytes) {
-      if (!paused) _toEngine?.send(TransferableTypedData.fromList([bytes]));
+      if (paused) return;
+      _toEngine?.send(TransferableTypedData.fromList([bytes]));
+      _audio?.add(bytes);
+      audioBytes += bytes.length;
     });
   }
 
@@ -69,6 +81,8 @@ class RecordListener {
     await _mic?.cancel();
     _mic = null;
     await _recorder.stop();
+    await _audio?.close();
+    _audio = null;
     final f = _finished = Completer<void>();
     _toEngine?.send('finish');
     await f.future.timeout(const Duration(seconds: 30), onTimeout: () {});
@@ -78,6 +92,8 @@ class RecordListener {
   Future<void> dispose() async {
     await _mic?.cancel();
     _mic = null;
+    await _audio?.close();
+    _audio = null;
     _isolate?.kill(priority: Isolate.immediate);
     _isolate = null;
     _fromEngine?.close();
@@ -126,4 +142,40 @@ Float32List pcm16ToFloat(Uint8List bytes) {
     out[i] = data.getInt16(i * 2, Endian.little) / 32768.0;
   }
   return out;
+}
+
+/// Makes a FLAC file of the raw recording at [pcmPath] in a background isolate (only the
+/// paths are sent to it). 16 kHz; long meetings (over about 40 MB) at 8 kHz to keep the
+/// upload small. Returns the file and its sample rate.
+Future<({String path, int sampleRate, int seconds})> encodeRecording(String pcmPath, String flacPath) async {
+  final done = ReceivePort();
+  final errors = ReceivePort();
+  try {
+    await Isolate.spawn(_encodeMain, (done.sendPort, pcmPath, flacPath), onError: errors.sendPort);
+    final r = await Future.any([done.first, errors.first.then((e) => 'error: ${e is List && e.isNotEmpty ? e.first : e}')]);
+    if (r is! List) throw StateError('$r');
+    return (path: flacPath, sampleRate: r[0] as int, seconds: r[1] as int);
+  } finally {
+    done.close();
+    errors.close();
+  }
+}
+
+Future<void> _encodeMain((SendPort, String, String) args) async {
+  final (reply, pcmPath, flacPath) = args;
+  try {
+    final raw = await File(pcmPath).readAsBytes();
+    var pcm = Int16List.sublistView(raw, 0, raw.length & ~1);
+    final seconds = pcm.length ~/ kRecordSampleRate;
+    var rate = kRecordSampleRate;
+    // about 0.6 of raw at 16 kHz: over ~40 MB, halve the rate
+    if (raw.length * 0.62 > 40 * 1024 * 1024) {
+      pcm = halveRate(pcm);
+      rate = kRecordSampleRate ~/ 2;
+    }
+    await File(flacPath).writeAsBytes(encodeFlac(pcm, sampleRate: rate));
+    reply.send([rate, seconds]);
+  } catch (e) {
+    reply.send('error: $e');
+  }
 }

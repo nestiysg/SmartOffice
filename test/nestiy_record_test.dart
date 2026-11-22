@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import 'package:smart_office/office/page_edits.dart';
 import 'package:smart_office/office/page_layout.dart';
 import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/record/nestiy_record_page.dart';
+import 'package:smart_office/record/flac_encoder.dart';
 import 'package:smart_office/record/record_engine.dart';
 import 'package:smart_office/record/record_listener.dart';
 
@@ -126,6 +128,28 @@ void main() {
     }
   });
 
+  test('the recording is packed as FLAC in a background isolate, smaller than the raw audio', () async {
+    final dir = Directory.systemTemp.createTempSync('nestiy-flac');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // 6 seconds of a gliding tone with a little noise, like speech-ish audio
+    final n = 6 * 16000;
+    final pcm = Int16List(n);
+    var seed = 7;
+    for (var i = 0; i < n; i++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      pcm[i] = (8000 * math.sin(i * (0.02 + i / n * 0.05)) + (seed % 200) - 100).round();
+    }
+    final raw = File('${dir.path}/a.pcm')..writeAsBytesSync(pcm.buffer.asUint8List());
+    final r = await encodeRecording(raw.path, '${dir.path}/a.flac');
+    final flac = File(r.path).readAsBytesSync();
+    expect(String.fromCharCodes(flac.sublist(0, 4)), 'fLaC');
+    expect(r.sampleRate, 16000);
+    expect(r.seconds, 6);
+    expect(flac.length, lessThan(raw.lengthSync()));
+    // halving the rate keeps the length right
+    expect(halveRate(pcm).length, n ~/ 2);
+  });
+
   test('16-bit audio becomes -1…1', () {
     final b = ByteData(6)
       ..setInt16(0, 0, Endian.little)
@@ -177,8 +201,29 @@ void main() {
 
     askWhoIsTalking('Yes.', suggestion: 'Person 1').then((v) => answer = v);
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('who-language')), findsNothing); // asked only once
     await tester.tap(find.text('Skip (Person 1)'));
     await tester.pumpAndSettle();
     expect(answer, isNull);
+  });
+
+  testWidgets('the first box also asks the meeting language, English unless changed', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: const Scaffold()));
+    final language = ValueNotifier<String>('English');
+    askWhoIsTalking('Selamat pagi semua.', suggestion: 'Person 1', language: language);
+    await tester.pumpAndSettle();
+    expect(find.text('Meeting language'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    await shot(tester, 'record_language');
+    await tester.tap(find.byKey(const ValueKey('who-language')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Malay').last);
+    await tester.pumpAndSettle();
+    expect(language.value, 'Malay');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
   });
 }
