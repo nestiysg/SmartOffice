@@ -17,6 +17,7 @@ import 'package:smart_office/record/nestiy_record_page.dart';
 import 'package:smart_office/record/flac_encoder.dart';
 import 'package:smart_office/record/record_engine.dart';
 import 'package:smart_office/record/record_listener.dart';
+import 'package:smart_office/record/transcript_review_page.dart';
 
 import 'screens_test.dart' show loadFonts, shot;
 
@@ -213,6 +214,45 @@ void main() {
     await tester.tap(find.text('Skip (Person 1)'));
     await tester.pumpAndSettle();
     expect(answer, isNull);
+  });
+
+  testWidgets('the conversation can be corrected before the minutes are written', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: const Scaffold()));
+    List<({String speaker, String text})>? out;
+    Get.to<List<({String speaker, String text})>>(
+      () => const TranscriptReviewPage(
+        said: [
+          (speaker: 'Person 1', text: 'Tafka watching will be complete by Friday.'),
+          (speaker: 'Person 2', text: 'Okay.'),
+          (speaker: 'Person 1', text: 'Thanks everyone.'),
+        ],
+      ),
+    )!.then((v) => out = v);
+    await tester.pumpAndSettle();
+    expect(find.text('Check the conversation'), findsOneWidget);
+    await shot(tester, 'record_review');
+    // fix a misheard word
+    await tester.enterText(find.byKey(const ValueKey('review-text-0')), 'Traffic marking will be complete by Friday.');
+    // rename Person 1 everywhere
+    await tester.tap(find.byKey(const ValueKey('review-speaker-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-rename')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Ann');
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    // remove the "Okay."
+    await tester.tap(find.byKey(const ValueKey('review-remove-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-done')));
+    await tester.pumpAndSettle();
+    expect(out, [
+      (speaker: 'Ann', text: 'Traffic marking will be complete by Friday.'),
+      (speaker: 'Ann', text: 'Thanks everyone.'),
+    ]);
   });
 
   testWidgets('the first box also asks the meeting language, English unless changed', (tester) async {

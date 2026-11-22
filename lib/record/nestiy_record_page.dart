@@ -26,6 +26,7 @@ import '../widgets/limit_notice.dart';
 import 'record_engine.dart';
 import 'record_listener.dart';
 import 'record_models.dart';
+import 'transcript_review_page.dart';
 
 /// A phrase as shown and saved: who said it (their voice) and what was said.
 class SaidLine {
@@ -394,6 +395,18 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
     if (said.fold<int>(0, (n, l) => n + l.text.length) < 20) return null; // too little to summarise
     try {
+      // the website says whether its AI can write minutes (an older website doesn't say: then just try)
+      final caps = await Get.find<MinutesApi>().capabilities();
+      if (!caps.summary && caps.support == false && caps.transcribe == false && caps.email == false) {
+        // nothing reported at all: an older website; carry on and let it answer
+      } else if (!caps.summary) {
+        await _notice('The conversation is saved as it was said', 'Writing minutes with AI isn’t switched on at nestiy.com yet.');
+        return null;
+      }
+    } catch (_) {
+      // can't tell: try anyway
+    }
+    try {
       final s = await BusyOverlay.run(
         () => Get.find<MinutesApi>().summarise(
           title: title,
@@ -422,7 +435,10 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   Future<void> _save() async {
     final s = widget.session;
     final title = s != null ? strOf(s.itemById(widget.itemId!)?['name']) : _title.text.trim();
-    final said = await _transcribe(title) ?? saidFor(_lines, _names);
+    final heard = await _transcribe(title) ?? saidFor(_lines, _names);
+    // check and correct the conversation before the AI writes the minutes from it
+    final reviewed = await Get.to<List<({String speaker, String text})>>(() => TranscriptReviewPage(said: heard, aiWrites: !Get.find<AuthService>().isGuest));
+    final said = (reviewed == null || reviewed.isEmpty) ? heard : reviewed;
     if (s != null) {
       final item = s.itemById(widget.itemId!);
       if (item == null) return;
