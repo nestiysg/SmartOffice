@@ -110,6 +110,62 @@ class _OfficesPageState extends State<OfficesPage> {
     _load();
   }
 
+  /// An Office has no page of its own: tapping one offers what can be done with it.
+  Future<void> _officeSheet(OfficeSummary o) async {
+    final v = await optionSheet<String>([
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: Text(o.name, style: heading(19)),
+      ),
+      ListTile(
+        key: const ValueKey('office-new-item'),
+        leading: const Icon(Icons.add_rounded),
+        title: const Text('New item here'),
+        onTap: () => Get.back(result: 'new'),
+      ),
+      ListTile(
+        key: const ValueKey('office-rename'),
+        leading: const Icon(Icons.edit_outlined),
+        title: const Text('Rename Office'),
+        onTap: () => Get.back(result: 'rename'),
+      ),
+      ListTile(
+        key: const ValueKey('office-delete'),
+        leading: Icon(Icons.delete_outline, color: AppColors.danger),
+        title: Text('Delete Office', style: TextStyle(color: AppColors.danger)),
+        onTap: () => Get.back(result: 'delete'),
+      ),
+    ]);
+    if (v != null) await _officeAction(o, v);
+  }
+
+  Future<void> _officeAction(OfficeSummary o, String action) async {
+    switch (action) {
+      case 'new':
+        await openOffice(o.id); // asks what to make, then opens it
+      case 'rename':
+        await _renameOffice(o);
+      case 'delete':
+        await _delete(o);
+    }
+  }
+
+  Future<void> _renameOffice(OfficeSummary o) async {
+    final name = await textInputDialog('Rename Office', initial: o.name);
+    if (name == null || name.trim().isEmpty || name.trim() == o.name) return;
+    try {
+      await BusyOverlay.run(() async {
+        final loaded = await _officeApi.get(o.id);
+        loaded.office['name'] = name.trim();
+        await _officeApi.save(loaded.office, baseUpdatedAt: loaded.serverUpdatedAt);
+      }, label: 'Renaming…');
+      showMessage('Office renamed.');
+    } on ApiException catch (e) {
+      showMessage(e.message, error: true);
+    }
+    _load();
+  }
+
   Future<void> _delete(OfficeSummary o) async {
     final ok = await confirmDialog('Delete Office?', 'Delete "${o.name}" and everything in it? This also removes it from the website and cannot be undone.');
     if (!ok) return;
@@ -202,16 +258,16 @@ class _OfficesPageState extends State<OfficesPage> {
       subtitle: '${o.itemCount} item${o.itemCount == 1 ? '' : 's'} · ${shortDate(o.updatedAt)}',
       menu: TileMenu(
         items: [
+          const PopupMenuItem(value: 'new', child: Text('New item here')),
+          const PopupMenuItem(value: 'rename', child: Text('Rename Office')),
           PopupMenuItem(
             value: 'delete',
             child: Text('Delete Office', style: TextStyle(color: AppColors.danger)),
           ),
         ],
-        onSelected: (v) {
-          if (v == 'delete') _delete(o);
-        },
+        onSelected: (v) => _officeAction(o, v),
       ),
-      onTap: () => openOffice(o.id),
+      onTap: () => _officeSheet(o),
     );
   }
 
@@ -237,7 +293,7 @@ class _OfficesPageState extends State<OfficesPage> {
       title: i.name,
       subtitle: '${i.kind.label} · ${i.officeName}',
       badge: shortDate(i.updated) == 'Today' && i.kind != ItemKind.calendar ? 'Edited today' : null,
-      onTap: () => openOffice(i.officeId, itemId: i.id),
+      onTap: () => openOffice(i.officeId, itemId: i.id, direct: true),
     );
   }
 
@@ -261,7 +317,7 @@ class _OfficesPageState extends State<OfficesPage> {
           ],
         ),
         art: TearCalendar.until(next.start, today),
-        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id),
+        onTap: () => openOffice(next.calendar.officeId, itemId: next.calendar.id, direct: true),
       );
     }
     final soon = _lib.openTasks().where((t) => t.due != null && !t.due!.isAfter(today.add(const Duration(days: 7)))).toList();

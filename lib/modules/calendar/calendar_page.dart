@@ -131,6 +131,16 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> _menu(String action) async {
     final it = item!;
     switch (action) {
+      case 'delete':
+        final ok = await confirmDialog(
+          'Delete calendar?',
+          'Delete "${strOf(it['name'])}" and all its events? This also removes it from the website and cannot be undone.',
+        );
+        if (!ok) return;
+        (widget.session.office['items'] as List).remove(it);
+        widget.session.changed();
+        if (mounted) await Navigator.of(context).maybePop();
+        return;
       case 'rename':
         final name = await textInputDialog('Rename calendar', initial: strOf(it['name']));
         if (name == null || name.isEmpty) return;
@@ -232,6 +242,10 @@ class _CalendarPageState extends State<CalendarPage> {
                 PopupMenuItem(value: 'holidays', child: Text('Public holidays')),
                 PopupMenuItem(value: 'email', child: Text('Send all events by email')),
                 PopupMenuItem(value: 'rename', child: Text('Rename')),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text('Delete calendar', style: TextStyle(color: Color(0xFFD64545))),
+                ),
               ],
             ),
           ],

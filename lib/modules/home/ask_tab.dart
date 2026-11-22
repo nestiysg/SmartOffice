@@ -22,6 +22,8 @@ class AskTab extends StatelessWidget {
     if (!await requireAccount('Ask Nestiy')) return;
     await openOffice(
       t.minutes.officeId,
+      itemId: t.minutes.id,
+      direct: true,
       then: (session) {
         final item = session.itemById(t.minutes.id);
         if (item == null) return;

@@ -209,15 +209,7 @@ void main() {
       ..add(createMinutesItem('Weekly sync', DateTime(2026, 10, 16, 9, 30), kMinutesTemplates.first));
     // 1 note saved elsewhere + the unsaved one here = 2 of 2
     auth.user.value = auth.user.value!.copyWith(plan: freePlan(notes: 1));
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    expect(find.text('Shopping'), findsOneWidget);
-    expect(find.text('Weekly sync'), findsOneWidget);
-    await shot(tester, 'office');
-
-    await tester.tap(find.byKey(const ValueKey('office-new')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Note'));
-    await tester.pumpAndSettle();
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, create: ItemKind.note));
     // only a neutral notice, with no plan, price or way to buy (App Store guideline 3.1.3(f))
     expect(find.byKey(const ValueKey('limit-notice')), findsOneWidget);
     expect(find.text('Limit reached'), findsOneWidget);
@@ -241,11 +233,7 @@ void main() {
       }),
     );
     expect(auth.user.value!.plan.limitFor(ItemKind.calendar), 1);
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.byKey(const ValueKey('office-new')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Calendar').last);
-    await tester.pumpAndSettle();
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, create: ItemKind.calendar));
     expect(find.textContaining('Your account has reached its limit for calendars.'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
@@ -320,10 +308,10 @@ void main() {
     final office = newOffice('Head office');
     final design = newItem(ItemKind.design, 'Floor plan');
     (office['items'] as List).add(design);
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.byKey(ValueKey('item-menu-${design['id']}')));
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: design['id'] as String));
+    await tester.tap(find.byIcon(Icons.more_vert).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.byKey(const ValueKey('editor-delete')));
     await tester.pumpAndSettle();
     expect(find.textContaining('also removes it from the website'), findsOneWidget);
     await tester.tap(find.text('Delete').last);
@@ -622,7 +610,7 @@ void main() {
     (office['items'] as List)
       ..add(minutes)
       ..add(cal);
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: minutes['id'] as String));
     final officeSession = Get.find<OfficeSession>(tag: office['id'] as String);
     Get.to(() => ShareMinutesPage(session: officeSession, itemId: minutes['id'] as String));
     await tester.pumpAndSettle();
@@ -732,11 +720,7 @@ void main() {
     final prev = createMinutesItem('Weekly sync — 09 Oct', DateTime(2026, 10, 9, 9, 30), kMinutesTemplates.first);
     (office['items'] as List).add(prev);
     auth.user.value = auth.user.value!.copyWith(plan: Plan.fromJson({'id': 'pro', 'name': 'Pro', 'paid': true, 'unlimited': true}));
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
-    await tester.tap(find.byKey(const ValueKey('office-new')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Meeting minutes').last);
-    await tester.pumpAndSettle();
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, create: ItemKind.minutes));
     expect(find.text('Continue from an earlier meeting?'), findsOneWidget);
     expect(find.textContaining('is attached below the new meeting'), findsOneWidget);
     await shot(tester, 'continue_meeting');
@@ -761,7 +745,7 @@ void main() {
     final actions = tables.firstWhere((t) => (t['cells'] as List).first[1] == 'Action')['cells'] as List;
     actions[1] = ['1', 'Book the venue', 'Ann', '24 Oct', 'Not started'];
     (office['items'] as List).add(minutes);
-    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5));
+    await pumpApp(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: minutes['id'] as String));
     final session = Get.find<OfficeSession>(tag: office['id'] as String);
     final api = Get.find<MinutesApi>() as FakeMinutesApi;
     final task = collectMinutes(minutes).tasks.first;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -86,6 +87,8 @@ class ApiClient {
     http.Response res;
     try {
       res = await request().timeout(timeout);
+    } on TimeoutException {
+      throw ApiException('The Nestiy server took too long to answer. Please try again.', offline: true, code: 'timeout');
     } catch (_) {
       throw ApiException('Cannot reach the Nestiy server. Check your internet connection.', offline: true);
     }

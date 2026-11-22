@@ -85,7 +85,15 @@ void main() {
     expect(summary.actions.length, 1);
     final item = createRecordedMinutes('Supplier call', DateTime(2026, 11, 22, 10), said2, summary: rec(summary));
     final text = itemPlainText(item);
-    for (final s in ['Summary', 'Discussion', 'Supplier delays', 'Ann highlighted repeated late deliveries', 'Decisions', 'Change supplier from next month', 'Full conversation']) {
+    for (final s in [
+      'Summary',
+      'Discussion',
+      'Supplier delays',
+      'Ann highlighted repeated late deliveries',
+      'Decisions',
+      'Change supplier from next month',
+      'Full conversation',
+    ]) {
       expect(text, contains(s));
     }
     expect(text.indexOf('Decisions'), lessThan(text.indexOf('Full conversation')));
