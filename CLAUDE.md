@@ -28,9 +28,12 @@ stay for other teams. Don't redraw a character by hand: new poses come from the 
 
 **Nestiy Record listens on the phone** (owner's choice, Nov 2026): speech to text, voice detection and voice
 matching use sherpa-onnx with models downloaded once from the sherpa-onnx releases
-(`lib/record/record_models.dart`); no audio ever leaves the phone. When recording stops, only the written
-conversation goes to the website's AI (`minutes.php?action=summarise`, owner's request) to write the minutes,
-decisions and action items; without it (guest, older website, error) the conversation is saved as said.
+(`lib/record/record_models.dart`) for the live text and "Who is talking?". With **Improve accuracy with AI**
+on (default, owner's choice B, Nov 2026), the recording (FLAC, `lib/record/flac_encoder.dart`) goes to the
+website when recording stops, where Gemini 2.5 Flash-Lite transcribes it with the names given
+(`minutes.php?action=audio_part` / `transcribe`); nothing is kept. Then the website's AI writes the minutes,
+decisions and action items (`summarise`). The meeting language is asked once in the first "Who is talking?"
+box (English by default). Without these (guest, switch off, older website, error) the phone's transcript is used.
 Nestiy Record also carries on minutes written by hand (mic button in the editor and in Take minutes).
 
 **Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is

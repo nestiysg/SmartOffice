@@ -68,6 +68,20 @@ class ApiClient {
     );
   }
 
+  /// Sends raw bytes (for example a part of a recording) with [query] parameters.
+  Future<Map<String, dynamic>> postBytes(
+    String endpoint,
+    String action,
+    Map<String, String> query,
+    List<int> bytes, {
+    Duration timeout = const Duration(seconds: 120),
+  }) {
+    return _send(
+      () => _http.post(_uri(endpoint, action, query), headers: {..._headers, 'Content-Type': 'application/octet-stream'}, body: bytes),
+      timeout: timeout,
+    );
+  }
+
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() request, {Duration timeout = const Duration(seconds: 60)}) async {
     http.Response res;
     try {

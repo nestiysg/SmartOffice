@@ -29,7 +29,8 @@ NESTIY RECORD
 • Nestiy tells the voices apart and asks "Who is talking?" when someone new speaks
 • Professional minutes are written for you: a summary, who raised what and who agreed, decisions and action items
 • Already taking minutes? Tap the mic and Nestiy carries on the same meeting
-• Listening happens on your iPhone; no recording ever leaves it
+• Meetings in English, Malay, Chinese, Tamil and many more languages
+• Accurate transcripts with AI, or keep everything on your iPhone: your choice
 
 MEETING MINUTES, STEP BY STEP
 • Pick a template and Nestiy walks you through it: details, attendees, agenda, discussion, decisions and action items
@@ -123,7 +124,7 @@ Use a **normal account** with sample data as the demo account (not an admin acco
 - **In-App Purchases and Subscriptions** on the version page: add **none**. Leave
   `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted, or remove them.
 - **App Privacy:** remove "Purchases" (Purchase History) and "Payment Info" if they were added.
-- **App Privacy:** Audio Data is not collected (Nestiy Record listens on the iPhone; no audio leaves it). The written conversation is sent to nestiy.com to write the minutes and is not stored there: declare it under "Other User Content", used for App Functionality, linked to the user. Say so in the review notes too.
+- **App Privacy:** with "Improve accuracy with AI" on (the default), Nestiy Record sends the meeting recording and its written conversation to nestiy.com to transcribe and summarise; neither is stored. Declare **Audio Data** and **Other User Content**, used for App Functionality, linked to the user, not used for tracking. Say so in the review notes too.
   The rest stays: contact info (name, email) and user content (notes, designs, minutes, photos),
   linked to the user, for app functionality, not used for tracking.
 - Delete the iPad screenshots and the in-app purchase review screenshots.

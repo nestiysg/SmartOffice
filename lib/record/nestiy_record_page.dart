@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -15,6 +16,7 @@ import '../modules/office/office_session.dart';
 import '../office/minutes_share.dart' show collectMinutes;
 import '../office/minutes_templates.dart';
 import '../office/office_doc.dart';
+import '../services/app_prefs.dart';
 import '../services/auth_service.dart';
 import '../services/minutes_api.dart';
 import '../services/plan_rules.dart';
@@ -27,11 +29,38 @@ import 'record_models.dart';
 
 /// A phrase as shown and saved: who said it (their voice) and what was said.
 class SaidLine {
-  SaidLine(this.voice, this.text, this.at);
+  SaidLine(this.voice, this.text, this.at, {this.start = 0});
   final int voice;
   final String text;
   final Duration at;
+
+  /// Seconds into the recording (paused parts left out), to match voices in the AI's transcript.
+  final double start;
 }
+
+/// The languages offered for a meeting (English first, the default).
+const kMeetingLanguages = [
+  'English',
+  'Malay',
+  'Mandarin Chinese',
+  'Cantonese',
+  'Tamil',
+  'Hindi',
+  'Indonesian',
+  'Thai',
+  'Vietnamese',
+  'Tagalog',
+  'Japanese',
+  'Korean',
+  'Arabic',
+  'French',
+  'German',
+  'Spanish',
+  'Portuguese',
+  'Italian',
+  'Russian',
+  'Dutch',
+];
 
 /// The names given to the voices; a voice left unnamed is "Person 1", "Person 2"…
 class VoiceNames {
@@ -97,6 +126,17 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   final _title = TextEditingController();
   final _scroll = ScrollController();
 
+  /// The meeting language, asked once in the first "Who is talking?" box.
+  final _language = ValueNotifier<String>('English');
+  bool _languageAsked = false;
+
+  /// "Improve accuracy with AI": the recording also goes to the website's AI when recording stops.
+  bool _improve = AppPrefs.get(_improveKey) != 'off';
+  static const _improveKey = 'smartoffice-record-improve';
+  String? _audioPath;
+
+  bool get _canImprove => !Get.find<AuthService>().isGuest;
+
   @override
   void initState() {
     super.initState();
@@ -119,6 +159,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     WakelockPlus.disable();
     _title.dispose();
     _scroll.dispose();
+    _language.dispose();
+    _deleteAudio();
     super.dispose();
   }
 
@@ -157,8 +199,20 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     }
   }
 
+  void _deleteAudio() {
+    final p = _audioPath;
+    if (p == null) return;
+    for (final f in [File(p), File('$p.flac')]) {
+      try {
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {}
+    }
+  }
+
   Future<void> _start() async {
-    final l = RecordListener(_files!);
+    _deleteAudio();
+    _audioPath = _improve && _canImprove ? '${(await getTemporaryDirectory()).path}/nestiy-record-${DateTime.now().millisecondsSinceEpoch}.pcm' : null;
+    final l = RecordListener(_files!, audioPath: _audioPath);
     if (!await l.hasPermission()) {
       await l.dispose();
       if (Platform.isIOS) {
@@ -196,7 +250,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
 
   void _heard(HeardPhrase p) {
     if (!mounted) return;
-    setState(() => _lines.add(SaidLine(p.voice, p.text, _clock.elapsed)));
+    setState(() => _lines.add(SaidLine(p.voice, p.text, _clock.elapsed, start: p.start)));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
     });
@@ -211,7 +265,10 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     if (_dialogOpen || _asking.isEmpty || !mounted) return;
     _dialogOpen = true;
     final p = _asking.first;
-    final name = await askWhoIsTalking(p.text, suggestion: 'Person ${_unnamedNext()}');
+    // the meeting language is asked once, in the first box (English unless changed)
+    final askLanguage = !_languageAsked;
+    _languageAsked = true;
+    final name = await askWhoIsTalking(p.text, suggestion: 'Person ${_unnamedNext()}', language: askLanguage ? _language : null);
     _names.set(p.voice, name ?? '');
     _asking.removeAt(0);
     _dialogOpen = false;
@@ -265,10 +322,70 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     await _save();
   }
 
+  /// "Improve accuracy with AI": the recording goes to the website, where Gemini writes an
+  /// accurate transcript with the names given here. Null when it can't: then the phone's
+  /// own transcript is used.
+  Future<List<({String speaker, String text})>?> _transcribe(String title) async {
+    final path = _audioPath;
+    if (path == null || !_canImprove || !File(path).existsSync() || File(path).lengthSync() < 3 * kRecordSampleRate * 2) return null;
+    final api = Get.find<MinutesApi>();
+    final status = ValueNotifier<String>('');
+    try {
+      final caps = await api.capabilities();
+      if (!caps.transcribe) return null;
+      final enc = await BusyOverlay.run(() => encodeRecording(path, '$path.flac'), label: 'Preparing the recording…');
+      final bytes = await File(enc.path).readAsBytes();
+      final up = await BusyOverlay.run(
+        () => api.uploadAudio(bytes, onProgress: (sent, total) => status.value = 'Sending the recording… ${(100 * sent / total).round()}%'),
+        label: 'Sending the recording…',
+        status: status,
+      );
+      final first = <int, double>{};
+      for (final l in _lines) {
+        first.putIfAbsent(l.voice, () => l.start);
+      }
+      String mmss(double s) => '${(s ~/ 60).toString().padLeft(2, '0')}:${(s.toInt() % 60).toString().padLeft(2, '0')}';
+      final res = await BusyOverlay.run(
+        () => api.transcribe(
+          upload: up.id,
+          parts: up.parts,
+          mime: 'audio/flac',
+          durationSec: enc.seconds,
+          language: _language.value,
+          speakers: [for (final e in first.entries) (name: _names.of(e.key), firstAt: e.value)],
+          hint: [for (final l in _lines) '[${mmss(l.start)}] ${_names.of(l.voice)}: ${l.text}'].join('\n'),
+          title: title,
+          meetingDate: DateFormat('EEE, d MMMM y').format(_startedAt ?? DateTime.now()),
+        ),
+        label: 'Nestiy is listening to the recording…',
+      );
+      if (res.lines.isEmpty) return null;
+      return [for (final l in res.lines) (speaker: l.speaker, text: l.text)];
+    } on ApiException catch (e) {
+      // never the server's own text: it can mention plans (see widgets/limit_notice.dart)
+      if (!e.isOutdatedServer) {
+        showMessage(
+          e.status == 429
+              ? 'Nestiy has listened to enough recordings today, so the phone’s own transcript is used.'
+              : 'Nestiy couldn’t improve the transcript this time, so the phone’s own transcript is used.',
+          error: true,
+        );
+      }
+      return null;
+    } catch (_) {
+      showMessage('Nestiy couldn’t improve the transcript this time, so the phone’s own transcript is used.', error: true);
+      return null;
+    } finally {
+      status.dispose();
+      _deleteAudio();
+    }
+  }
+
   /// The website's AI writes professional minutes from the conversation (text only); null
   /// when it can't (a guest, an older website, no connection): then the conversation is kept as is.
   Future<RecordedSummary?> _summarise(String title, List<({String speaker, String text})> said, {String earlier = ''}) async {
     if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
+    if (said.fold<int>(0, (n, l) => n + l.text.length) < 20) return null; // too little to summarise
     try {
       final s = await BusyOverlay.run(
         () => Get.find<MinutesApi>().summarise(
@@ -277,6 +394,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
           attendees: peopleIn(said),
           transcript: [for (final l in said) '${l.speaker}: ${l.text}'].join('\n'),
           earlier: earlier,
+          language: _language.value,
         ),
         label: 'Nestiy is writing the minutes…',
       );
@@ -300,8 +418,9 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   }
 
   Future<void> _save() async {
-    final said = saidFor(_lines, _names);
     final s = widget.session;
+    final title = s != null ? strOf(s.itemById(widget.itemId!)?['name']) : _title.text.trim();
+    final said = await _transcribe(title) ?? saidFor(_lines, _names);
     if (s != null) {
       final item = s.itemById(widget.itemId!);
       if (item == null) return;
@@ -423,7 +542,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
             const SizedBox(height: 6),
             Text(
               'Put the phone in the middle of the table. When someone new speaks, Nestiy asks who is talking. '
-              'When you stop, only the written conversation goes to Nestiy’s AI on nestiy.com to write the minutes.',
+              'When you stop, Nestiy’s AI on nestiy.com writes the minutes.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
@@ -441,6 +560,20 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(labelText: 'Meeting name', helperText: 'Saved to ${widget.officeName}'),
               ),
+            if (_canImprove) ...[
+              const SizedBox(height: 12),
+              SwitchListTile(
+                key: const ValueKey('record-improve'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Improve accuracy with AI'),
+                subtitle: const Text('When you stop, the recording goes to nestiy.com for an accurate transcript. It isn’t kept.'),
+                value: _improve,
+                onChanged: (v) {
+                  setState(() => _improve = v);
+                  AppPrefs.set(_improveKey, v ? 'on' : 'off');
+                },
+              ),
+            ],
             const SizedBox(height: 20),
             FilledButton.icon(
               key: const ValueKey('record-start'),
@@ -467,6 +600,19 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                   Text('${_lines.map((l) => l.voice).toSet().length} voices', style: TextStyle(color: AppColors.muted)),
                 ],
               ),
+            ),
+            ValueListenableBuilder<String>(
+              valueListenable: _language,
+              builder: (_, lang, _) => lang == 'English'
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                      child: Text(
+                        'Meeting in $lang: the live text here is English only. ${_improve && _canImprove ? 'Nestiy writes the minutes in $lang after the meeting.' : 'Turn on “Improve accuracy with AI” for minutes in $lang.'}',
+                        key: const ValueKey('record-language-note'),
+                        style: TextStyle(color: AppColors.muted, fontSize: 13),
+                      ),
+                    ),
             ),
             Expanded(
               child: _lines.isEmpty
@@ -534,8 +680,9 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
 }
 
 /// The "Who is talking?" box for a new voice. Returns the name typed, or null (Skip),
-/// which saves the voice as [suggestion] ("Person 1").
-Future<String?> askWhoIsTalking(String heard, {required String suggestion}) {
+/// which saves the voice as [suggestion] ("Person 1"). With [language], the box also asks
+/// once for the meeting language (English unless changed here).
+Future<String?> askWhoIsTalking(String heard, {required String suggestion, ValueNotifier<String>? language}) {
   final ctrl = TextEditingController();
   return Get.dialog<String>(
     barrierDismissible: false,
@@ -544,21 +691,39 @@ Future<String?> askWhoIsTalking(String heard, {required String suggestion}) {
       key: const ValueKey('who-is-talking'),
       icon: const Nestiy(NestiyPose.talking, size: 90),
       title: const Text('Who is talking?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('A new voice said: “${heard.length > 90 ? '${heard.substring(0, 90)}…' : heard}”', style: TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('who-name'),
-            controller: ctrl,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(hintText: suggestion),
-            onSubmitted: (v) => Get.back(result: v.trim().isEmpty ? null : v.trim()),
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('A new voice said: “${heard.length > 90 ? '${heard.substring(0, 90)}…' : heard}”', style: TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('who-name'),
+              controller: ctrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(hintText: suggestion),
+              onSubmitted: (v) => Get.back(result: v.trim().isEmpty ? null : v.trim()),
+            ),
+            if (language != null) ...[
+              const SizedBox(height: 14),
+              ValueListenableBuilder<String>(
+                valueListenable: language,
+                builder: (context, lang, _) => DropdownButtonFormField<String>(
+                  key: const ValueKey('who-language'),
+                  initialValue: lang,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Meeting language'),
+                  items: [for (final l in kMeetingLanguages) DropdownMenuItem(value: l, child: Text(l))],
+                  onChanged: (v) {
+                    if (v != null) language.value = v;
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Get.back(result: null), child: Text('Skip ($suggestion)')),

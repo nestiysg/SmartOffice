@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -74,7 +75,8 @@ Future<T?> optionSheet<T>(List<Widget> children) {
 }
 
 class BusyOverlay {
-  static Future<T> run<T>(Future<T> Function() task, {String label = 'Please wait…'}) async {
+  /// [status], when given, replaces [label] as it changes (for example upload progress).
+  static Future<T> run<T>(Future<T> Function() task, {String label = 'Please wait…', ValueListenable<String>? status}) async {
     Get.dialog(
       barrierColor: kDialogBarrier,
       PopScope(
@@ -89,7 +91,13 @@ class BusyOverlay {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Nestiy(NestiyPose.thinking, size: 110),
-                  Text(label, style: heading(16)),
+                  if (status == null)
+                    Text(label, style: heading(16), textAlign: TextAlign.center)
+                  else
+                    ValueListenableBuilder<String>(
+                      valueListenable: status,
+                      builder: (_, v, _) => Text(v.isEmpty ? label : v, style: heading(16), textAlign: TextAlign.center),
+                    ),
                   const SizedBox(height: 12),
                   const SizedBox(width: 120, child: LinearProgressIndicator(minHeight: 5, borderRadius: BorderRadius.all(Radius.circular(4)))),
                 ],

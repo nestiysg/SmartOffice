@@ -1,9 +1,15 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import '../api/api_client.dart';
 
 /// What the website's server can do for meeting minutes (`minutes.php?action=capabilities`).
 class MinutesCaps {
-  const MinutesCaps({required this.email, required this.support, this.summary = false});
+  const MinutesCaps({required this.email, required this.support, this.summary = false, this.transcribe = false});
   final bool email, support;
+
+  /// The website can transcribe Nestiy Record's recording with Gemini (`transcribe`).
+  final bool transcribe;
 
   /// Nestiy Record's minutes can be written by the website's AI (`summarise`).
   final bool summary;
@@ -45,7 +51,7 @@ class MinutesApi {
 
   Future<MinutesCaps> capabilities() async {
     final res = await api.get('minutes', 'capabilities');
-    return MinutesCaps(email: res['email'] == true, support: res['support'] == true, summary: res['summary'] == true);
+    return MinutesCaps(email: res['email'] == true, support: res['support'] == true, summary: res['summary'] == true, transcribe: res['transcribe'] == true);
   }
 
   /// The website's AI writes the minutes from Nestiy Record's conversation (text only).
@@ -55,8 +61,10 @@ class MinutesApi {
     required List<String> attendees,
     required String transcript,
     String earlier = '',
+    String language = 'English',
   }) async {
     final res = await api.post('minutes', 'summarise', {
+      'language': language,
       'title': title,
       'meetingDate': meetingDate,
       'attendees': attendees,
@@ -124,5 +132,68 @@ class MinutesApi {
       'question': question,
     }, const Duration(minutes: 5));
     return SupportReport((res['report'] as String?) ?? '', (res['reportHtml'] as String?) ?? '', res['sentTo'] as String?);
+  }
+
+  /// Uploads a recording in parts of up to 4 MB; returns the upload id and the number of parts.
+  Future<({String id, int parts})> uploadAudio(Uint8List bytes, {void Function(int sent, int total)? onProgress}) async {
+    final rnd = Random.secure();
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final id = List.generate(24, (_) => chars[rnd.nextInt(chars.length)]).join();
+    const size = 4 * 1024 * 1024;
+    final parts = (bytes.length / size).ceil();
+    for (var i = 0; i < parts; i++) {
+      final end = (i + 1) * size > bytes.length ? bytes.length : (i + 1) * size;
+      Object? last;
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          await api.postBytes('minutes', 'audio_part', {'upload': id, 'part': '$i'}, Uint8List.sublistView(bytes, i * size, end));
+          last = null;
+          break;
+        } on ApiException catch (e) {
+          last = e;
+          if (!e.offline) rethrow;
+          await Future<void>.delayed(Duration(seconds: 2 * (attempt + 1)));
+        }
+      }
+      if (last != null) throw last;
+      onProgress?.call(end, bytes.length);
+    }
+    return (id: id, parts: parts);
+  }
+
+  /// Gemini writes an accurate transcript of an uploaded recording, with the speakers' names.
+  Future<({String language, List<({String speaker, String text, double start})> lines})> transcribe({
+    required String upload,
+    required int parts,
+    required String mime,
+    required int durationSec,
+    required String language,
+    required List<({String name, double firstAt})> speakers,
+    required String hint,
+    required String title,
+    required String meetingDate,
+  }) async {
+    final res = await api.post('minutes', 'transcribe', {
+      'upload': upload,
+      'parts': parts,
+      'mime': mime,
+      'durationSec': durationSec,
+      'language': language,
+      'speakers': [
+        for (final s in speakers) {'name': s.name, 'firstAt': s.firstAt},
+      ],
+      'hint': hint.length > 60000 ? hint.substring(0, 60000) : hint,
+      'title': title,
+      'meetingDate': meetingDate,
+    }, const Duration(minutes: 10));
+    final lines = [
+      for (final l in (res['lines'] is List ? res['lines'] as List : const []).whereType<Map>())
+        (
+          speaker: (l['speaker'] ?? '').toString().trim(),
+          text: (l['text'] ?? '').toString().trim(),
+          start: (l['start'] is num) ? (l['start'] as num).toDouble() : 0.0,
+        ),
+    ].where((l) => l.text.isNotEmpty && l.speaker.isNotEmpty).toList();
+    return (language: (res['language'] ?? language).toString(), lines: lines);
   }
 }
