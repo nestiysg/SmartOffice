@@ -77,7 +77,11 @@ No App Store Server Notifications needed (nothing is sold in the app).
 ## Step 2. Pricing and Availability (left menu → Monetization → Pricing and Availability)
 
 - Price: **Free** (USD 0). No in-app purchases.
-- Availability: all countries and regions (or only those you want).
+- Availability: all countries and regions **except China mainland** (Hong Kong, Macao and Taiwan can
+  stay). The app writes AI content (Nestiy Record's minutes, Ask Nestiy), which in China mainland needs a
+  filing with the Cyberspace Administration of China, and Google Gemini isn't available there.
+- **AI Generated or Synthetic Content** box ("Does your app offer AIGC services in China mainland?"):
+  **No** (true once China mainland is unticked above).
 - "iPhone and iPad Apps on Apple Silicon Macs": choose **Do not make available**.
 
 ---
