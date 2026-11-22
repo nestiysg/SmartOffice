@@ -14,6 +14,7 @@ import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/office/page_edits.dart';
 import 'package:smart_office/office/page_layout.dart';
 import 'package:smart_office/services/minutes_api.dart';
+import 'package:smart_office/widgets/report_ai.dart';
 import 'package:smart_office/record/nestiy_record_page.dart';
 import 'package:smart_office/record/flac_encoder.dart';
 import 'package:smart_office/record/record_engine.dart';
@@ -219,6 +220,21 @@ void main() {
     await tester.tap(find.text('Skip (Person 1)'));
     await tester.pumpAndSettle();
     expect(answer, isNull);
+  });
+
+  testWidgets('anyone can report AI content (Google Play AI policy)', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: const Scaffold()));
+    reportAiContent(where: 'Meeting minutes: Weekly sync', excerpt: 'Summary: …');
+    await tester.pumpAndSettle();
+    expect(find.text('Report AI content'), findsOneWidget);
+    expect(find.text('Offensive or harmful'), findsOneWidget);
+    await tester.tap(find.text('Wrong or misleading'));
+    await tester.pumpAndSettle();
+    expect(find.text('Report AI content'), findsNothing); // the email opens (or a note says where to write)
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('no answer in 10 seconds: the box closes and the voice is Person N', (tester) async {

@@ -1,5 +1,6 @@
 """App Store featuring artwork for My Office, no text (like My Wallet's):
-store/featuring/header-5244x2950.png and search-results-3840x1646.png.
+store/featuring/header-5244x2950.png and search-results-3840x1646.png, and Google Play's
+store/play/feature-graphic-1024x500.png.
 A mint-to-sky gradient, the app icon artwork, floating note, calendar and microphone shapes, and
 Eggi (the official render, brand/eggi/png/eggi-celebrate.png).
 
@@ -141,7 +142,7 @@ def mic_badge(s):
     return im
 
 
-def render(W, H, name):
+def render(W, H, name, out=None):
     c = gradient(W, H)
     u = H  # unit: canvas height
     c = Image.alpha_composite(c, glow_blob(W, H, int(W * .55), int(H * .46), int(u * .42), (255, 244, 226), 200))
@@ -164,10 +165,12 @@ def render(W, H, name):
     place(c, eggi, ex, ey, int(u * .02))
     mic = mic_badge(int(u * .14))
     place(c, mic, W * .82, H * .72, int(u * .012))
-    OUT.mkdir(parents=True, exist_ok=True)
-    c.convert('RGB').save(OUT / f'{name}.png', optimize=True)
+    dest = out or OUT
+    dest.mkdir(parents=True, exist_ok=True)
+    c.convert('RGB').save(dest / f'{name}.png', optimize=True)
     print(name, W, H)
 
 
 render(5244, 2950, 'header-5244x2950')
 render(3840, 1646, 'search-results-3840x1646')
+render(1024, 500, 'feature-graphic-1024x500', ROOT / 'store' / 'play')  # Google Play
