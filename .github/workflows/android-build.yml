@@ -1,0 +1,72 @@
+# Builds the Android app (APK and App Bundle) on GitHub's Linux machines, to check that it
+# builds. It uploads nothing to Google Play; the files are kept with the run (Artifacts).
+# Runs from the Actions tab (once this file is on main), or on a push to an android-build/* branch.
+#
+# Optional repository secrets for a Play-ready signed bundle (otherwise the debug key is used):
+#   ANDROID_KEYSTORE_BASE64   the upload keystore (.jks), base64
+#   ANDROID_KEYSTORE_PASSWORD its password
+#   ANDROID_KEY_ALIAS         the key alias
+#   ANDROID_KEY_PASSWORD      the key password
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['android-build/**']
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7
+          cache: true
+
+      - name: Use the upload key when it is set
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > android/upload-keystore.jks
+            printf 'storeFile=../upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+            echo "Signing with the upload key."
+          else
+            echo "No upload key set: signing with the debug key (fine for testing, not for Google Play)."
+          fi
+
+      - run: flutter pub get
+
+      - name: Build the APK
+        run: flutter build apk --release --build-number=$((100 + GITHUB_RUN_NUMBER))
+
+      - name: Build the App Bundle
+        run: flutter build appbundle --release --build-number=$((100 + GITHUB_RUN_NUMBER))
+
+      - name: Check the native libraries (16 KB pages, arm64)
+        run: |
+          unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -E 'lib/arm64-v8a/.*\.so' || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-office-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+
+      - name: Remove the key
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties

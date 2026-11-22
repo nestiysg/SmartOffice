@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -146,13 +147,17 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     final l = RecordListener(_files!);
     if (!await l.hasPermission()) {
       await l.dispose();
-      final open = await confirmDialog(
-        'Microphone is off',
-        'Nestiy Record needs the microphone to listen to the meeting. Turn it on for My Office in Settings.',
-        confirm: 'Open Settings',
-        danger: false,
-      );
-      if (open) await launchUrl(Uri.parse('app-settings:'));
+      if (Platform.isIOS) {
+        final open = await confirmDialog(
+          'Microphone is off',
+          'Nestiy Record needs the microphone to listen to the meeting. Turn it on for My Office in Settings.',
+          confirm: 'Open Settings',
+          danger: false,
+        );
+        if (open) await launchUrl(Uri.parse('app-settings:'));
+      } else {
+        showMessage('Nestiy Record needs the microphone. Allow it for My Office in Settings → Apps → My Office → Permissions.', error: true);
+      }
       return;
     }
     try {
@@ -309,7 +314,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
             const SizedBox(height: 10),
             Text(
               'Nestiy listens to your meeting, tells the voices apart and writes the minutes person by person. '
-              'Everything happens on this iPhone: nothing you say is sent anywhere.',
+              'Everything happens on this phone: nothing you say is sent anywhere.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),

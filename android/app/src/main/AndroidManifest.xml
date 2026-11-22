@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Talks to the Nestiy website API (debug builds add this automatically; release builds need it). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Nestiy Record: listens to a meeting on the phone (nothing is sent anywhere). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="My Office"
         android:name="${applicationName}"
