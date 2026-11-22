@@ -216,6 +216,37 @@ void main() {
     expect(answer, isNull);
   });
 
+  testWidgets('no answer in 10 seconds: the box closes and the voice is Person N', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(GetMaterialApp(theme: buildTheme(), debugShowCheckedModeBanner: false, home: const Scaffold()));
+    String? answer = 'unset';
+    askWhoIsTalking('Morning all.', suggestion: 'Person 1').then((v) => answer = v);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Saved as Person 1 in 10 s if no one answers'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Saved as Person 1 in 7 s if no one answers'), findsOneWidget);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Who is talking?'), findsNothing);
+    expect(answer, isNull); // saved as Person 1
+
+    // typing stops the countdown
+    askWhoIsTalking('Hello.', suggestion: 'Person 2').then((v) => answer = v);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(find.byKey(const ValueKey('who-name')), 'Bo');
+    await tester.pump(const Duration(seconds: 15));
+    expect(find.text('Who is talking?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('who-countdown')), findsNothing);
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(answer, 'Bo');
+  });
+
   testWidgets('the conversation can be corrected before the minutes are written', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -249,10 +280,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('review-done')));
     await tester.pumpAndSettle();
-    expect(out, [
-      (speaker: 'Ann', text: 'Traffic marking will be complete by Friday.'),
-      (speaker: 'Ann', text: 'Thanks everyone.'),
-    ]);
+    expect(out, [(speaker: 'Ann', text: 'Traffic marking will be complete by Friday.'), (speaker: 'Ann', text: 'Thanks everyone.')]);
   });
 
   testWidgets('the first box also asks the meeting language, English unless changed', (tester) async {

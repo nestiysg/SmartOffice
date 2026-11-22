@@ -712,15 +712,69 @@ String aiFailureReason(Object e) {
   return e.toString().split('\n').first;
 }
 
-/// The "Who is talking?" box for a new voice. Returns the name typed, or null (Skip),
-/// which saves the voice as [suggestion] ("Person 1"). With [language], the box also asks
-/// once for the meeting language (English unless changed here).
-Future<String?> askWhoIsTalking(String heard, {required String suggestion, ValueNotifier<String>? language}) {
-  final ctrl = TextEditingController();
+/// The "Who is talking?" box for a new voice. Returns the name typed, or null (Skip, or no
+/// answer within [timeout]), which saves the voice as [suggestion] ("Person 1"). Typing or
+/// changing the language stops the countdown. With [language], the box also asks once for
+/// the meeting language (English unless changed here).
+Future<String?> askWhoIsTalking(String heard, {required String suggestion, ValueNotifier<String>? language, Duration timeout = const Duration(seconds: 10)}) {
   return Get.dialog<String>(
     barrierDismissible: false,
     barrierColor: kDialogBarrier,
-    AlertDialog(
+    _WhoIsTalking(heard: heard, suggestion: suggestion, language: language, timeout: timeout),
+  );
+}
+
+class _WhoIsTalking extends StatefulWidget {
+  const _WhoIsTalking({required this.heard, required this.suggestion, required this.language, required this.timeout});
+  final String heard, suggestion;
+  final ValueNotifier<String>? language;
+  final Duration timeout;
+
+  @override
+  State<_WhoIsTalking> createState() => _WhoIsTalkingState();
+}
+
+class _WhoIsTalkingState extends State<_WhoIsTalking> {
+  final _ctrl = TextEditingController();
+  Timer? _timer;
+  late int _left = widget.timeout.inSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _left--);
+      if (_left <= 0) _close(null);
+    });
+  }
+
+  /// Someone is answering: no more countdown.
+  void _stopCountdown() {
+    if (_timer == null) return;
+    _timer?.cancel();
+    setState(() => _timer = null);
+  }
+
+  void _close(String? name) {
+    _timer?.cancel();
+    _timer = null;
+    if (mounted) Navigator.of(context).pop(name == null || name.trim().isEmpty ? null : name.trim());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final language = widget.language;
+    final heard = widget.heard;
+    final counting = _timer != null;
+    return AlertDialog(
       key: const ValueKey('who-is-talking'),
       icon: const Nestiy(NestiyPose.talking, size: 90),
       title: const Text('Who is talking?'),
@@ -733,11 +787,13 @@ Future<String?> askWhoIsTalking(String heard, {required String suggestion, Value
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('who-name'),
-              controller: ctrl,
+              controller: _ctrl,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(hintText: suggestion),
-              onSubmitted: (v) => Get.back(result: v.trim().isEmpty ? null : v.trim()),
+              decoration: InputDecoration(hintText: widget.suggestion),
+              onChanged: (_) => _stopCountdown(),
+              onTap: _stopCountdown,
+              onSubmitted: _close,
             ),
             if (language != null) ...[
               const SizedBox(height: 14),
@@ -749,22 +805,34 @@ Future<String?> askWhoIsTalking(String heard, {required String suggestion, Value
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Meeting language'),
                   items: [for (final l in kMeetingLanguages) DropdownMenuItem(value: l, child: Text(l))],
+                  onTap: _stopCountdown,
                   onChanged: (v) {
+                    _stopCountdown();
                     if (v != null) language.value = v;
                   },
                 ),
+              ),
+            ],
+            if (counting) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(key: const ValueKey('who-countdown'), value: _left / widget.timeout.inSeconds, minHeight: 5),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Saved as ${widget.suggestion} in $_left s if no one answers',
+                key: const ValueKey('who-countdown-text'),
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
               ),
             ],
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Get.back(result: null), child: Text('Skip ($suggestion)')),
-        TextButton(
-          onPressed: () => Get.back(result: ctrl.text.trim().isEmpty ? null : ctrl.text.trim()),
-          child: const Text('Save'),
-        ),
+        TextButton(onPressed: () => _close(null), child: Text('Skip (${widget.suggestion})')),
+        TextButton(onPressed: () => _close(_ctrl.text), child: const Text('Save')),
       ],
-    ),
-  );
+    );
+  }
 }
