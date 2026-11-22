@@ -322,6 +322,18 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     await _save();
   }
 
+  /// Tells why an AI step didn't work and waits for OK, so the reason can be read (and sent to us).
+  Future<void> _notice(String title, String message) => Get.dialog<void>(
+    barrierColor: kDialogBarrier,
+    AlertDialog(
+      key: const ValueKey('record-ai-notice'),
+      icon: const Nestiy(NestiyPose.oops, size: 90),
+      title: Text(title, textAlign: TextAlign.center),
+      content: Text(message),
+      actions: [TextButton(onPressed: () => Get.back(), child: const Text('OK'))],
+    ),
+  );
+
   /// "Improve accuracy with AI": the recording goes to the website, where Gemini writes an
   /// accurate transcript with the names given here. Null when it can't: then the phone's
   /// own transcript is used.
@@ -364,16 +376,11 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     } on ApiException catch (e) {
       // never the server's own text: it can mention plans (see widgets/limit_notice.dart)
       if (!e.isOutdatedServer) {
-        showMessage(
-          e.status == 429
-              ? 'Nestiy has listened to enough recordings today, so the phone’s own transcript is used.'
-              : 'Nestiy couldn’t improve the transcript this time, so the phone’s own transcript is used.',
-          error: true,
-        );
+        await _notice('The phone’s own transcript is used', 'Nestiy couldn’t make the accurate transcript: ${aiFailureReason(e)}.');
       }
       return null;
-    } catch (_) {
-      showMessage('Nestiy couldn’t improve the transcript this time, so the phone’s own transcript is used.', error: true);
+    } catch (e) {
+      await _notice('The phone’s own transcript is used', 'Nestiy couldn’t make the accurate transcript: ${aiFailureReason(e)}.');
       return null;
     } finally {
       status.dispose();
@@ -403,16 +410,11 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     } on ApiException catch (e) {
       // never the server's own text: it can mention plans (see widgets/limit_notice.dart)
       if (!e.isOutdatedServer) {
-        showMessage(
-          e.status == 429
-              ? 'Nestiy has written enough summaries for today, so the conversation is saved as it was said.'
-              : 'Nestiy couldn’t write a summary this time, so the conversation is saved as it was said.',
-          error: true,
-        );
+        await _notice('The conversation is saved as it was said', 'Nestiy couldn’t write the summary: ${aiFailureReason(e)}.');
       }
       return null;
-    } catch (_) {
-      showMessage('Nestiy couldn’t write a summary this time, so the conversation is saved as it was said.', error: true);
+    } catch (e) {
+      await _notice('The conversation is saved as it was said', 'Nestiy couldn’t write the summary: ${aiFailureReason(e)}.');
       return null;
     }
   }
@@ -677,6 +679,21 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
         );
     }
   }
+}
+
+/// Why the website's AI step failed, in words safe to show: the website's own message for AI
+/// problems (it hides set-up details from people who aren't admins), never for account limits
+/// (those can mention plans; see widgets/limit_notice.dart).
+String aiFailureReason(Object e) {
+  if (e is ApiException) {
+    if (e.code == 'timeout') return 'the website took too long to answer';
+    if (e.offline) return e.status > 0 ? 'the website didn’t answer properly (error ${e.status})' : 'no connection to nestiy.com';
+    if (e.isPlanLimit || e.status == 402) return 'an account limit was reached';
+    if (e.isUnauthorized) return 'you were signed out';
+    if (e.message.trim().isNotEmpty) return e.message.trim().replaceAll(RegExp(r'[.\s]+$'), '');
+    return 'error ${e.status}';
+  }
+  return e.toString().split('\n').first;
 }
 
 /// The "Who is talking?" box for a new voice. Returns the name typed, or null (Skip),

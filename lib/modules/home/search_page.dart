@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
@@ -8,6 +9,7 @@ import '../../office/office_doc.dart';
 import '../../services/library.dart';
 import '../../widgets/airy.dart';
 import '../../widgets/fairy.dart';
+import '../offices/offices_page.dart';
 import 'nav.dart';
 
 /// Searches the Offices, notes, minutes, designs and calendar events.
@@ -114,7 +116,7 @@ class _SearchPageState extends State<SearchPage> {
       );
       title = h.officeName;
       subtitle = 'Office';
-      onTap = () => openOffice(h.officeId);
+      onTap = () => Get.to(() => const OfficesPage());
     } else {
       final kind = ItemKind.fromId(item['kind'] as String?);
       leading = KindArt(kind, size: 44);
@@ -126,7 +128,7 @@ class _SearchPageState extends State<SearchPage> {
         title = strOf(item['name']);
         subtitle = h.snippet.isNotEmpty ? '“${h.snippet}”' : '${kind.label} · ${h.officeName}';
       }
-      onTap = () => openOffice(h.officeId, itemId: id);
+      onTap = () => openOffice(h.officeId, itemId: id, direct: true);
     }
     return GlassCard(
       radius: 20,

@@ -841,6 +841,11 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       case 'pdf':
         await sharePdf(it);
+      case 'delete':
+        if (!await confirmDialog('Delete?', 'Delete "${strOf(it['name'])}"? This also removes it from the website and cannot be undone.')) return;
+        (session.office['items'] as List).remove(it);
+        session.changed();
+        if (mounted) await Navigator.of(context).maybePop();
       case 'copy':
         final text = itemPlainText(it);
         if (text.trim().isEmpty) {
@@ -1050,6 +1055,11 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 ],
                 const PopupMenuItem(value: 'rename', child: Text('Rename')),
                 const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
+                PopupMenuItem(
+                  key: const ValueKey('editor-delete'),
+                  value: 'delete',
+                  child: Text('Delete', style: TextStyle(color: AppColors.danger)),
+                ),
               ],
             ),
           ],

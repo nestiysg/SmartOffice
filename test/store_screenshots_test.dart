@@ -337,7 +337,7 @@ void main() {
 
       testWidgets('03 minutes wizard', (tester) async {
         final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: officeItems(office).first['id'] as String));
         final minutes = officeItems(office).first;
         Get.to(() => MeetingWizardPage(session: sessionFor(tester, office), itemId: minutes['id'] as String));
         await tester.pumpAndSettle();
@@ -351,7 +351,7 @@ void main() {
 
       testWidgets('04 share minutes', (tester) async {
         final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: officeItems(office).first['id'] as String));
         final minutes = officeItems(office).first;
         Get.to(() => ShareMinutesPage(session: sessionFor(tester, office), itemId: minutes['id'] as String));
         await tester.pumpAndSettle();
@@ -374,7 +374,7 @@ void main() {
 
       testWidgets('06 calendar', (tester) async {
         final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: officeItems(office).first['id'] as String));
         final cal = officeItems(office).firstWhere((i) => i['kind'] == 'calendar');
         Get.to(() => CalendarPage(session: sessionFor(tester, office), itemId: cal['id'] as String, today: DateTime(2026, 12, 25)));
         await tester.pumpAndSettle();
@@ -384,7 +384,7 @@ void main() {
 
       testWidgets('07 note', (tester) async {
         final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: officeItems(office).first['id'] as String));
         final note = officeItems(office)[1];
         Get.to(() => ItemEditorPage(session: sessionFor(tester, office), itemId: note['id'] as String));
         await tester.pumpAndSettle();
@@ -396,7 +396,7 @@ void main() {
 
       testWidgets('08 design', (tester) async {
         final office = _sampleOffice();
-        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5));
+        await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: officeItems(office).first['id'] as String));
         final design = officeItems(office)[2];
         Get.to(() => ItemEditorPage(session: sessionFor(tester, office), itemId: design['id'] as String));
         await tester.pumpAndSettle();
