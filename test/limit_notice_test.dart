@@ -40,4 +40,21 @@ void main() {
     expect(AccountLimit.fromError(limitError(), rules), AccountLimit.notes);
     expect(AccountLimit.fromError(limitError(), null), AccountLimit.unknown);
   });
+
+  test('a website "Pro trial" plan only changes the limits; the app shows nothing about it', () {
+    final p = Plan.fromJson({
+      'id': 'trial',
+      'name': 'Pro trial',
+      'paid': true,
+      'trial': true,
+      'unlimited': false,
+      'expiresAt': DateTime(2026, 12, 22).millisecondsSinceEpoch,
+      'limits': {'notes': 50, 'designs': 50, 'minutes': 50, 'calendars': 5, 'storageMb': 1000},
+    });
+    expect(p.limitFor(ItemKind.note), 50);
+    expect(p.limitFor(ItemKind.calendar), 5);
+    // the neutral notice never names the plan
+    expect(AccountLimit.notes.message, isNot(contains('trial')));
+    expect(AccountLimit.notes.message, isNot(contains('Pro')));
+  });
 }
