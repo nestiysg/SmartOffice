@@ -26,9 +26,12 @@ dark theme). The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*
 chinese-new-year, national-day = flag); store artwork uses `brand/eggi/png/`. The Green and Fairy files
 stay for other teams. Don't redraw a character by hand: new poses come from the website's `brand/eggi/`.
 
-**Nestiy Record runs on the phone** (owner's choice, Nov 2026): speech to text, voice detection and voice
+**Nestiy Record listens on the phone** (owner's choice, Nov 2026): speech to text, voice detection and voice
 matching use sherpa-onnx with models downloaded once from the sherpa-onnx releases
-(`lib/record/record_models.dart`); no audio or text is sent to a server. Keep it that way.
+(`lib/record/record_models.dart`); no audio ever leaves the phone. When recording stops, only the written
+conversation goes to the website's AI (`minutes.php?action=summarise`, owner's request) to write the minutes,
+decisions and action items; without it (guest, older website, error) the conversation is saved as said.
+Nestiy Record also carries on minutes written by hand (mic button in the editor and in Take minutes).
 
 **Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,

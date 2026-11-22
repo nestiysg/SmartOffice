@@ -8,7 +8,10 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
 import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
+import 'package:smart_office/office/minutes_share.dart';
 import 'package:smart_office/office/page_edits.dart';
+import 'package:smart_office/office/page_layout.dart';
+import 'package:smart_office/services/minutes_api.dart';
 import 'package:smart_office/record/nestiy_record_page.dart';
 import 'package:smart_office/record/record_engine.dart';
 import 'package:smart_office/record/record_listener.dart';
@@ -54,6 +57,62 @@ void main() {
     expect(text, contains('The budget is ready. I will send it today.'));
     expect(text, contains('Ann: Let us start with the budget.\nPerson 1: The budget is ready. I will send it today.\nAnn: Thanks.'));
     expect(text, contains('Nestiy Record · 12 min'));
+  });
+
+  const said2 = [
+    (speaker: 'Ann', text: 'The supplier is late again.'),
+    (speaker: 'Person 1', text: 'I agree, we should switch from next month.'),
+    (speaker: 'Bo', text: 'Agreed. I will get two quotes by Friday.'),
+  ];
+  final summary = MeetingSummary.fromJson({
+    'summary': 'The team discussed supplier delays and agreed to change supplier.',
+    'topics': [
+      {'title': 'Supplier delays', 'notes': 'Ann highlighted repeated late deliveries. Person 1 and Bo agreed to switch supplier from next month onwards.'},
+    ],
+    'decisions': [
+      {'decision': 'Change supplier from next month', 'agreedBy': 'Ann, Person 1, Bo'},
+    ],
+    'actions': [
+      {'task': 'Get two supplier quotes', 'owner': 'Bo', 'due': '2026-11-27'},
+      {'task': '', 'owner': 'x'}, // empty tasks are dropped
+    ],
+  });
+  RecordedSummary rec(MeetingSummary m) => (summary: m.summary, topics: m.topics, decisions: m.decisions, actions: m.actions);
+
+  test('with the AI summary: summary, discussion, decisions and action items, then the conversation', () {
+    expect(summary.actions.length, 1);
+    final item = createRecordedMinutes('Supplier call', DateTime(2026, 11, 22, 10), said2, summary: rec(summary));
+    final text = itemPlainText(item);
+    for (final s in ['Summary', 'Discussion', 'Supplier delays', 'Ann highlighted repeated late deliveries', 'Decisions', 'Change supplier from next month', 'Full conversation']) {
+      expect(text, contains(s));
+    }
+    expect(text.indexOf('Decisions'), lessThan(text.indexOf('Full conversation')));
+    final data = collectMinutes(item);
+    expect(data.attendees.map((a) => a.name), ['Ann', 'Person 1', 'Bo']);
+    expect(data.tasks.single.text, 'Get two supplier quotes');
+    expect(data.tasks.single.owner, 'Bo');
+    expect(data.tasks.single.due, '2026-11-27');
+  });
+
+  test('Nestiy Record carries on minutes written by hand', () {
+    final item = createMinutesItem('Weekly sync', DateTime(2026, 11, 22, 9), kMinutesTemplates.first);
+    final before = itemPages(item).length;
+    // someone already wrote Ann in the attendee list
+    final attendees = itemPages(item).expand(pageObjects).firstWhere((o) => o['type'] == 'table' && tableCells(o).first.first == 'Name');
+    setCell(attendees, 1, 0, 'Ann');
+    appendRecorded(item, said2, summary: rec(summary), heading: 'Nestiy Record · 10:00–10:30');
+    expect(itemPages(item).length, greaterThanOrEqualTo(before));
+    final data = collectMinutes(item);
+    expect(data.attendees.map((a) => a.name), ['Ann', 'Person 1', 'Bo']); // added to empty rows, no duplicate
+    expect(data.tasks.map((t) => t.text), contains('Get two supplier quotes'));
+    final text = itemPlainText(item);
+    expect(text, contains('Nestiy Record · 10:00–10:30'));
+    expect(text.indexOf('Nestiy Record · 10:00'), greaterThan(text.indexOf('Weekly sync')));
+    for (final p in itemPages(item)) {
+      for (final o in pageObjects(p)) {
+        expect(bboxOf(o).bottom, lessThan(1123 + 1), reason: 'nothing runs off a page');
+      }
+    }
   });
 
   test('a long meeting flows over several pages', () {

@@ -73,7 +73,7 @@
 			<string>audio</string>
 		</array>
 		<key>NSMicrophoneUsageDescription</key>
-		<string>Nestiy Record listens to your meeting on this iPhone to write the minutes. Nothing you say leaves the phone.</string>
+		<string>Nestiy Record listens to your meeting on this iPhone to write the minutes. No recording leaves the phone.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>My Office opens your photo library when you add a photo to a note, design or meeting minutes.</string>
 		<key>ITSAppUsesNonExemptEncryption</key>

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../models/user.dart';
 import 'minutes_followup.dart';
 import 'office_doc.dart';
+import 'page_edits.dart' show flowBlocks, lastPageOfCurrentMeeting, pageMeeting, setCell;
 import 'page_layout.dart';
 
 Map<String, dynamic> newTable(
@@ -353,18 +354,91 @@ Map<String, dynamic> createMinutesItem(String name, DateTime when, MinutesTempla
   return item;
 }
 
-/// Meeting minutes written by Nestiy Record from what each person said, in order:
-/// the people as attendees, each person's notes, then the whole conversation.
-Map<String, dynamic> createRecordedMinutes(String name, DateTime when, List<({String speaker, String text})> said, {Duration? length}) {
+/// What the website's AI made of a recorded conversation (see MeetingSummary).
+typedef RecordedSummary = ({
+  String summary,
+  List<({String title, String notes})> topics,
+  List<({String decision, String agreedBy})> decisions,
+  List<({String task, String owner, String due})> actions,
+});
+
+/// The people in [said], in the order they first spoke.
+List<String> peopleIn(List<({String speaker, String text})> said) {
+  final people = <String>[];
+  for (final s in said) {
+    if (!people.contains(s.speaker)) people.add(s.speaker);
+  }
+  return people;
+}
+
+/// Nestiy Record's part of the minutes. With [summary] (written by the website's AI): a
+/// summary, the discussion point by point, decisions and action items; without it, what
+/// each person said. The whole conversation always comes last. [heading] starts the part
+/// when it is added to minutes already being written.
+List<Map<String, dynamic>> recordedBlocks(List<({String speaker, String text})> said, {RecordedSummary? summary, String? heading}) {
+  final people = peopleIn(said);
+  return [
+    if (heading != null) _text(heading, size: 16, bold: true, color: '#0C3A2B')..['keepNext'] = true,
+    if (summary != null) ...[
+      if (summary.summary.isNotEmpty) ...[_section('Summary'), ..._chunks(summary.summary)],
+      if (summary.topics.isNotEmpty) ...[
+        _section('Discussion'),
+        for (final t in summary.topics) ...[if (t.title.isNotEmpty) _text(t.title, bold: true, color: '#0C3A2B')..['keepNext'] = true, ..._chunks(t.notes)],
+      ],
+      if (summary.decisions.isNotEmpty) ...[
+        _section('Decisions'),
+        _table(
+          ['#', 'Decision', 'Agreed by', 'Outcome'],
+          [
+            for (final (i, d) in summary.decisions.indexed) ['${i + 1}', d.decision, d.agreedBy, 'Agreed'],
+          ],
+          widths: [0.4, 3.6, 1.5, 1.3],
+        ),
+      ],
+      _section('Action items'),
+      if (summary.actions.isEmpty)
+        _actions(3)
+      else
+        _table(
+          ['#', 'Action', 'Owner', 'Due date', 'Status'],
+          [
+            for (final (i, a) in summary.actions.indexed) ['${i + 1}', a.task, a.owner, a.due, 'Open'],
+          ],
+          widths: [0.4, 3.4, 1.4, 1.2, 1.2],
+        ),
+    ] else ...[
+      _section('What each person said'),
+      for (final p in people) ...[
+        _text(p, bold: true, color: '#0C3A2B')..['keepNext'] = true,
+        ..._chunks(
+          [
+            for (final s in said)
+              if (s.speaker == p) s.text,
+          ].join(' '),
+        ),
+      ],
+    ],
+    _section(summary != null ? 'Full conversation' : 'Conversation'),
+    ..._chunks([for (final s in _merged(said)) '${s.speaker}: ${s.text}'].join('\n')),
+    if (summary == null) ...[_section('Action items'), _actions(3)],
+  ];
+}
+
+/// Meeting minutes written by Nestiy Record: the details, the people as attendees, then
+/// [recordedBlocks].
+Map<String, dynamic> createRecordedMinutes(
+  String name,
+  DateTime when,
+  List<({String speaker, String text})> said, {
+  Duration? length,
+  RecordedSummary? summary,
+}) {
   final item = newItem(ItemKind.minutes, name)
     ..['template'] = 'standard'
     ..['recorded'] = true;
   final date = DateFormat('EEE, d MMMM y').format(when);
   final time = DateFormat.jm().format(when);
-  final people = <String>[];
-  for (final s in said) {
-    if (!people.contains(s.speaker)) people.add(s.speaker);
-  }
+  final people = peopleIn(said);
   final mins = length == null ? '' : '${(length.inSeconds / 60).ceil()} min';
   final objs = <Map<String, dynamic>>[
     _title('Meeting Minutes'),
@@ -387,20 +461,7 @@ Map<String, dynamic> createRecordedMinutes(String name, DateTime when, List<({St
       ],
       widths: [1.8, 1.8, 2.4, 1.2],
     ),
-    _section('What each person said'),
-    for (final p in people) ...[
-      _text(p, bold: true, color: '#0C3A2B')..['keepNext'] = true,
-      ..._chunks(
-        [
-          for (final s in said)
-            if (s.speaker == p) s.text,
-        ].join(' '),
-      ),
-    ],
-    _section('Conversation'),
-    ..._chunks([for (final s in _merged(said)) '${s.speaker}: ${s.text}'].join('\n')),
-    _section('Action items'),
-    _actions(3),
+    ...recordedBlocks(said, summary: summary),
   ];
   _layoutTemplate(item, objs);
   return item;
@@ -438,4 +499,49 @@ List<Map<String, dynamic>> _chunks(String text) {
   }
   if (cur.toString().trim().isNotEmpty) out.add(_text(cur.toString().trim()));
   return out;
+}
+
+/// Adds Nestiy Record's part to minutes already being written: speakers go into empty rows
+/// of the Attendees table, and the part goes after the current meeting's content.
+/// Returns the page it starts on.
+int appendRecorded(Map<String, dynamic> item, List<({String speaker, String text})> said, {RecordedSummary? summary, required String heading}) {
+  final people = peopleIn(said);
+  final unplaced = <String>[];
+  // the first table with a Name column in the current meeting is the attendee list
+  Map<String, dynamic>? table;
+  for (final p in itemPages(item).where((p) => pageMeeting(p) == 0)) {
+    for (final o in pageObjects(p)) {
+      if (table == null && o['type'] == 'table' && o['header'] == true) {
+        final cells = tableCells(o);
+        if (cells.isNotEmpty && cells.first.isNotEmpty && RegExp(r'^(name|team member)$', caseSensitive: false).hasMatch(cells.first.first.trim())) table = o;
+      }
+    }
+  }
+  final t = table;
+  if (t != null) {
+    final cells = tableCells(t);
+    final known = {for (final r in cells.skip(1)) r.first.trim().toLowerCase()};
+    var r = 1;
+    for (final p in people) {
+      if (known.contains(p.toLowerCase())) continue;
+      while (r < cells.length && cells[r].any((c) => c.trim().isNotEmpty)) {
+        r++;
+      }
+      if (r >= cells.length) {
+        unplaced.add(p);
+        continue;
+      }
+      setCell(t, r, 0, p);
+      if (cells[r].length > 3) setCell(t, r, 3, 'Present');
+      cells[r][0] = p;
+      r++;
+    }
+  } else {
+    unplaced.addAll(people);
+  }
+  final objs = recordedBlocks(said, summary: summary, heading: heading);
+  if (unplaced.isNotEmpty) objs.insert(1, _text('Speakers: ${unplaced.join(', ')}', color: '#5C7568'));
+  final start = lastPageOfCurrentMeeting(item);
+  flowBlocks(item, start, objs);
+  return start;
 }

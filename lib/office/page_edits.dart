@@ -296,3 +296,38 @@ String itemPlainText(Map<String, dynamic> item) {
   }
   return out.join('\n\n');
 }
+
+/// Adds [objs] after everything in the current meeting (page [fromPage] onwards), one below
+/// the other, starting new pages as needed; a heading marked `keepNext` stays with what
+/// follows it. Returns the page the last one went on.
+int flowBlocks(Map<String, dynamic> item, int fromPage, List<Map<String, dynamic>> objs) {
+  final kind = strOf(item['kind']);
+  var pageIndex = fromPage;
+  var y = freeYOnPage(itemPages(item)[pageIndex], kind);
+  final hs = [for (final o in objs) (o..['y'] = 0.0, bboxOf(o).height).$2];
+  for (var i = 0; i < objs.length; i++) {
+    final o = objs[i];
+    final keepNext = o['keepNext'] == true;
+    final need = hs[i] + (keepNext && i + 1 < objs.length ? 6 + math.min(hs[i + 1], 120) : 0);
+    if (y + need > kPageH - 40 && y > 60) {
+      pageIndex = _insertPageAfter(item, pageIndex);
+      y = 34;
+    }
+    o['y'] = y;
+    (itemPages(item)[pageIndex]['objects'] as List).add(o);
+    y += hs[i] + (keepNext ? 6 : (o['tight'] == true ? 2 : 14));
+    o.remove('keepNext');
+    o.remove('tight');
+  }
+  return pageIndex;
+}
+
+/// The last page of the meeting being written (earlier meetings of a series come after it).
+int lastPageOfCurrentMeeting(Map<String, dynamic> item) {
+  final pages = itemPages(item);
+  var last = 0;
+  for (var i = 0; i < pages.length; i++) {
+    if (pageMeeting(pages[i]) == 0) last = i;
+  }
+  return last;
+}
