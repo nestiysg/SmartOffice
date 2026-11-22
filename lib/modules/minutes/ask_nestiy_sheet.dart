@@ -10,6 +10,7 @@ import '../../app/theme.dart';
 import '../../office/minutes_share.dart';
 import '../../services/minutes_api.dart';
 import '../../widgets/fairy.dart';
+import '../../widgets/report_ai.dart';
 import '../office/office_session.dart';
 
 /// "Ask Nestiy" about one action item: Nestiy Support researches or drafts it
@@ -33,7 +34,7 @@ Map<String, dynamic>? savedReport(Map<String, dynamic> item, String key) {
   return r is Map ? r.cast<String, dynamic>() : null;
 }
 
-const _aiConsentKey = 'ai_consent_v1';
+const _aiConsentKey = 'ai_consent_v1-gemini'; // asked again when the provider named changed
 
 /// Asks once before anything is sent to the AI provider (App Store guideline 5.1.2(i)).
 Future<bool> aiConsent() async {
@@ -50,7 +51,7 @@ Future<bool> aiConsent() async {
         children: [
           const Text(
             'To write the report, Nestiy sends the task, your question and the text of these meeting minutes '
-            '(including attendee names) to our AI provider, Anthropic (Claude). It is used only to prepare this report.',
+            '(including attendee names) to nestiy.com and our AI provider, ${AppConfig.aiProvider}. It is used only to prepare this report.',
           ),
           TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
@@ -240,6 +241,15 @@ class _AskNestiyState extends State<_AskNestiy> {
               Text(
                 'Prepared by an AI assistant. Please check important details before acting on them.',
                 style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('report-ai-report'),
+                  onPressed: () => reportAiContent(where: 'Ask Nestiy report: ${widget.task.text}', excerpt: (report['markdown'] as String?) ?? ''),
+                  icon: const Icon(Icons.flag_outlined, size: 18),
+                  label: const Text('Report AI content'),
+                ),
               ),
             ],
           ],

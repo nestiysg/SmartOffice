@@ -21,6 +21,7 @@ import '../../widgets/dialogs.dart';
 import '../../widgets/limit_notice.dart';
 import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
+import '../../widgets/report_ai.dart';
 import '../../office/minutes_form.dart' show AnswerKind, specFor;
 import '../../office/minutes_share.dart';
 import '../minutes/ask_nestiy_sheet.dart';
@@ -841,6 +842,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       case 'pdf':
         await sharePdf(it);
+      case 'report-ai':
+        await reportAiContent(where: 'Meeting minutes: ${strOf(it['name'])}', excerpt: itemPlainText(it));
       case 'delete':
         if (!await confirmDialog('Delete?', 'Delete "${strOf(it['name'])}"? This also removes it from the website and cannot be undone.')) return;
         (session.office['items'] as List).remove(it);
@@ -1052,6 +1055,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 if (kind == 'minutes') ...const [
                   PopupMenuItem(value: 'send', child: Text('Email & reminders')),
                   PopupMenuItem(value: 'ask', child: Text('Ask Nestiy about a task')),
+                  PopupMenuItem(key: ValueKey('editor-report-ai'), value: 'report-ai', child: Text('Report AI content')),
                 ],
                 const PopupMenuItem(value: 'rename', child: Text('Rename')),
                 const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),

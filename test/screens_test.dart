@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:smart_office/app/config.dart';
 import 'package:smart_office/api/api_client.dart';
 import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/models/user.dart';
@@ -758,7 +759,7 @@ void main() {
 
     await open();
     expect(find.text('Send this to an AI service?'), findsOneWidget);
-    expect(find.textContaining('Anthropic (Claude)'), findsOneWidget);
+    expect(find.textContaining(AppConfig.aiProvider), findsOneWidget);
     await shot(tester, 'ai_consent');
     await tester.tap(find.byKey(const ValueKey('ai-consent-no')));
     await tester.pumpAndSettle();

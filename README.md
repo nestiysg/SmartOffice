@@ -1,9 +1,9 @@
 # My Office (iPhone)
 
-Shown to people as **My Office** (it was called Smart Office); the identifiers are unchanged.
+The app is called **My Office** (it was called Smart Office); the identifiers (`com.nestiy.smartoffice`, `smart_office`) are unchanged.
 
-The Nestiy Smart Office app, the **free mobile companion of nestiy.com's Smart Workplace**. It uses
-the **same accounts, Offices and account limits as the Smart Office website** (www.nestiy.com/workplace.html): it talks to the website's PHP API in
+The Nestiy My Office app, the **free mobile companion of My Office on nestiy.com**. It uses
+the **same accounts, Offices and account limits as My Office on the website** (www.nestiy.com/workplace.html): it talks to the website's PHP API in
 `nestiysg/WebSite` → `api/`, which stores everything in the website's MySQL database.
 It does not use Firebase, and it is a separate app from the Nestiy home app (`nestiysg/nestiymainapp`).
 

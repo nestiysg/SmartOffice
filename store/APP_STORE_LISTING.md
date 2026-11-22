@@ -1,53 +1,206 @@
-# My Office by Nestiy: App Store listing
+# My Office by Nestiy: App Store submission guide
 
-Paste these into App Store Connect, on the "1.0 Prepare for Submission" page and on App Information.
+Everything to check, paste or choose in App Store Connect (https://appstoreconnect.apple.com), in
+order. Bundle ID `com.nestiy.smartoffice`, version 1.0.0, **iPhone only**. Use the **next TestFlight
+build (116 or later)**: it has the My Office name everywhere and the AI permission boxes App Review
+looks for.
 
-The app is the **free companion of nestiy.com** (guideline 3.1.3(f), "Free stand-alone apps"): nothing
-here, in the app or in the screenshots mentions Pro, plans, prices, memberships, upgrades or buying, and
-there are no in-app purchases. Keep it that way.
+## The story for App Review
 
-## App Information
+My Office is the **free mobile companion of My Office on nestiy.com**: the same notes, designs,
+meeting minutes and calendars as the website, with the same Nestiy account. It has **no in-app
+purchases**. It never shows prices, plans, memberships or anything to buy, and it never points
+anywhere to buy. When an account reaches one of its limits, the app only says which limit was reached.
 
-- **Name** (30 max): `My Office by Nestiy`
-- **Subtitle** (30 max): `Notes, minutes and calendar`
-- **Category:** Productivity (secondary: Business)
+This fits Apple guideline **3.1.3(f), "Free stand-alone apps"**: a free app that goes with a paid web
+service needs no in-app purchase, as long as there's no purchasing inside the app and no call to
+action to buy outside it. Keep it that way in every update: no prices, plans, memberships, Pro,
+"upgrade" or links to buy in the app, its screenshots or its App Store text.
 
-## Promotional text (170 max)
+The AI features (Nestiy Record's minutes and Ask Nestiy) **ask permission first and name the AI
+provider** (guideline 5.1.2(i)); nothing goes to the AI without that "Allow".
 
-The free mobile companion of nestiy.com's Smart Workplace. Take meeting minutes step by step, email them in one tap, and ask Nestiy for next steps.
+## Files you upload (folder `store/`)
 
-## Keywords (100 max, comma separated, no spaces)
+| What | File(s) | Size |
+| --- | --- | --- |
+| Screenshots, iPhone 6.9" (required) | `store/appstore/iphone-large/01-home.png` … `09-dark.png` | 1320 × 2868 |
+| Screenshots, iPhone 6.3" (optional) | `store/appstore/iphone/01-home.png` … `09-dark.png` | 1206 × 2622 |
+| Featuring artwork, Header | `store/featuring/header-5244x2950.png` | 5244 × 2950 |
+| Featuring artwork, Search Results | `store/featuring/search-results-3840x1646.png` | 3840 × 1646 |
+| App icon (only if a form asks; normally it comes from the build) | `store/appstore/app-icon-1024.png` | 1024 × 1024 |
 
-meeting,minutes,notes,calendar,agenda,tasks,layout,measure,office,AI,assistant,holidays,workplace
+No iPad screenshots: the app is iPhone-only. No review screenshots: there are no in-app purchases.
 
-## Description (4000 max)
+---
 
-My Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
+## Step 0. Before you start (checklist)
+
+- [ ] **Website v109 is live on nestiy.com** (it includes v105–v108). Check:
+      - https://www.nestiy.com/privacy-policy.html: section 14 is "My Office (website)" and section 19
+        is Nestiy Record (audio stays on the phone unless "Improve accuracy with AI" is on; then the
+        recording goes to nestiy.com and Google Gemini and isn't kept).
+      - Admin → System check: Minutes AI and transcripts both say **Gemini** and the test minutes work.
+- [ ] **Live `api/config.php`:** `com.nestiy.smartoffice` is in `apple_client_ids` (Sign in with Apple).
+- [ ] **On the TestFlight build, sign in all three ways:** Sign in with Apple, Google and email.
+      Sign in with Apple failing is the most common rejection.
+- [ ] **Try Nestiy Record once on the build:** download, record a minute with a colleague, Allow the
+      AI, check the conversation, Write the minutes. Also try the mic button in existing minutes.
+- [ ] **Demo account for App Review:** a normal nestiy.com account you keep (not an admin), e.g.
+      `appreview@nestiy.com`, with a strong password. Give it one Office with 2 notes, 1 design,
+      2 meeting minutes (with action items and owners) and a calendar with a few events. Sign in to it
+      once on the build to check.
+- [ ] **Links in the app open** (Me tab): Privacy Policy, Contact support (Mail).
+- [ ] **https://www.nestiy.com/#contact** shows the contact form and email (it's the Support URL).
+- [ ] **No subscriptions or in-app purchases for My Office:** leave the old
+      `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted (or remove them) and don't add
+      them to the version. Delete any old in-app purchase review screenshots and iPad screenshots.
+- [ ] **Agreements:** App Store Connect → Business → Agreements. Nothing should be "Pending".
+
+---
+
+## Step 1. App Information (left menu → General → App Information)
+
+| Field | Value |
+| --- | --- |
+| Name (30 max) | `My Office by Nestiy` |
+| Subtitle (30 max) | `Meeting minutes, notes & AI` |
+| Primary category | Productivity |
+| Secondary category | Business |
+| Content rights | "No, it does not contain, show, or access third-party content" |
+| Age rating | 4+ (step 4) |
+
+No App Store Server Notifications needed (nothing is sold in the app).
+
+---
+
+## Step 2. Pricing and Availability (left menu → Monetization → Pricing and Availability)
+
+- Price: **Free** (USD 0). No in-app purchases.
+- Availability: all countries and regions **except China mainland** (Hong Kong, Macao and Taiwan can
+  stay). The app writes AI content (Nestiy Record's minutes, Ask Nestiy), which in China mainland needs a
+  filing with the Cyberspace Administration of China, and Google Gemini isn't available there.
+- **AI Generated or Synthetic Content** box ("Does your app offer AIGC services in China mainland?"):
+  **No** (true once China mainland is unticked above).
+- "iPhone and iPad Apps on Apple Silicon Macs": choose **Do not make available**.
+
+---
+
+## Step 3. App Privacy (left menu → App Privacy)
+
+- **Privacy Policy URL:** `https://www.nestiy.com/privacy-policy.html` (sections 14 and 19)
+- **Do you or your third-party partners collect data from this app?** Yes
+
+Choose these data types. For **every** one the answers are the same:
+*Used for:* **App Functionality** only. *Linked to the user's identity:* **Yes**. *Used for tracking:* **No**.
+
+| Category | Data type | Why |
+| --- | --- | --- |
+| Contact Info | Name | The account's display name |
+| Contact Info | Email Address | The account's sign-in email (also from Apple or Google sign-in) |
+| User Content | Photos or Videos | Photos the user adds to notes, designs and minutes |
+| User Content | Audio Data | Nestiy Record's recording, sent to transcribe it **only** when the user allows the AI ("Improve accuracy with AI"); not kept |
+| User Content | Other User Content | Notes, designs, meeting minutes, calendar events and their files, guest emails the user types, and the meeting conversation sent to write the minutes |
+| Identifiers | User ID | The Nestiy account ID |
+
+Do **not** choose: Location, Contacts, Browsing/Search History, Health, Financial Info, Purchases,
+Usage Data, Diagnostics, Device ID, Advertising Data, or Emails or Text Messages.
+- The country the user picks for public holidays is part of the account, not location tracking.
+- Guest emails for invitations are typed by the user (Other User Content); the app doesn't read the
+  phone's contacts.
+
+**Tracking:** No (no ads, no tracking SDKs, no data brokers). Then **Publish**.
+
+---
+
+## Step 4. Age Rating (App Information → Age Rating → Edit)
+
+Answer **None** / **No** to everything:
+
+| Question | Answer |
+| --- | --- |
+| Parental controls, age assurance | No |
+| Unrestricted web access | No (only nestiy.com's privacy policy and contact page open) |
+| User-generated content shared with others | No (each account's Offices are private) |
+| Messaging or chat | No |
+| Advertising | No |
+| Violence, sexual content, profanity, horror, drugs, alcohol, tobacco | None |
+| Medical or wellness topics | No |
+| Gambling, simulated gambling, contests, loot boxes | None / No |
+
+If the form asks about AI-generated content or an AI assistant: **Yes**, it writes meeting minutes and
+task reports from the user's own meetings only (no open chat). The result stays **4+**.
+
+---
+
+## Step 5. Version page (left menu → iOS App → 1.0 Prepare for Submission)
+
+### 5a. Screenshots
+
+Upload **01 to 09** in order (drag them in; App Store Connect keeps the file order).
+
+| Tab in App Store Connect | Folder | Size | |
+| --- | --- | --- | --- |
+| iPhone 6.9" (or "iPhone with Dynamic Island, large") | `store/appstore/iphone-large/` | 1320 × 2868 | required |
+| iPhone 6.3" | `store/appstore/iphone/` | 1206 × 2622 | optional (App Store Connect scales the 6.9" ones) |
+
+| # | Caption on the image |
+| --- | --- |
+| 01 | Today, your week and what's next |
+| 02 | Notes for each Office |
+| 03 | Meeting minutes, step by step |
+| 04 | Send minutes with one tap |
+| 05 | Nestiy writes the minutes |
+| 06 | A calendar with public holidays |
+| 07 | Write, draw and highlight |
+| 08 | Measure rooms and layouts |
+| 09 | Light and dark themes |
+
+No App Preview video needed.
+
+### 5a+. Header and Search Results artwork
+
+In the artwork box with the **Header** and **Search Results** tabs:
+- **Header** tab → **Upload** → `store/featuring/header-5244x2950.png`
+- **Search Results** tab → **Upload** → `store/featuring/search-results-3840x1646.png`
+
+Then **Preview** to check the crop. The artwork has no text: Eggi celebrating with sound waves (Nestiy
+Record), the app icon, a checklist note, a calendar page and a microphone. The important parts are in
+the middle, so Apple's crops keep them. To make them again: `python3 store/feature_art.py`.
+
+### 5b. Promotional text (170 max)
+
+```
+Nestiy listens to your meeting, asks who is talking and writes professional minutes with decisions and action items. Notes, designs and calendars too, synced online.
+```
+
+### 5c. Description (4000 max)
+
+```
+My Office brings your nestiy.com notes, designs, meeting minutes and calendars to your iPhone. Sign in with your Nestiy account and Nestiy, your friendly helper, is by your side.
 
 NESTIY RECORD
 • Put your iPhone on the table and Nestiy listens to the meeting
 • Nestiy tells the voices apart and asks "Who is talking?" when someone new speaks
-• Professional minutes are written for you: a summary, who raised what and who agreed, decisions and action items
+• Check and correct the conversation, then Nestiy writes professional minutes: a summary, who raised what and who agreed, decisions and action items
 • Already taking minutes? Tap the mic and Nestiy carries on the same meeting
 • Meetings in English, Malay, Chinese, Tamil and many more languages
-• Accurate transcripts with AI, or keep everything on your iPhone: your choice
+• Accurate transcripts with AI, or keep everything on your iPhone: your choice, asked before anything is sent
 
 MEETING MINUTES, STEP BY STEP
 • Pick a template and Nestiy walks you through it: details, attendees, agenda, discussion, decisions and action items
 • Choose owners straight from the attendee list
 • Continue from an earlier meeting, so nothing gets lost between weeks
 • Email the minutes as a PDF to everyone in one tap
-• Send each owner a calendar reminder for their action item, and your own tasks go straight into your calendar
+• Send each owner a calendar reminder for their action item
 
 ASK NESTIY
 • Stuck on an action item? Ask Nestiy for next steps, a checklist, an email draft or research on the options
-• Nestiy's report is saved with your minutes and emailed to you
 
 NOTES THAT FEEL LIKE PAPER
 • Type on ruled lines, or write and draw with the pen
 • Coloured pens, highlighter, eraser and shapes
-• Bullet and numbered lists (1., a., i., A., I.) and tables
-• Add photos, then move and resize them
+• Lists, tables and photos
 • Add an empty line anywhere: the lines below move down, onto a new page if needed
 • Copy a whole note in one go
 
@@ -57,79 +210,141 @@ DESIGNS AND LAYOUTS
 • Add a calculation box, for example to work out how much carpet a room needs
 
 CALENDAR
-• Public holidays for your country, with a festive Nestiy for each one
 • Today first, then your week, then what's coming up day by day
-• Add, change and delete events, and invite guests by email
-• Mark events completed, cancelled or rescheduled, with notes and files for every date
-• Send events automatically to your Google, Outlook or iCloud calendar
+• Public holidays for your country, with a festive Nestiy for each one
+• Invite guests by email; events go to their Google, Outlook or Apple calendar
+• Repeating events, and events marked completed, cancelled or rescheduled, with notes and files for every date
 
 ONE ACCOUNT, EVERYWHERE
-• Sign in with Apple, Google or email, or create a Nestiy account in the app
-• Everything syncs with nestiy.com, so you can carry on at your desk
+• Sign in with Apple, Google or email, or try it without an account first
+• Everything syncs with My Office on nestiy.com, so you can carry on at your desk
 • Light and dark themes
-• Try it without an account first
+• No ads, no tracking
+
+Terms of Use: https://www.nestiy.com/terms.html
+Privacy Policy: https://www.nestiy.com/privacy-policy.html
 
 Questions or ideas? Write to hello@nestiy.com. We'd love to hear from you.
+```
 
-## URLs
+### 5d. Keywords (100 max, comma separated, no spaces after commas)
 
-- **Support URL:** https://www.nestiy.com/#contact
-- **Marketing URL** (optional): https://www.nestiy.com
-- **Privacy Policy URL:** https://www.nestiy.com/privacy-policy.html
-- **Copyright:** 2026 Nestiy
+```
+meeting,minutes,notes,recorder,transcribe,agenda,calendar,tasks,AI,assistant,office,team,planner
+```
 
-## What's New (only from version 1.0.1)
+### 5e. URLs and copyright
 
-Leave it empty for the first version.
+| Field | Value |
+| --- | --- |
+| Support URL | `https://www.nestiy.com/#contact` |
+| Marketing URL (optional) | `https://www.nestiy.com/my-office` |
+| Copyright | `2026 Nestiy` |
 
-## Screenshots
+### 5f. Build
 
-The app is **iPhone only**, so App Store Connect asks for no iPad screenshots. Upload these in order, 01 to 09:
+Build → **+** → choose build **116 or later**. It won't ask about encryption:
+`ITSAppUsesNonExemptEncryption` is NO in the app (only the standard HTTPS built into iOS).
 
-| Tab in App Store Connect | Folder | Size | |
-| --- | --- | --- | --- |
-| iPhone with Dynamic Island (medium display) | `store/appstore/iphone/` | 1206 × 2622 | required |
-| iPhone with Dynamic Island (large display) | `store/appstore/iphone-large/` | 1320 × 2868 | optional |
+There is no "In-App Purchases and Subscriptions" section to fill in. If App Store Connect shows one,
+leave it empty.
 
-If App Store Connect still shows iPad screenshots from an earlier version, delete them.
+### 5g. General App Information
 
-App Store Connect scales screenshots down for smaller iPhones. Product Page Information → Header and Search Results (`python3 store/creative.py` makes them):
+- App icon: from the build.
+- Version: `1.0.0`
+- Copyright: `2026 Nestiy`
+- Routing app coverage file: none.
 
-| Tab | File | Size |
-| --- | --- | --- |
-| Header | `store/appstore/creative/header.png` | 3840 × 1646 (21:9) |
-| Search Results | `store/appstore/creative/search-results.png` | 3840 × 2560 (3:2) |
+### 5h. App Review Information
 
-Both are optional. Without them the App Store shows the screenshots. `store/raw/` has the same screens without captions.
+| Field | Value |
+| --- | --- |
+| Sign-in required | **Yes** |
+| User name | the demo account email (step 0), e.g. `appreview@nestiy.com` |
+| Password | its password |
+| Contact: first and last name, phone, email | yours |
+| Attachment | none needed |
 
-To make them again after the app changes:
+**Notes** (paste):
+
+```
+My Office is the free mobile companion of My Office on nestiy.com: it shows and edits the same notes, designs, meeting minutes and calendars as the website, with the same Nestiy account. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
+
+Sign-in: email, Sign in with Apple and Sign in with Google are on the sign-in screen. New users can create a free account in the app. To delete an account: Me → Delete account.
+
+Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.
+
+Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): on first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, then Stop & write minutes.
+
+Ask Nestiy (on an action item) also asks permission and names the AI provider before sending the task and the minutes' text. "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
+
+There are no ads and no tracking.
+```
+
+### 5i. Version Release
+
+Choose **"Manually release this version"**, so you pick the launch day after approval.
+
+Then **Add for Review** (top right) → **Submit to App Review**.
+
+---
+
+## Step 6. Export compliance
+
+Nothing to answer: `ITSAppUsesNonExemptEncryption` is `NO` in the app.
+
+---
+
+## Step 7. What App Review checks, and how My Office meets it
+
+| Guideline | How My Office meets it |
+| --- | --- |
+| 2.1 App completeness | Demo account with sample data; all links open; no placeholder content |
+| 2.3.3 Screenshots | Real app screens of the current version |
+| 2.5.4 Background modes | "audio" is used only to keep recording a meeting while the screen is locked |
+| 3.1.1 / 3.1.3(f) Payments | A free companion app to nestiy.com: nothing is sold in the app, and no prices, plans, memberships, purchase buttons, links or calls to action to buy. The limit notice only says which limit was reached |
+| 4.2 Minimum functionality | Native page editor, drawing and measuring, meeting wizard, calendar, on-device speech recognition |
+| 4.8 Login services | Sign in with Apple next to Google and email |
+| 5.1.1(v) Account deletion | Me → Delete account deletes the account and its data |
+| 5.1.1 Purpose strings | Microphone (Nestiy Record), Camera and Photos (photos in notes) each say what they're for |
+| 5.1.2(i) Sharing with AI | Nestiy Record and Ask Nestiy ask permission first and name the provider (Google Gemini); "Keep it on this phone" sends nothing |
+| 5.1.1 Privacy policy | nestiy.com/privacy-policy.html, sections 14 (My Office) and 19 (Nestiy Record) |
+
+---
+
+## Step 8. After you submit
+
+### If App Review writes back
+
+Answer in App Store Connect → the app → **App Review** (the message thread). Review is paused until
+you reply.
+- **2.1 "We were unable to sign in"**: check the demo account works and Sign in with Apple is set
+  (`apple_client_ids`). Reply "Resolved" with the account details again.
+- **3.1.1 / 3.1.3 (payments)**: reply that My Office is a free companion app to nestiy.com
+  (3.1.3(f)): it contains no purchases and no calls to action to buy, and the limit notice only says
+  which limit was reached.
+- **5.1.2(i) (AI / third-party sharing)**: reply with the Nestiy Record paragraph from the notes: the
+  permission box names Google Gemini, nothing is sent without "Allow", and nothing is stored.
+- **2.5.4 (background audio)**: reply that the audio background mode only keeps an ongoing meeting
+  recording when the screen locks; the app plays no audio in the background.
+- Anything else: paste their message to me and I'll draft the reply and any fix.
+
+### If review is slow (more than 2–3 days in "Waiting for Review")
+
+1. Look for an unanswered message from Apple on the app's **App Review** page, and in your email.
+2. Check **Business → Agreements** for anything pending.
+3. If nothing is waiting on you, ask for an expedited review:
+   https://developer.apple.com/contact/app-store/?topic=expedite (use it sparingly).
+
+---
+
+## Making the images again (after the app changes)
 
 ```bash
 flutter test test/store_screenshots_test.dart --update-goldens --dart-define=STORE_SHOTS=../store/raw
 python3 store/frame.py
+python3 store/feature_art.py
 ```
 
-## App Review notes (App Review Information → Notes)
-
-Use a **normal account** with sample data as the demo account (not an admin account).
-
-> My Office is the free mobile companion of nestiy.com's Smart Workplace; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
-> Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
-> "Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
-> Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.
-
-## App Store Connect checklist
-
-- **Build:** the new build (iPhone only, no in-app purchases).
-- **In-App Purchases and Subscriptions** on the version page: add **none**. Leave
-  `com.nestiy.smartoffice.pro.1month` / `.pro.12months` unsubmitted, or remove them.
-- **App Privacy:** remove "Purchases" (Purchase History) and "Payment Info" if they were added.
-- **App Privacy:** with "Improve accuracy with AI" on (the default), Nestiy Record sends the meeting recording and its written conversation to nestiy.com to transcribe and summarise; neither is stored. Declare **Audio Data** and **Other User Content**, used for App Functionality, linked to the user, not used for tracking. Say so in the review notes too.
-  The rest stays: contact info (name, email) and user content (notes, designs, minutes, photos),
-  linked to the user, for app functionality, not used for tracking.
-- Delete the iPad screenshots and the in-app purchase review screenshots.
-- **Version Release:** "Manually release this version".
-- If a version with in-app purchases is waiting for review, remove it from review and submit the new build instead.
-- Reply to the earlier 3.1.1 message in App Review: "The app no longer sells anything. It is now the
-  free companion of nestiy.com (guideline 3.1.3(f)): no in-app purchases, and no prices, plans or
-  links to buy. Account limits show only as a neutral notice."
+`store/raw/` has the same screens without captions.

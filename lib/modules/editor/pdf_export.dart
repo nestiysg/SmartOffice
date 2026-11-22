@@ -39,7 +39,7 @@ Future<File> buildPdf(Map<String, dynamic> item) async {
   }
   final dir = await getTemporaryDirectory();
   final safe = strOf(item['name']).replaceAll(RegExp(r'[^\w\- ]+'), '').trim().replaceAll(RegExp(r'\s+'), '-');
-  final file = File('${dir.path}/${safe.isEmpty ? 'smart-office' : safe}.pdf');
+  final file = File('${dir.path}/${safe.isEmpty ? 'my-office' : safe}.pdf');
   await file.writeAsBytes(await doc.save());
   return file;
 }

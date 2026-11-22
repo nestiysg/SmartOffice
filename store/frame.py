@@ -25,7 +25,7 @@ SHOTS = {
     "02-notes": ("Notes for\neach Office", "Pick an Office, find any note", "celebrate"),
     "03-minutes-wizard": ("Meeting minutes,\nstep by step", "Attendees, agenda, decisions and actions", "working"),
     "04-share-minutes": ("Send minutes\nwith one tap", "PDF to everyone, reminders for every owner", "talking"),
-    "05-nestiy-record": ("Nestiy writes\nthe minutes", "Who said what, heard on your iPhone", "talking"),
+    "05-nestiy-record": ("Nestiy writes\nthe minutes", "Who said what, with action items", "talking"),
     "06-calendar": ("A calendar with\npublic holidays", "Invite guests and add to any calendar", "christmas"),
     "07-note": ("Write, draw\nand highlight", "Pens, colours, shapes, lists and tables", "wink"),
     "08-design": ("Measure rooms\nand layouts", "Lengths, areas and quick calculations", "pointing"),

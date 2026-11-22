@@ -28,12 +28,12 @@ Until all six are there, the run stops at its first step and lists the missing o
 
 To get the base64 text on a Mac: `base64 -i file.p12 | pbcopy`, then paste it into the secret.
 
-### The provisioning profile for Smart Office
+### The provisioning profile for My Office
 
 1. [developer.apple.com → Certificates, Identifiers & Profiles → Profiles → +](https://developer.apple.com/account/resources/profiles/add).
 2. Choose **App Store Connect** under Distribution, then **Continue**.
 3. App ID: **com.nestiy.smartoffice**. Certificate: the same Apple Distribution certificate as
-   the .p12. Name it, for example, "Smart Office App Store".
+   the .p12. Name it, for example, "My Office App Store".
 4. Download it and add it as `APPLE_PROVISIONING_PROFILE_BASE64`:
    `base64 -i Smart_Office_App_Store.mobileprovision | pbcopy`.
 
@@ -41,5 +41,5 @@ The App ID already has Sign in with Apple, and the profile includes it.
 
 ## Testing a build
 
-TestFlight on the iPhone → Smart Office → **Install**. Sign in with a normal (not admin) account to
+TestFlight on the iPhone → My Office → **Install**. Sign in with a normal (not admin) account to
 see the app as App Review will.
