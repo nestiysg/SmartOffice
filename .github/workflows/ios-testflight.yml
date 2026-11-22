@@ -1,4 +1,4 @@
-# Builds the Smart Office iPhone app on GitHub's Macs and uploads it to TestFlight.
+# Builds the My Office iPhone app on GitHub's Macs and uploads it to TestFlight.
 # Runs on every push to main or the app's work branch, and from the Actions tab
 # ("Re-run jobs" on an earlier run, or "Run workflow" once this file is on main).
 # Setting it up: docs/testflight-upload.md.

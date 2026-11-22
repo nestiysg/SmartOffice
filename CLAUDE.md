@@ -36,7 +36,7 @@ decisions and action items (`summarise`). The meeting language is asked once in 
 box (English by default). Before the minutes are written, the conversation can be corrected (`lib/record/transcript_review_page.dart`). Without these (guest, switch off, older website, error) the phone's transcript is used.
 Nestiy Record also carries on minutes written by hand (mic button in the editor and in Take minutes).
 
-**Exception, Smart Office app icon (owner's request, Oct 2026):** the Smart Office launcher icon is
+**Exception, My Office app icon (owner's request, Oct 2026):** the My Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,
 `assets/icon/source/app_icon_original.jpg`), not the official logo. The splash screen and in-app
 logo places still use the official logo.
@@ -55,7 +55,7 @@ without the owner's permission in the conversation:**
 
 # Nothing is sold in the app (App Store guideline 3.1.3(f))
 
-Smart Office is the **free companion of nestiy.com**. No in-app purchases, and nothing in the app, its
+My Office is the **free companion of nestiy.com**. No in-app purchases, and nothing in the app, its
 screenshots or its App Store listing mentions Pro, plans, prices, memberships, upgrades or buying, or
 links to buy on nestiy.com. Account limits show only as the neutral notice in
 `lib/widgets/limit_notice.dart`, never the server's message. Keep `expectNoSalesWords` in

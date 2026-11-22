@@ -14,7 +14,7 @@ there are no in-app purchases. Keep it that way.
 
 ## Promotional text (170 max)
 
-The free mobile companion of nestiy.com's Smart Workplace. Take meeting minutes step by step, email them in one tap, and ask Nestiy for next steps.
+The free mobile companion of nestiy.com's My Office. Take meeting minutes step by step, email them in one tap, and ask Nestiy for next steps.
 
 ## Keywords (100 max, comma separated, no spaces)
 
@@ -22,7 +22,7 @@ meeting,minutes,notes,calendar,agenda,tasks,layout,measure,office,AI,assistant,h
 
 ## Description (4000 max)
 
-My Office is the free mobile companion of nestiy.com's Smart Workplace: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
+My Office is the free mobile companion of nestiy.com's My Office: the same Nestiy account, the same notes, designs and meeting minutes, now on your iPhone. Nestiy, your friendly helper, is by your side.
 
 NESTIY RECORD
 • Put your iPhone on the table and Nestiy listens to the meeting
@@ -113,7 +113,7 @@ python3 store/frame.py
 
 Use a **normal account** with sample data as the demo account (not an admin account).
 
-> My Office is the free mobile companion of nestiy.com's Smart Workplace; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
+> My Office is the free mobile companion of nestiy.com's My Office; accounts are shared with the website. The demo account above has sample data. You can also tap "Try it without an account" to use the app as a guest (guest data is kept only until the app closes).
 > Sign in with Apple and Google are on the sign-in page. To delete an account: Account → Delete account.
 > "Ask Nestiy" is an AI assistant that helps with action items in the user's own meeting minutes. Before anything is sent to the AI provider (Anthropic), the app explains what is shared and asks for permission (guideline 5.1.2(i)). "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
 > Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.

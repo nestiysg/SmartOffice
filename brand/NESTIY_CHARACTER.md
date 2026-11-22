@@ -2,7 +2,7 @@
 
 ![Nestiy](nestiy-character.png)
 
-**Nestiy** is the character for **every Nestiy product**: the Nestiy app, Smart Office, the
+**Nestiy** is the character for **every Nestiy product**: the Nestiy app, My Office, the
 website, Smart Break / Smart Holiday, marketing, and anything new. Any graphic made for a
 product (app icons, splash screens, empty states, onboarding, error and success screens, emails,
 social posts, store screenshots, website illustrations, loading animations) should feature or
@@ -48,7 +48,7 @@ where the glow stands out, as well as on the product colours.
 
 - Use the name **Nestiy** for the character in text, for example "Nestiy is saving your note…".
 - **Matching each product:** Nestiy can hold or use a prop for the product: a notebook or pen for
-  Smart Office, a suitcase or map for Smart Holiday, a shopping basket for groceries, coins for
+  My Office, a suitcase or map for Smart Holiday, a shopping basket for groceries, coins for
   finance. Keep the body, roof, chimney, face and wings unchanged.
 - **Moods:** happy (default), waving hello, thinking (for loading), sleepy (for empty states),
   cheering (for success), and gently worried with a small sweat drop (for errors). Never angry.
@@ -75,7 +75,7 @@ the 3/4, side, back and listening poses are still the vector ones in `brand/nest
 | Thinking | `nestiy-thinking` | Working on an answer (loading) |
 | Talking | `nestiy-talking` | Showing an answer or a message from Nestiy |
 | Idea | `nestiy-idea` | Tips, suggestions, "did you know" |
-| Working | `nestiy-working` | Writing notes, minutes, summaries (Smart Office) |
+| Working | `nestiy-working` | Writing notes, minutes, summaries (My Office) |
 | Celebrate | `nestiy-celebrate` | Done, saved, goal reached |
 | Oops | `nestiy-oops` | Errors, no connection, limit reached (gently worried, never angry) |
 | Sleeping | `nestiy-sleeping` | Empty states, nothing here yet, quiet hours |
@@ -93,7 +93,7 @@ Character sheet: `brand/nestiy/nestiy-character-sheet.png`.
   with "Keep the character exactly as in the reference image: same egg-shaped body with no neck or
   torso, same roof hat and blue chimney, both butterfly wings always visible, same colours. Only
   change the pose and the props.", ask for a transparent PNG, and check it matches before use.
-  Smart Office uses 640 px WebP copies in `assets/nestiy/`.
+  My Office uses 640 px WebP copies in `assets/nestiy/`.
 - `nestiy-turnaround.jpg`: the original design (front, 3/4, side, back).
 - `nestiy-character.png`: an earlier concept picture, kept for history; follow the turnaround.
 - `nestiy/svg/*.svg`: the earlier vector character, redrawn from the turnaround; use it where a
@@ -106,7 +106,7 @@ Character sheet: `brand/nestiy/nestiy-character-sheet.png`.
 
 ## Holiday poses
 
-For public holidays in calendars (Smart Office), Nestiy dresses for the day. The official ones are
+For public holidays in calendars (My Office), Nestiy dresses for the day. The official ones are
 the 3D renders `3d/nestiy-holiday-<key>.png` (the older vector ones are `svg/` and `png/`); the app
 uses 640 px copies in `assets/nestiy/holidays/<key>.webp`.
 
@@ -128,4 +128,4 @@ uses 640 px copies in `assets/nestiy/holidays/<key>.webp`.
 | `generic` | a party popper and confetti (any other holiday) |
 
 Props are cultural and festive, never religious figures. Holidays are matched to a key by name
-(`lib/office/holiday_themes.dart` in Smart Office).
+(`lib/office/holiday_themes.dart` in My Office).
