@@ -269,6 +269,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   /// when it can't (a guest, an older website, no connection): then the conversation is kept as is.
   Future<RecordedSummary?> _summarise(String title, List<({String speaker, String text})> said, {String earlier = ''}) async {
     if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
+    if (said.fold<int>(0, (n, l) => n + l.text.length) < 20) return null; // too little to summarise
     try {
       final s = await BusyOverlay.run(
         () => Get.find<MinutesApi>().summarise(
