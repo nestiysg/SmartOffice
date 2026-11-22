@@ -33,7 +33,7 @@ on (default, owner's choice B, Nov 2026), the recording (FLAC, `lib/record/flac_
 website when recording stops, where Gemini 2.5 Flash-Lite transcribes it with the names given
 (`minutes.php?action=audio_part` / `transcribe`); nothing is kept. Then the website's AI writes the minutes,
 decisions and action items (`summarise`). The meeting language is asked once in the first "Who is talking?"
-box (English by default). Before the minutes are written, the conversation can be corrected (`lib/record/transcript_review_page.dart`). Without these (guest, switch off, older website, error) the phone's transcript is used.
+box (English by default). Nothing goes to the AI before the one-time "Write the minutes with AI?" permission box, which names the provider (`AppConfig.aiProvider`, guideline 5.1.2(i)). Before the minutes are written, the conversation can be corrected (`lib/record/transcript_review_page.dart`). Without these (guest, switch off, older website, error) the phone's transcript is used.
 Nestiy Record also carries on minutes written by hand (mic button in the editor and in Take minutes).
 
 **Exception, My Office app icon (owner's request, Oct 2026):** the My Office launcher icon is

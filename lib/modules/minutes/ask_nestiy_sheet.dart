@@ -33,7 +33,7 @@ Map<String, dynamic>? savedReport(Map<String, dynamic> item, String key) {
   return r is Map ? r.cast<String, dynamic>() : null;
 }
 
-const _aiConsentKey = 'ai_consent_v1';
+const _aiConsentKey = 'ai_consent_v1-gemini'; // asked again when the provider named changed
 
 /// Asks once before anything is sent to the AI provider (App Store guideline 5.1.2(i)).
 Future<bool> aiConsent() async {
@@ -50,7 +50,7 @@ Future<bool> aiConsent() async {
         children: [
           const Text(
             'To write the report, Nestiy sends the task, your question and the text of these meeting minutes '
-            '(including attendee names) to our AI provider, Anthropic (Claude). It is used only to prepare this report.',
+            '(including attendee names) to nestiy.com and our AI provider, ${AppConfig.aiProvider}. It is used only to prepare this report.',
           ),
           TextButton(
             style: TextButton.styleFrom(padding: EdgeInsets.zero),

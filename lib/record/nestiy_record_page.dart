@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../app/config.dart';
 import '../app/theme.dart';
 import '../models/user.dart';
 import '../api/api_client.dart';
@@ -210,9 +211,59 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     }
   }
 
+  static const _aiConsentKey = 'smartoffice-record-ai-consent';
+
+  /// Whether the person allowed Nestiy Record to use the AI (asked once, App Store guideline 5.1.2(i)).
+  bool get _aiAllowed => AppPrefs.get(_aiConsentKey) == 'yes';
+
+  /// Asks once before anything from a meeting goes to the AI. "Keep it on this phone" turns
+  /// Improve accuracy off and saves the phone's own transcript, without AI minutes.
+  Future<void> _askAiConsent() async {
+    if (!_canImprove || AppPrefs.get(_aiConsentKey) != null) return;
+    final ok = await Get.dialog<bool>(
+      barrierDismissible: false,
+      barrierColor: kDialogBarrier,
+      AlertDialog(
+        key: const ValueKey('record-ai-consent'),
+        icon: const Nestiy(NestiyPose.idea, size: 80),
+        title: const Text('Write the minutes with AI?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'When you stop, Nestiy sends the meeting to nestiy.com and our AI provider, ${AppConfig.aiProvider}: '
+              '${_improve ? 'the recording, for an accurate transcript, and ' : ''}the written conversation with the speakers’ names, '
+              'to write the minutes and action items. They are used only for this and aren’t kept.\n\n'
+              'Or keep everything on this phone: you get the phone’s own transcript, without AI minutes.',
+            ),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => launchUrl(Uri.parse(AppConfig.privacyUrl)),
+              child: const Text('Privacy policy'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(key: const ValueKey('record-ai-no'), onPressed: () => Get.back(result: false), child: const Text('Keep it on this phone')),
+          TextButton(key: const ValueKey('record-ai-yes'), onPressed: () => Get.back(result: true), child: const Text('Allow')),
+        ],
+      ),
+    );
+    AppPrefs.set(_aiConsentKey, ok == true ? 'yes' : 'no');
+    if (ok != true && mounted) {
+      setState(() => _improve = false);
+      AppPrefs.set(_improveKey, 'off');
+    }
+  }
+
   Future<void> _start() async {
+    await _askAiConsent();
+    if (!mounted) return;
     _deleteAudio();
-    _audioPath = _improve && _canImprove ? '${(await getTemporaryDirectory()).path}/nestiy-record-${DateTime.now().millisecondsSinceEpoch}.pcm' : null;
+    _audioPath = _improve && _canImprove && _aiAllowed
+        ? '${(await getTemporaryDirectory()).path}/nestiy-record-${DateTime.now().millisecondsSinceEpoch}.pcm'
+        : null;
     final l = RecordListener(_files!, audioPath: _audioPath);
     if (!await l.hasPermission()) {
       await l.dispose();
@@ -340,7 +391,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   /// own transcript is used.
   Future<List<({String speaker, String text})>?> _transcribe(String title) async {
     final path = _audioPath;
-    if (path == null || !_canImprove || !File(path).existsSync() || File(path).lengthSync() < 3 * kRecordSampleRate * 2) return null;
+    if (path == null || !_canImprove || !_aiAllowed || !File(path).existsSync() || File(path).lengthSync() < 3 * kRecordSampleRate * 2) return null;
     final api = Get.find<MinutesApi>();
     final status = ValueNotifier<String>('');
     try {
@@ -392,7 +443,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   /// The website's AI writes professional minutes from the conversation (text only); null
   /// when it can't (a guest, an older website, no connection): then the conversation is kept as is.
   Future<RecordedSummary?> _summarise(String title, List<({String speaker, String text})> said, {String earlier = ''}) async {
-    if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
+    if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest || !_aiAllowed) return null;
     if (said.fold<int>(0, (n, l) => n + l.text.length) < 20) return null; // too little to summarise
     try {
       // the website says whether its AI can write minutes (an older website doesn't say: then just try)
@@ -437,7 +488,9 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     final title = s != null ? strOf(s.itemById(widget.itemId!)?['name']) : _title.text.trim();
     final heard = await _transcribe(title) ?? saidFor(_lines, _names);
     // check and correct the conversation before the AI writes the minutes from it
-    final reviewed = await Get.to<List<({String speaker, String text})>>(() => TranscriptReviewPage(said: heard, aiWrites: !Get.find<AuthService>().isGuest));
+    final reviewed = await Get.to<List<({String speaker, String text})>>(
+      () => TranscriptReviewPage(said: heard, aiWrites: !Get.find<AuthService>().isGuest && _aiAllowed),
+    );
     final said = (reviewed == null || reviewed.isEmpty) ? heard : reviewed;
     if (s != null) {
       final item = s.itemById(widget.itemId!);
@@ -589,6 +642,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                 onChanged: (v) {
                   setState(() => _improve = v);
                   AppPrefs.set(_improveKey, v ? 'on' : 'off');
+                  if (v && AppPrefs.get(_aiConsentKey) == 'no') AppPrefs.set(_aiConsentKey, null); // ask again
                 },
               ),
             ],

@@ -7,6 +7,10 @@ class AppConfig {
 
   /// Website the API lives on. Override for testing with
   /// `--dart-define=NESTIY_SITE=http://10.0.2.2:8099`.
+  /// The AI service the website uses (Admin > AI engine), named when the app asks permission to
+  /// send something to it (App Store guideline 5.1.2(i)). Change it if the website's engine changes.
+  static const aiProvider = 'Google (Gemini)';
+
   static const String siteUrl = String.fromEnvironment('NESTIY_SITE', defaultValue: 'https://www.nestiy.com');
 
   static String get apiBase => '$siteUrl/api';

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as so;
+import 'package:smart_office/app/config.dart';
 import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/office/minutes_templates.dart';
 import 'package:smart_office/office/office_doc.dart';
@@ -29,6 +30,10 @@ final _wavs = Platform.environment['NESTIY_RECORD_WAVS'];
 
 void main() {
   setUpAll(loadFonts);
+
+  test('Nestiy Record names the AI provider when it asks permission', () {
+    expect(AppConfig.aiProvider, isNotEmpty);
+  });
 
   test('unnamed voices become Person 1, Person 2…; names can change', () {
     final n = VoiceNames();
