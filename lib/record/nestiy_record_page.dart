@@ -394,6 +394,18 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     if (!Get.isRegistered<MinutesApi>() || Get.find<AuthService>().isGuest) return null;
     if (said.fold<int>(0, (n, l) => n + l.text.length) < 20) return null; // too little to summarise
     try {
+      // the website says whether its AI can write minutes (an older website doesn't say: then just try)
+      final caps = await Get.find<MinutesApi>().capabilities();
+      if (!caps.summary && caps.support == false && caps.transcribe == false && caps.email == false) {
+        // nothing reported at all: an older website; carry on and let it answer
+      } else if (!caps.summary) {
+        await _notice('The conversation is saved as it was said', 'Writing minutes with AI isn’t switched on at nestiy.com yet.');
+        return null;
+      }
+    } catch (_) {
+      // can't tell: try anyway
+    }
+    try {
       final s = await BusyOverlay.run(
         () => Get.find<MinutesApi>().summarise(
           title: title,
