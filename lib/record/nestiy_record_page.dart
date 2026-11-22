@@ -26,6 +26,7 @@ import '../widgets/limit_notice.dart';
 import 'record_engine.dart';
 import 'record_listener.dart';
 import 'record_models.dart';
+import 'transcript_review_page.dart';
 
 /// A phrase as shown and saved: who said it (their voice) and what was said.
 class SaidLine {
@@ -434,7 +435,10 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   Future<void> _save() async {
     final s = widget.session;
     final title = s != null ? strOf(s.itemById(widget.itemId!)?['name']) : _title.text.trim();
-    final said = await _transcribe(title) ?? saidFor(_lines, _names);
+    final heard = await _transcribe(title) ?? saidFor(_lines, _names);
+    // check and correct the conversation before the AI writes the minutes from it
+    final reviewed = await Get.to<List<({String speaker, String text})>>(() => TranscriptReviewPage(said: heard, aiWrites: !Get.find<AuthService>().isGuest));
+    final said = (reviewed == null || reviewed.isEmpty) ? heard : reviewed;
     if (s != null) {
       final item = s.itemById(widget.itemId!);
       if (item == null) return;
