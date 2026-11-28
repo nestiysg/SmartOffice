@@ -21,7 +21,7 @@ Until all six are there, the run stops at its first step and lists the missing o
 | --- | --- | --- |
 | `APPLE_CERTIFICATE_P12_BASE64` | The Apple Distribution certificate (.p12), base64 | Yes, the same .p12 |
 | `APPLE_CERTIFICATE_PASSWORD` | The password of the .p12 | Yes |
-| `APPLE_PROVISIONING_PROFILE_BASE64` | An **App Store** profile for `com.nestiy.smartoffice`, base64 | **No, a new one** (see below) |
+| `APPLE_PROVISIONING_PROFILE_BASE64` | An **App Store** profile for `com.nestiy.myoffice`, base64 | **No, a new one** (see below) |
 | `APP_STORE_CONNECT_KEY_ID` | The App Store Connect API key ID | Yes, the same key |
 | `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID | Yes |
 | `APP_STORE_CONNECT_KEY_P8` | The whole text of the `AuthKey_….p8` file | Yes |
@@ -32,7 +32,7 @@ To get the base64 text on a Mac: `base64 -i file.p12 | pbcopy`, then paste it in
 
 1. [developer.apple.com → Certificates, Identifiers & Profiles → Profiles → +](https://developer.apple.com/account/resources/profiles/add).
 2. Choose **App Store Connect** under Distribution, then **Continue**.
-3. App ID: **com.nestiy.smartoffice**. Certificate: the same Apple Distribution certificate as
+3. App ID: **com.nestiy.myoffice** (the iPhone app; Android stays `com.nestiy.smartoffice`). Certificate: the same Apple Distribution certificate as
    the .p12. Name it, for example, "My Office App Store".
 4. Download it and add it as `APPLE_PROVISIONING_PROFILE_BASE64`:
    `base64 -i Smart_Office_App_Store.mobileprovision | pbcopy`.

@@ -97,7 +97,7 @@
 				<key>CFBundleTypeRole</key>
 				<string>Viewer</string>
 				<key>CFBundleURLName</key>
-				<string>com.nestiy.smartoffice.return</string>
+				<string>com.nestiy.myoffice.return</string>
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>nestiysmartoffice</string>

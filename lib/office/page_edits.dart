@@ -46,6 +46,41 @@ bool typeOnLine(Map<String, dynamic> page, String kind, int idx, String text) {
   return true;
 }
 
+/// Types [text] on line [idx] of page [pageIndex]. Text that doesn't fit goes onto the next
+/// line; when that line already has writing, an empty line is put in first, so nothing
+/// below is changed: it all moves down (onto the next or a new page when needed).
+/// Returns the page and line the text ended on.
+({int page, int line}) typeOnLineShifting(Map<String, dynamic> item, String kind, int pageIndex, int idx, String text) {
+  final g = LineGeom.of(kind);
+  final count = g.ys.length;
+  var p = pageIndex, i = idx;
+  setLineText(itemPages(item)[p], i, text);
+  while (true) {
+    final ln = pageLines(itemPages(item)[p])['$i'];
+    if (ln is! Map) break;
+    final size = g.sizeOf(ln), bold = g.boldOf(ln);
+    final t = strOf(ln['t']);
+    if (measure(t, size, bold) <= g.maxTextW) break;
+    final parts = splitToFit(t, g.maxTextW, size, bold);
+    ln['t'] = parts[0];
+    final color = strOf(ln['c']).isEmpty ? null : strOf(ln['c']);
+    // where the rest goes: the next line, or the top of the next page
+    var np = p, ni = i + 1;
+    if (ni >= count) {
+      np = p + 1;
+      ni = 0;
+      final pages = itemPages(item);
+      if (np >= pages.length || pageMeeting(pages[np]) != pageMeeting(pages[p])) np = _insertPageAfter(item, p);
+    }
+    final next = pageLines(itemPages(item)[np])['$ni'];
+    if (next is Map && strOf(next['t']).trim().isNotEmpty) insertBlankLine(item, kind, np, ni);
+    setLineText(itemPages(item)[np], ni, parts[1], color: color);
+    p = np;
+    i = ni;
+  }
+  return (page: p, line: i);
+}
+
 /* ---------------- pages ---------------- */
 
 int pageMeeting(Map p) => numOr(p['meeting'], 0).toInt();
@@ -330,4 +365,42 @@ int lastPageOfCurrentMeeting(Map<String, dynamic> item) {
     if (pageMeeting(pages[i]) == 0) last = i;
   }
   return last;
+}
+
+/* ---------------- several lines at once ---------------- */
+
+/// The text of lines [from]..[to] on [page], one per line (empty lines kept).
+String linesText(Map<String, dynamic> page, int from, int to) =>
+    [for (var i = from; i <= to; i++) pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : ''].join('\n');
+
+/// Moves lines [from]..[to] together one line up ([delta] -1) or down (+1) on [page]; the line
+/// they pass goes to the other side. False at the top or bottom of the page.
+bool moveLineBlock(Map<String, dynamic> page, String kind, int from, int to, int delta) {
+  final count = LineGeom.of(kind).ys.length;
+  if (delta == 0 || from + delta < 0 || to + delta >= count) return false;
+  final lines = pageLines(page);
+  Object? at(int i) => lines['$i'];
+  final block = [for (var i = from; i <= to; i++) at(i)];
+  final passed = delta < 0 ? at(from - 1) : at(to + 1);
+  void put(int i, Object? v) => v is Map ? lines['$i'] = v : lines.remove('$i');
+  for (var k = 0; k < block.length; k++) {
+    put(from + delta + k, block[k]);
+  }
+  put(delta < 0 ? to : from, passed);
+  return true;
+}
+
+/// Removes lines [from]..[to] on [page]; the lines below move up to close the gap.
+void deleteLineBlock(Map<String, dynamic> page, String kind, int from, int to) {
+  final count = LineGeom.of(kind).ys.length;
+  final lines = pageLines(page);
+  final n = to - from + 1;
+  for (var i = from; i < count; i++) {
+    final src = lines['${i + n}'];
+    if (src is Map) {
+      lines['$i'] = src;
+    } else {
+      lines.remove('$i');
+    }
+  }
 }

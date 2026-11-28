@@ -50,7 +50,7 @@ void main() {
     expect(n.of(3), 'Person 2');
   });
 
-  test('the minutes list the people, what each said and the conversation', () {
+  test('the minutes list the people and what each said, without the conversation', () {
     final said = [
       (speaker: 'Ann', text: 'Let us start with the budget.'),
       (speaker: 'Person 1', text: 'The budget is ready.'),
@@ -64,7 +64,8 @@ void main() {
     expect(text, contains('Person 1\t\t\tPresent'));
     expect(text, contains('What each person said'));
     expect(text, contains('The budget is ready. I will send it today.'));
-    expect(text, contains('Ann: Let us start with the budget.\nPerson 1: The budget is ready. I will send it today.\nAnn: Thanks.'));
+    expect(text, isNot(contains('Ann: Let us start'))); // no conversation in the minutes
+    expect(text, isNot(contains('Conversation')));
     expect(text, contains('Nestiy Record · 12 min'));
   });
 
@@ -88,7 +89,7 @@ void main() {
   });
   RecordedSummary rec(MeetingSummary m) => (summary: m.summary, topics: m.topics, decisions: m.decisions, actions: m.actions);
 
-  test('with the AI summary: summary, discussion, decisions and action items, then the conversation', () {
+  test('with the AI summary: summary, discussion, decisions and action items, without the conversation', () {
     expect(summary.actions.length, 1);
     final item = createRecordedMinutes('Supplier call', DateTime(2026, 11, 22, 10), said2, summary: rec(summary));
     final text = itemPlainText(item);
@@ -99,11 +100,11 @@ void main() {
       'Ann highlighted repeated late deliveries',
       'Decisions',
       'Change supplier from next month',
-      'Full conversation',
     ]) {
       expect(text, contains(s));
     }
-    expect(text.indexOf('Decisions'), lessThan(text.indexOf('Full conversation')));
+    expect(text, isNot(contains('Full conversation')));
+    expect(text, isNot(contains('Person 1: I agree')));
     final data = collectMinutes(item);
     expect(data.attendees.map((a) => a.name), ['Ann', 'Person 1', 'Bo']);
     expect(data.tasks.single.text, 'Get two supplier quotes');
@@ -220,6 +221,29 @@ void main() {
     await tester.tap(find.text('Skip (Person 1)'));
     await tester.pumpAndSettle();
     expect(answer, isNull);
+  });
+
+  testWidgets('while recording: Nestiy listening, the people heard, and no live text', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    int? renamed;
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: buildTheme(),
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: ListeningView(paused: false, people: const [(voice: 1, name: 'Ann'), (voice: 2, name: 'Person 1')], onRename: (v) => renamed = v),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Nestiy is listening and recording…'), findsOneWidget);
+    expect(find.text('Ann'), findsOneWidget);
+    await shot(tester, 'record_listening');
+    await tester.tap(find.text('Person 1'));
+    expect(renamed, 2);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('anyone can report AI content (Google Play AI policy)', (tester) async {

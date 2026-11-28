@@ -314,28 +314,33 @@ class ToolButton extends StatelessWidget {
   const ToolButton({super.key, required this.icon, required this.label, required this.onTap, this.selected = false});
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+
+  /// Null: shown greyed out (nothing to do yet).
+  final VoidCallback? onTap;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          decoration: BoxDecoration(color: selected ? AppColors.soft : null, borderRadius: BorderRadius.circular(22)),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: selected ? AppColors.deep : AppColors.primaryDeep, size: 22),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(label, style: heading(11.5, weight: FontWeight.w700)),
-              ),
-            ],
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: BoxDecoration(color: selected ? AppColors.soft : null, borderRadius: BorderRadius.circular(22)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: selected ? AppColors.deep : AppColors.primaryDeep, size: 22),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: heading(11.5, weight: FontWeight.w700)),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -483,15 +483,45 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
     }
   }
 
+  /// "Check the conversation first?" at the end of the meeting: only a yes shows it.
+  Future<bool> _wantsToCheck(bool aiWrites) async {
+    final r = await Get.dialog<bool>(
+      barrierDismissible: false,
+      barrierColor: kDialogBarrier,
+      AlertDialog(
+        key: const ValueKey('record-check-question'),
+        icon: const Nestiy(NestiyPose.working, size: 84),
+        title: const Text('Meeting recorded'),
+        content: Text(
+          aiWrites
+              ? 'Nestiy can write the minutes now. Would you like to check and correct the conversation first?'
+              : 'Would you like to check and correct the conversation before it’s saved?',
+        ),
+        actions: [
+          TextButton(key: const ValueKey('record-check-yes'), onPressed: () => Get.back(result: true), child: const Text('Check first')),
+          FilledButton(
+            key: const ValueKey('record-check-no'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Get.back(result: false),
+            child: Text(aiWrites ? 'Write the minutes' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    return r == true;
+  }
+
   Future<void> _save() async {
     final s = widget.session;
     final title = s != null ? strOf(s.itemById(widget.itemId!)?['name']) : _title.text.trim();
     final heard = await _transcribe(title) ?? saidFor(_lines, _names);
-    // check and correct the conversation before the AI writes the minutes from it
-    final reviewed = await Get.to<List<({String speaker, String text})>>(
-      () => TranscriptReviewPage(said: heard, aiWrites: !Get.find<AuthService>().isGuest && _aiAllowed),
-    );
-    final said = (reviewed == null || reviewed.isEmpty) ? heard : reviewed;
+    // the conversation is shown only if the person asks to check it; otherwise straight on
+    final aiWrites = !Get.find<AuthService>().isGuest && _aiAllowed;
+    var said = heard;
+    if (await _wantsToCheck(aiWrites)) {
+      final reviewed = await Get.to<List<({String speaker, String text})>>(() => TranscriptReviewPage(said: heard, aiWrites: aiWrites));
+      if (reviewed != null && reviewed.isNotEmpty) said = reviewed;
+    }
     if (s != null) {
       final item = s.itemById(widget.itemId!);
       if (item == null) return;
@@ -686,40 +716,13 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                       ),
                     ),
             ),
+            // no live text while recording: Nestiy listening, and who has spoken so far
             Expanded(
-              child: _lines.isEmpty
-                  ? const Center(
-                      child: NestiyMessage(pose: NestiyPose.thinking, title: 'Listening…', message: 'What people say appears here.'),
-                    )
-                  : ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      itemCount: _lines.length,
-                      itemBuilder: (_, i) {
-                        final l = _lines[i];
-                        final first = i == 0 || _lines[i - 1].voice != l.voice;
-                        return Padding(
-                          padding: EdgeInsets.only(top: first ? 10 : 2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (first)
-                                ActionChip(
-                                  key: ValueKey('record-voice-${l.voice}-$i'),
-                                  visualDensity: VisualDensity.compact,
-                                  avatar: Icon(Icons.record_voice_over_outlined, size: 16, color: AppColors.primary),
-                                  label: Text(_names.has(l.voice) ? _names.of(l.voice) : 'New voice…'),
-                                  onPressed: () => _rename(l.voice),
-                                ),
-                              Padding(
-                                padding: const EdgeInsets.only(left: 6, top: 2),
-                                child: Text(l.text, style: TextStyle(color: AppColors.deep, fontSize: 15.5, height: 1.35)),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+              child: ListeningView(
+                paused: _paused,
+                people: [for (final v in _lines.map((l) => l.voice).toSet()) (voice: v, name: _names.has(v) ? _names.of(v) : 'New voice…')],
+                onRename: _rename,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -886,6 +889,110 @@ class _WhoIsTalkingState extends State<_WhoIsTalking> {
       actions: [
         TextButton(onPressed: () => _close(null), child: Text('Skip (${widget.suggestion})')),
         TextButton(onPressed: () => _close(_ctrl.text), child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+/// While recording: Nestiy listening, with soft rings that pulse (still when paused), and
+/// the people heard so far (tap one to rename). No live text.
+class ListeningView extends StatefulWidget {
+  const ListeningView({super.key, required this.paused, required this.people, required this.onRename});
+  final bool paused;
+  final List<({int voice, String name})> people;
+  final ValueChanged<int> onRename;
+
+  @override
+  State<ListeningView> createState() => _ListeningViewState();
+}
+
+class _ListeningViewState extends State<ListeningView> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.paused) _pulse.repeat();
+  }
+
+  @override
+  void didUpdateWidget(ListeningView old) {
+    super.didUpdateWidget(old);
+    if (widget.paused) {
+      _pulse.stop();
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const ValueKey('record-listening'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 260,
+          height: 260,
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (_, child) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final offset in const [0.0, 0.33, 0.66])
+                  Builder(
+                    builder: (_) {
+                      final t = widget.paused ? 0.0 : (_pulse.value + offset) % 1.0;
+                      return Container(
+                        width: 140 + 120 * t,
+                        height: 140 + 120 * t,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF2EE6F0).withValues(alpha: widget.paused ? 0.15 : (1 - t) * 0.55), width: 3),
+                        ),
+                      );
+                    },
+                  ),
+                child!,
+              ],
+            ),
+            child: Nestiy(widget.paused ? NestiyPose.sleeping : NestiyPose.talking, size: 150),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(widget.paused ? 'Paused' : 'Nestiy is listening and recording…', style: heading(18), textAlign: TextAlign.center),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Text(
+            'Keep the phone near the people talking. Tap Stop when the meeting ends.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
+        ),
+        if (widget.people.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final p in widget.people)
+                ActionChip(
+                  key: ValueKey('record-person-${p.voice}'),
+                  avatar: Icon(Icons.record_voice_over_outlined, size: 16, color: AppColors.primary),
+                  label: Text(p.name),
+                  onPressed: () => widget.onRename(p.voice),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -373,7 +373,7 @@ List<String> peopleIn(List<({String speaker, String text})> said) {
 
 /// Nestiy Record's part of the minutes. With [summary] (written by the website's AI): a
 /// summary, the discussion point by point, decisions and action items; without it, what
-/// each person said. The whole conversation always comes last. [heading] starts the part
+/// each person said. The conversation itself isn't written into the minutes. [heading] starts the part
 /// when it is added to minutes already being written.
 List<Map<String, dynamic>> recordedBlocks(List<({String speaker, String text})> said, {RecordedSummary? summary, String? heading}) {
   final people = peopleIn(said);
@@ -418,8 +418,7 @@ List<Map<String, dynamic>> recordedBlocks(List<({String speaker, String text})> 
         ),
       ],
     ],
-    _section(summary != null ? 'Full conversation' : 'Conversation'),
-    ..._chunks([for (final s in _merged(said)) '${s.speaker}: ${s.text}'].join('\n')),
+    // the conversation itself isn't kept in the minutes (owner's request)
     if (summary == null) ...[_section('Action items'), _actions(3)],
   ];
 }
@@ -465,19 +464,6 @@ Map<String, dynamic> createRecordedMinutes(
   ];
   _layoutTemplate(item, objs);
   return item;
-}
-
-/// Phrases one after another by the same person, joined.
-List<({String speaker, String text})> _merged(List<({String speaker, String text})> said) {
-  final out = <({String speaker, String text})>[];
-  for (final s in said) {
-    if (out.isNotEmpty && out.last.speaker == s.speaker) {
-      out[out.length - 1] = (speaker: s.speaker, text: '${out.last.text} ${s.text}');
-    } else {
-      out.add(s);
-    }
-  }
-  return out;
 }
 
 /// Text boxes of at most about a third of a page each, so long text flows over the pages.
