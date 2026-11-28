@@ -1,6 +1,6 @@
 # My Office (iPhone)
 
-The app is called **My Office** (it was called Smart Office); the identifiers (`com.nestiy.smartoffice`, `smart_office`) are unchanged.
+The app is called **My Office** (it was called Smart Office); the iPhone bundle ID is `com.nestiy.myoffice`; Android stays `com.nestiy.smartoffice` (Google Play can't change it); the code name stays `smart_office`.
 
 The Nestiy My Office app, the **free mobile companion of My Office on nestiy.com**. It uses
 the **same accounts, Offices and account limits as My Office on the website** (www.nestiy.com/workplace.html): it talks to the website's PHP API in
@@ -78,8 +78,8 @@ in Inter, like the website.
 
 1. **Website**: upload the API from `nestiysg/WebSite`, branch `claude/youthful-noether-jrxjms` (release 52 or later: list styles need 49, "Ask Nestiy" questions 50, calendar invitations 51, country 52).
    Keep your live `api/config.php` and only add
-   `'apple_client_ids' => ['com.nestiy.smartoffice'],`. New tables are created automatically.
-2. **Bundle ID**: `com.nestiy.smartoffice` on both platforms. If you choose another, change it in
+   `'apple_client_ids' => ['com.nestiy.myoffice'],`. New tables are created automatically.
+2. **Bundle ID**: `com.nestiy.myoffice` on iPhone, `com.nestiy.smartoffice` on Android. If you choose another, change it in
    Xcode, in `android/app/build.gradle.kts` (`applicationId`), and in `apple_client_ids`.
 3. **Sign in with Google**: in the Google Cloud project that has the website's OAuth client ID:
    - the **iOS** OAuth client (bundle ID above) is set up: its client ID is in

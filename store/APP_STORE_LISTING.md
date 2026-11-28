@@ -1,7 +1,7 @@
 # My Office by Nestiy: App Store submission guide
 
 Everything to check, paste or choose in App Store Connect (https://appstoreconnect.apple.com), in
-order. Bundle ID `com.nestiy.smartoffice`, version 1.0.0, **iPhone only**. Use the **next TestFlight
+order. Bundle ID **`com.nestiy.myoffice`** (a new App Store Connect app; see step 0), version 1.0.0, **iPhone only**. Use the **next TestFlight
 build (116 or later)**: it has the My Office name everywhere and the AI permission boxes App Review
 looks for.
 
@@ -36,12 +36,31 @@ No iPad screenshots: the app is iPhone-only. No review screenshots: there are no
 
 ## Step 0. Before you start (checklist)
 
+**New bundle ID `com.nestiy.myoffice` (one-time setup, before the first build):**
+- [ ] **App ID:** developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → **+** →
+      App IDs → App → Bundle ID (Explicit) `com.nestiy.myoffice`, description "My Office", and tick
+      **Sign in with Apple** (Enable as a primary App ID). Register.
+- [ ] **Provisioning profile:** Profiles → **+** → **App Store Connect** → App ID `com.nestiy.myoffice` →
+      the same Apple Distribution certificate → name it "My Office App Store" → Download. Then GitHub →
+      nestiysg/SmartOffice → Settings → Secrets → Actions → **APPLE_PROVISIONING_PROFILE_BASE64** → Update
+      with `base64 -i My_Office_App_Store.mobileprovision | pbcopy`. (The build stops with a clear message
+      if the old profile is still there.)
+- [ ] **App Store Connect app:** Apps → **+** → New App → iOS, name `My Office by Nestiy`, language
+      English, Bundle ID `com.nestiy.myoffice`, SKU `myoffice`. App names are unique: if the old
+      `com.nestiy.smartoffice` app already uses that name, rename the old one first (e.g. "Smart Office
+      (old)") or remove it if it was never released.
+- [ ] **Sign in with Apple on the website:** `com.nestiy.myoffice` added to `apple_client_ids` in the live
+      `api/config.php` (keep the old one there too).
+- [ ] **Google sign-in on iPhone:** Google Cloud Console → APIs & Services → Credentials → the **iOS**
+      OAuth client used by the app (`599386397163-kppp3ba…`) → change its **Bundle ID** to
+      `com.nestiy.myoffice` → Save. (Same client ID, so nothing changes in the app.)
+
 - [ ] **Website v109 is live on nestiy.com** (it includes v105–v108). Check:
       - https://www.nestiy.com/privacy-policy.html: section 14 is "My Office (website)" and section 19
         is Nestiy Record (audio stays on the phone unless "Improve accuracy with AI" is on; then the
         recording goes to nestiy.com and Google Gemini and isn't kept).
       - Admin → System check: Minutes AI and transcripts both say **Gemini** and the test minutes work.
-- [ ] **Live `api/config.php`:** `com.nestiy.smartoffice` is in `apple_client_ids` (Sign in with Apple).
+- [ ] **Live `api/config.php`:** `com.nestiy.myoffice` is in `apple_client_ids` (Sign in with Apple).
 - [ ] **On the TestFlight build, sign in all three ways:** Sign in with Apple, Google and email.
       Sign in with Apple failing is the most common rejection.
 - [ ] **Try Nestiy Record once on the build:** download, record a minute with a colleague, Allow the

@@ -15,8 +15,9 @@ the character goes alongside it.
 empty states, onboarding, emails, marketing, store artwork), read `brand/NESTIY_CHARACTER.md` and
 look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 
-**The app is called My Office** (owner's request, Nov 2026) in everything people see; the identifiers stay
-`com.nestiy.smartoffice` and `smart_office`.
+**The app is called My Office** (owner's request, Nov 2026) in everything people see. The iPhone bundle ID
+is `com.nestiy.myoffice` (owner's request, Nov 2026); Android stays `com.nestiy.smartoffice` (published on
+Google Play, which can't change it); the code name stays `smart_office`.
 
 **My Office uses Eggi** (owner's choice, Nov 2026): the round white egg-shaped robot head with the black
 screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the My Wallet look

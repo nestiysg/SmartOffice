@@ -6,7 +6,7 @@
 # Needs these repository secrets (Settings → Secrets and variables → Actions):
 #   APPLE_CERTIFICATE_P12_BASE64      Apple Distribution certificate (.p12), base64
 #   APPLE_CERTIFICATE_PASSWORD        password chosen when exporting the .p12
-#   APPLE_PROVISIONING_PROFILE_BASE64 App Store provisioning profile for com.nestiy.smartoffice, base64
+#   APPLE_PROVISIONING_PROFILE_BASE64 App Store provisioning profile for com.nestiy.myoffice, base64
 #   APP_STORE_CONNECT_KEY_ID          App Store Connect API key ID
 #   APP_STORE_CONNECT_ISSUER_ID       App Store Connect issuer ID
 #   APP_STORE_CONNECT_KEY_P8          the API key file's text (-----BEGIN PRIVATE KEY----- ...)
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 60
     env:
       TEAM_ID: R3Q895HZ3L
-      BUNDLE_ID: com.nestiy.smartoffice
+      BUNDLE_ID: com.nestiy.myoffice
     steps:
       - name: Check the secrets are set
         env:
@@ -96,6 +96,11 @@ jobs:
           PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
           PROFILE_NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/profile.plist")
           echo "Provisioning profile: $PROFILE_NAME ($PROFILE_UUID)"
+          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          if [ "${APP_ID#*.}" != "$BUNDLE_ID" ]; then
+            echo "::error::The provisioning profile is for ${APP_ID#*.}, but the app is $BUNDLE_ID. Make an App Store profile for $BUNDLE_ID (docs/testflight-upload.md) and replace the APPLE_PROVISIONING_PROFILE_BASE64 secret."
+            exit 1
+          fi
           for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
             mkdir -p "$dir"
             cp "$RUNNER_TEMP/app.mobileprovision" "$dir/$PROFILE_UUID.mobileprovision"
