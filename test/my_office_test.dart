@@ -9,6 +9,7 @@ import 'package:smart_office/app/theme.dart';
 import 'package:smart_office/models/user.dart';
 import 'package:smart_office/modules/home/home_shell.dart';
 import 'package:smart_office/modules/home/items_tab.dart';
+import 'package:smart_office/modules/office/office_page.dart';
 import 'package:smart_office/office/calendar_doc.dart';
 import 'package:smart_office/office/event_files.dart';
 import 'package:smart_office/office/office_doc.dart';
@@ -91,6 +92,48 @@ void main() {
       expect(itemPages(it).length, 2);
       expect(strOf(pageLines(itemPages(it)[1])['0']['t']), 'line ${count - 2}');
       expect(strOf(pageLines(itemPages(it)[1])['1']['t']), 'line ${count - 1}');
+    });
+
+    test('typing past the end of a line puts the rest on a new line; the writing below moves down', () {
+      final it = _note('n', 'N', ['First', 'Second line stays', 'Third line stays'], 1);
+      final long = List.filled(30, 'word').join(' ');
+      typeOnLineShifting(it, 'note', 0, 0, long);
+      final lines = pageLines(itemPages(it).first);
+      final words = [for (var i = 0; i < 6; i++) lines['$i'] is Map ? strOf((lines['$i'] as Map)['t']) : ''];
+      expect(words[0], startsWith('word'));
+      expect(words[1], startsWith('word')); // the rest of the long text
+      expect(words.contains('Second line stays'), isTrue);
+      expect(words.contains('Third line stays'), isTrue);
+      expect(words.indexOf('Second line stays'), lessThan(words.indexOf('Third line stays')));
+      // nothing was lost: all 30 words are there
+      expect(words.join(' ').split(' ').where((w) => w == 'word').length, 30);
+
+      // at the bottom of a page the rest goes to the top of the next page
+      final count = LineGeom.of('note').ys.length;
+      final it2 = newItem(ItemKind.note, 'N2');
+      setLineText(itemPages(it2).first, count - 1, 'x');
+      typeOnLineShifting(it2, 'note', 0, count - 1, long);
+      expect(itemPages(it2).length, 2);
+      expect(strOf(pageLines(itemPages(it2)[1])['0']['t']), startsWith('word'));
+    });
+
+    test('several lines move together, copy and delete', () {
+      final it = _note('n', 'N', ['A', 'B', 'C', 'D', '', 'F'], 1);
+      final page = itemPages(it).first;
+      String at(int i) => pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : '';
+      expect(linesText(page, 1, 3), 'B\nC\nD');
+      expect(linesText(page, 3, 5), 'D\n\nF'); // empty lines kept
+      // B..C down one: D comes up above them
+      expect(moveLineBlock(page, 'note', 1, 2, 1), isTrue);
+      expect([for (var i = 0; i < 6; i++) at(i)], ['A', 'D', 'B', 'C', '', 'F']);
+      // and up again
+      expect(moveLineBlock(page, 'note', 2, 3, -1), isTrue);
+      expect([for (var i = 0; i < 6; i++) at(i)], ['A', 'B', 'C', 'D', '', 'F']);
+      // not past the top
+      expect(moveLineBlock(page, 'note', 0, 1, -1), isFalse);
+      // delete B..C: the lines below move up
+      deleteLineBlock(page, 'note', 1, 2);
+      expect([for (var i = 0; i < 4; i++) at(i)], ['A', 'D', '', 'F']);
     });
 
     test('Copy all gives every line in order, with the empty lines between', () {
@@ -188,6 +231,23 @@ void main() {
       expect(find.text('Acme brief'), findsOneWidget);
       expect(find.text('Launch notes'), findsNothing);
       expect(AppPrefs.get('smartoffice-note-office'), 'wp_2');
+    });
+
+    testWidgets('a note has Select lines, with Copy, Up, Down, Delete and Done', (tester) async {
+      final office = (Get.find<OfficeApi>() as _Offices).docs['wp_1']!;
+      await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: 'n_plan'));
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('editor-select-lines')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('select-lines-bar')), findsOneWidget);
+      for (final b in ['Copy', 'Up', 'Down', 'Delete', 'Done']) {
+        expect(find.descendant(of: find.byKey(const ValueKey('select-lines-bar')), matching: find.text(b)), findsOneWidget);
+      }
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('select-lines-bar')), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
     });
 
     testWidgets('the Design tab shows only designs', (tester) async {

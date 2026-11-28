@@ -25,7 +25,8 @@ It does not use Firebase, and it is a separate app from the Nestiy home app (`ne
   recording stops, where Gemini 2.5 Flash-Lite writes an accurate transcript with the names given (a few cents
   per hour; nothing is kept). Then the website's AI (`minutes.php?action=summarise`) writes the minutes professionally: a summary, the
   discussion point by point (who raised what, who agreed), decisions and action items with owners and
-  due dates, followed by the full conversation. Started from minutes already being written, it adds
+  due dates (the conversation itself isn't kept in the minutes). While recording it shows Nestiy listening, not the
+  words; at the end it asks whether to check the conversation first. Started from minutes already being written, it adds
   this after the current meeting and puts new speakers in the attendee list. Without the AI (guest,
   older website, error) it saves what each person said. The speech models (about 150 MB: Silero VAD,
   Moonshine tiny English, NeMo TitaNet small) are downloaded once from the sherpa-onnx releases; with the

@@ -81,6 +81,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   final _zoom = TransformationController();
   int _active = 0;
   ({int page, Rect rect})? _highlight;
+
+  /// "Select lines": the lines picked on one page (tap one, then another for all in between).
+  bool _selecting = false;
+  ({int page, int anchor, int from, int to})? _sel;
   Size _viewport = Size.zero;
 
   final _tools = DrawSettings();
@@ -185,6 +189,10 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   void _onTap(int pi, Offset pos) {
     final it = item;
     if (it == null) return;
+    if (_selecting) {
+      _selectAt(pi, pos);
+      return;
+    }
     setState(() => _active = pi);
     final page = itemPages(it)[pi];
     // Drawings don't get in the way of typing; long-press or the eraser removes them.
@@ -230,6 +238,76 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     return Rect.fromLTRB(g.x0 - 6, g.ys[idx] - g.gap + 2, g.x1, g.ys[idx]);
   }
 
+  /// Picks lines in "Select lines": the first tap starts, the next one selects everything
+  /// in between (on the same page); a tap on another page starts again there.
+  void _selectAt(int pi, Offset pos) {
+    final g = LineGeom.of(kind);
+    if (pos.dy < g.ys.first - g.gap || pos.dy > g.ys.last + 4) return;
+    final idx = g.indexAt(pos.dy);
+    final s = _sel;
+    setState(() {
+      if (s == null || s.page != pi || s.from != s.to) {
+        _sel = (page: pi, anchor: idx, from: idx, to: idx);
+      } else {
+        _sel = (page: pi, anchor: s.anchor, from: math.min(s.anchor, idx), to: math.max(s.anchor, idx));
+      }
+      _showSelection();
+    });
+  }
+
+  void _showSelection() {
+    final s = _sel;
+    _highlight = s == null ? null : (page: s.page, rect: _lineRect(s.from).expandToInclude(_lineRect(s.to)));
+  }
+
+  void _startSelecting() {
+    setState(() {
+      _selecting = true;
+      _sel = null;
+      _highlight = null;
+      _tools.select(EditorTool.type);
+    });
+    showMessage('Tap a line, then tap another to select all the lines in between.');
+  }
+
+  void _stopSelecting() => setState(() {
+    _selecting = false;
+    _sel = null;
+    _highlight = null;
+  });
+
+  Future<void> _selectionAction(String action) async {
+    final s = _sel;
+    if (s == null) return;
+    final page = itemPages(item!)[s.page];
+    switch (action) {
+      case 'copy':
+        await Clipboard.setData(ClipboardData(text: linesText(page, s.from, s.to)));
+        showMessage('Copied ${s.to - s.from + 1} line${s.to == s.from ? '' : 's'}.');
+      case 'up' || 'down':
+        final d = action == 'up' ? -1 : 1;
+        if (!moveLineBlock(page, kind, s.from, s.to, d)) return;
+        _undo.clear(); // line moves aren't undoable
+        _redo.clear();
+        setState(() {
+          _sel = (page: s.page, anchor: s.anchor + d, from: s.from + d, to: s.to + d);
+          _showSelection();
+        });
+        _changed();
+      case 'delete':
+        final n = s.to - s.from + 1;
+        if (!await confirmDialog('Delete $n line${n == 1 ? '' : 's'}?', 'The lines below move up.')) return;
+        deleteLineBlock(page, kind, s.from, s.to);
+        _undo.clear();
+        _redo.clear();
+        setState(() {
+          _sel = null;
+          _highlight = null;
+        });
+        _changed();
+    }
+  }
+
   Future<void> _editLine(int pi, int idx) async {
     final g = LineGeom.of(kind);
     final page = itemPages(item!)[pi];
@@ -250,8 +328,13 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       onCommit: (i, text) {
         final before = pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : '';
         if (before == text) return;
-        final fitted = typeOnLine(page, kind, i, text);
-        if (!fitted) showMessage('That was the last line on this page; add a page to keep writing.');
+        // what doesn't fit goes onto a new line below; the lines under it move down
+        final pagesBefore = itemPages(item!).length;
+        typeOnLineShifting(item!, kind, pi, i, text);
+        if (itemPages(item!).length != pagesBefore) {
+          _undo.clear(); // a page was added; older steps may point at moved pages
+          _redo.clear();
+        }
         _changed();
       },
       onLineChanged: show,
@@ -840,6 +923,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         if (name == null || name.isEmpty) return;
         it['name'] = name;
         _changed();
+      case 'select':
+        _startSelecting();
       case 'pdf':
         await sharePdf(it);
       case 'report-ai':
@@ -1057,6 +1142,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                   PopupMenuItem(value: 'ask', child: Text('Ask Nestiy about a task')),
                   PopupMenuItem(key: ValueKey('editor-report-ai'), value: 'report-ai', child: Text('Report AI content')),
                 ],
+                if (kind == 'note') const PopupMenuItem(key: ValueKey('editor-select-lines'), value: 'select', child: Text('Select lines')),
                 const PopupMenuItem(value: 'rename', child: Text('Rename')),
                 const PopupMenuItem(value: 'pdf', child: Text('Share as PDF')),
                 PopupMenuItem(
@@ -1121,56 +1207,94 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                     areaPoints: _areaPts.length,
                     onFinishArea: _finishArea,
                   ),
-                Container(
-                  margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.sheet,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppColors.cardRim),
-                    boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                  child: Row(
-                    children: [
-                      if (kind == 'minutes') ToolButton(icon: Icons.fact_check_outlined, label: 'Minutes', onTap: _takeMinutes),
-                      ToolButton(icon: Icons.keyboard_alt_outlined, label: 'Type', selected: !_drawing, onTap: () => _setTool(EditorTool.type)),
-                      ToolButton(icon: Icons.edit, label: 'Pen', selected: _tools.tool == EditorTool.pen, onTap: () => _setTool(EditorTool.pen)),
-                      ToolButton(
-                        icon: Icons.border_color_outlined,
-                        label: 'Highlight',
-                        selected: _tools.tool == EditorTool.marker,
-                        onTap: () => _setTool(EditorTool.marker),
-                      ),
-                      ToolButton(
-                        icon: Icons.auto_fix_normal_outlined,
-                        label: 'Eraser',
-                        selected: _tools.tool == EditorTool.eraser,
-                        onTap: () => _setTool(EditorTool.eraser),
-                      ),
-                      if (kind != 'minutes')
+                if (_selecting)
+                  _selectionBar()
+                else
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.sheet,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: AppColors.cardRim),
+                      boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    child: Row(
+                      children: [
+                        if (kind == 'minutes') ToolButton(icon: Icons.fact_check_outlined, label: 'Minutes', onTap: _takeMinutes),
+                        ToolButton(icon: Icons.keyboard_alt_outlined, label: 'Type', selected: !_drawing, onTap: () => _setTool(EditorTool.type)),
+                        ToolButton(icon: Icons.edit, label: 'Pen', selected: _tools.tool == EditorTool.pen, onTap: () => _setTool(EditorTool.pen)),
                         ToolButton(
-                          icon: Icons.category_outlined,
-                          label: 'Shapes',
-                          selected: _tools.tool == EditorTool.shape,
-                          onTap: () => _setTool(EditorTool.shape),
+                          icon: Icons.border_color_outlined,
+                          label: 'Highlight',
+                          selected: _tools.tool == EditorTool.marker,
+                          onTap: () => _setTool(EditorTool.marker),
                         ),
-                      if (kind == 'design')
                         ToolButton(
-                          icon: Icons.straighten,
-                          label: 'Measure',
-                          selected: _tools.tool == EditorTool.measure,
-                          onTap: () => _setTool(EditorTool.measure),
+                          icon: Icons.auto_fix_normal_outlined,
+                          label: 'Eraser',
+                          selected: _tools.tool == EditorTool.eraser,
+                          onTap: () => _setTool(EditorTool.eraser),
                         ),
-                      ToolButton(icon: Icons.add_circle_outline, label: 'Insert', onTap: _insertMenu),
-                    ],
+                        if (kind != 'minutes')
+                          ToolButton(
+                            icon: Icons.category_outlined,
+                            label: 'Shapes',
+                            selected: _tools.tool == EditorTool.shape,
+                            onTap: () => _setTool(EditorTool.shape),
+                          ),
+                        if (kind == 'design')
+                          ToolButton(
+                            icon: Icons.straighten,
+                            label: 'Measure',
+                            selected: _tools.tool == EditorTool.measure,
+                            onTap: () => _setTool(EditorTool.measure),
+                          ),
+                        ToolButton(icon: Icons.add_circle_outline, label: 'Insert', onTap: _insertMenu),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
         ),
       );
     });
+  }
+
+  /// The bar in "Select lines": how many are picked, Copy, Up, Down, Delete and Done.
+  Widget _selectionBar() {
+    final s = _sel;
+    final n = s == null ? 0 : s.to - s.from + 1;
+    final count = LineGeom.of(kind).ys.length;
+    return Container(
+      key: const ValueKey('select-lines-bar'),
+      margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+      decoration: BoxDecoration(
+        color: AppColors.sheet,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.cardRim),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                n == 0 ? 'Tap the lines' : '$n line${n == 1 ? '' : 's'}',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+              ),
+            ),
+          ),
+          ToolButton(icon: Icons.copy_rounded, label: 'Copy', onTap: n == 0 ? null : () => _selectionAction('copy')),
+          ToolButton(icon: Icons.arrow_upward_rounded, label: 'Up', onTap: n == 0 || s!.from == 0 ? null : () => _selectionAction('up')),
+          ToolButton(icon: Icons.arrow_downward_rounded, label: 'Down', onTap: n == 0 || s!.to >= count - 1 ? null : () => _selectionAction('down')),
+          ToolButton(icon: Icons.delete_outline, label: 'Delete', onTap: n == 0 ? null : () => _selectionAction('delete')),
+          ToolButton(icon: Icons.check_rounded, label: 'Done', onTap: _stopSelecting),
+        ],
+      ),
+    );
   }
 
   Widget _pageBlock(Map<String, dynamic> it, List<Map<String, dynamic>> pages, int i, int rev) {

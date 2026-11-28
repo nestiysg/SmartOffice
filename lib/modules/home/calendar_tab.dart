@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -32,12 +34,71 @@ String calendarKey(OfficeItem c) => '${c.officeId}/${c.id}';
 /// How a calendar is named in the picker: "Office - Calendar".
 String calendarLabel(OfficeItem c) => '${c.officeName} - ${c.name.isEmpty ? 'Calendar' : c.name}';
 
-class _CalendarTabState extends State<CalendarTab> {
+class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
   /// The picked calendar ([calendarKey]), or null for all calendars.
   String? _selected = AppPrefs.get(AppPrefs.calendarKey);
 
   /// The day picked in the week strip.
   DateTime _day = dateOnly(DateTime.now());
+
+  /// The day the tab last showed as today, so it moves on when the date changes.
+  DateTime _today = dateOnly(DateTime.now());
+  Timer? _midnight;
+  Worker? _tabWorker;
+  DateTime _lastReload = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnight();
+    if (Get.isRegistered<ShellController>()) {
+      _tabWorker = ever(Get.find<ShellController>().tab, (HomeTab t) {
+        if (t == HomeTab.calendar) _refresh();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _midnight?.cancel();
+    _tabWorker?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  /// Wakes up just after midnight, so "Today" turns over while the app is open.
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1, 0, 0, 5);
+    _midnight = Timer(next.difference(now), () {
+      _refresh();
+      _scheduleMidnight();
+    });
+  }
+
+  /// Shows the current day (when the date changed) and fetches the latest events (at most
+  /// once a minute), when the app comes back, the tab is opened or midnight passes.
+  void _refresh() {
+    if (!mounted) return;
+    final now = dateOnly(DateTime.now());
+    setState(() {
+      if (now != _today) {
+        if (_day == _today) _day = now; // it was on today: follow today
+        _today = now;
+      }
+    });
+    if (DateTime.now().difference(_lastReload) > const Duration(minutes: 1)) {
+      _lastReload = DateTime.now();
+      Library.instance.reload();
+    }
+  }
 
   void _pick(String? key) {
     setState(() => _selected = key);
