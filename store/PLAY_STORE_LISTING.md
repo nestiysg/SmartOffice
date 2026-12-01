@@ -270,7 +270,7 @@ Google's review usually takes a few hours to a few days. You get an email when i
 
 | Policy | How My Office meets it |
 | --- | --- |
-| Payments | Free, no in-app purchases, no links or calls to action to buy. Limits show only as a plain notice |
+| Payments | Free, no in-app purchases, no links or calls to action to buy. Limits show only as a plain notice, with the plain-text line "Manage your account at nestiy.com" (not a link) |
 | User data / Data safety | Matches step 4e; privacy policy and the delete-account page are public |
 | Account deletion | In the app (Me → Delete account) and on the web (nestiy.com/delete-account) |
 | AI-generated content | Users can report AI content in the app (⋯ → Report AI content, and under each Ask Nestiy report). AI is used only after the user allows it, naming the provider |

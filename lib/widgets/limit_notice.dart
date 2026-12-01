@@ -66,6 +66,10 @@ enum AccountLimit {
   };
 }
 
+/// The one extra line under the limit notice (owner's decision, Dec 2026, for every Nestiy
+/// app): plain text, not a link or a button, and no buy, upgrade, plan or price words.
+const limitNoticeAccountLine = 'Manage your account at nestiy.com';
+
 /// The notice shown when one of the account's limits is reached; nothing else in the app
 /// mentions limits.
 Future<void> showLimitNotice(AccountLimit limit) {
@@ -76,7 +80,22 @@ Future<void> showLimitNotice(AccountLimit limit) {
       key: const ValueKey('limit-notice'),
       icon: const Nestiy(NestiyPose.oops, size: 120),
       title: Text(limit.title, textAlign: TextAlign.center),
-      content: Text('${limit.message} ${limit.hint}${guest ? '\n\nCreate an account to keep your work.' : ''}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${limit.message} ${limit.hint}${guest ? '\n\nCreate an account to keep your work.' : ''}'),
+          if (!guest) ...[
+            const SizedBox(height: 12),
+            // plain text on purpose: not tappable (App Store 3.1.1 / 3.1.3(f), Google Play)
+            Text(
+              limitNoticeAccountLine,
+              key: const ValueKey('limit-account-line'),
+              style: TextStyle(color: AppColors.muted, fontSize: 13.5),
+            ),
+          ],
+        ],
+      ),
       actions: [TextButton(onPressed: () => Get.back(), child: const Text('OK'))],
     ),
   );

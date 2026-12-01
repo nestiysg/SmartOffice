@@ -59,5 +59,7 @@ without the owner's permission in the conversation:**
 My Office is the **free companion of nestiy.com**. No in-app purchases, and nothing in the app, its
 screenshots or its App Store listing mentions Pro, plans, prices, memberships, upgrades or buying, or
 links to buy on nestiy.com. Account limits show only as the neutral notice in
-`lib/widgets/limit_notice.dart`, never the server's message. Keep `expectNoSalesWords` in
+`lib/widgets/limit_notice.dart`, never the server's message. Its one extra line, "Manage your account at
+nestiy.com" (owner's decision, Dec 2026, the same in every Nestiy app), is plain text: never a link or a
+button. Keep `expectNoSalesWords` in
 `test/screens_test.dart` passing. The app is iPhone only.
