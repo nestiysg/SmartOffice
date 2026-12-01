@@ -258,6 +258,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
   }
 
   Future<void> _start() async {
+    // every meeting: the person confirms recording is allowed here and everyone knows
+    if (!await askRecordingAllowed()) return;
     await _askAiConsent();
     if (!mounted) return;
     _deleteAudio();
@@ -647,6 +649,8 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, height: 1.4),
             ),
+            const SizedBox(height: 14),
+            const RecordPrivacyNote(),
             const SizedBox(height: 20),
             if (widget.adding)
               Text(
@@ -996,4 +1000,84 @@ class _ListeningViewState extends State<ListeningView> with SingleTickerProvider
       ],
     );
   }
+}
+
+/// The privacy note on Nestiy Record's start screen.
+class RecordPrivacyNote extends StatelessWidget {
+  const RecordPrivacyNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('record-privacy-note'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(color: AppColors.notice, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.privacy_tip_outlined, color: AppColors.amber, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Privacy: only record where recording is allowed, and tell everyone in the room before you start. '
+              'Some places need everyone’s consent to record a conversation.',
+              style: TextStyle(color: AppColors.deep, fontSize: 13.5, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Before every recording: the person confirms that recording is allowed in this room and that
+/// everyone present knows Nestiy Record is listening. Start stays off until both are ticked.
+/// Returns true to go ahead.
+Future<bool> askRecordingAllowed() async {
+  var allowed = false, told = false;
+  final ok = await Get.dialog<bool>(
+    barrierDismissible: false,
+    barrierColor: kDialogBarrier,
+    StatefulBuilder(
+      builder: (context, setLocal) => AlertDialog(
+        key: const ValueKey('record-allowed'),
+        icon: Icon(Icons.mic_rounded, color: AppColors.primary, size: 36),
+        title: const Text('Before Nestiy Record starts'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Nestiy Record records the voices in this room to write the minutes. Please confirm:', style: TextStyle(color: AppColors.muted)),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              key: const ValueKey('record-allowed-room'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: allowed,
+              onChanged: (v) => setLocal(() => allowed = v ?? false),
+              title: const Text('Recording is allowed in this room'),
+            ),
+            CheckboxListTile(
+              key: const ValueKey('record-allowed-people'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: told,
+              onChanged: (v) => setLocal(() => told = v ?? false),
+              title: const Text('Everyone here knows and agrees to be recorded'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(key: const ValueKey('record-allowed-cancel'), onPressed: () => Get.back(result: false), child: const Text('Cancel')),
+          FilledButton(
+            key: const ValueKey('record-allowed-start'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: allowed && told ? () => Get.back(result: true) : null,
+            child: const Text('Start recording'),
+          ),
+        ],
+      ),
+    ),
+  );
+  return ok == true;
 }

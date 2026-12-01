@@ -239,6 +239,42 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('recording starts only after confirming it is allowed in the room and everyone knows', (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: buildTheme(),
+        debugShowCheckedModeBanner: false,
+        home: const Scaffold(body: RecordPrivacyNote()),
+      ),
+    );
+    expect(find.textContaining('only record where recording is allowed'), findsOneWidget);
+    bool? go;
+    askRecordingAllowed().then((v) => go = v);
+    await tester.pumpAndSettle();
+    expect(find.text('Before Nestiy Record starts'), findsOneWidget);
+    await shot(tester, 'record_allowed');
+    // Start is off until both are ticked
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('record-allowed-start'))).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('record-allowed-room')));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.byKey(const ValueKey('record-allowed-start'))).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('record-allowed-people')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('record-allowed-start')));
+    await tester.pumpAndSettle();
+    expect(go, isTrue);
+
+    askRecordingAllowed().then((v) => go = v);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('record-allowed-room')), findsOneWidget); // asked again, unticked
+    await tester.tap(find.byKey(const ValueKey('record-allowed-cancel')));
+    await tester.pumpAndSettle();
+    expect(go, isFalse);
+  });
+
   testWidgets('anyone can report AI content (Google Play AI policy)', (tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
