@@ -292,7 +292,7 @@ My Office is the free mobile companion of My Office on nestiy.com: it shows and 
 
 Sign-in: email, Sign in with Apple and Sign in with Google are on the sign-in screen. New users can create a free account in the app. To delete an account: Me → Delete account.
 
-Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached.
+Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached, and the plain-text line 'Manage your account at nestiy.com' (not a link).
 
 Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): on first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, then Stop & write minutes.
 
@@ -322,7 +322,7 @@ Nothing to answer: `ITSAppUsesNonExemptEncryption` is `NO` in the app.
 | 2.1 App completeness | Demo account with sample data; all links open; no placeholder content |
 | 2.3.3 Screenshots | Real app screens of the current version |
 | 2.5.4 Background modes | "audio" is used only to keep recording a meeting while the screen is locked |
-| 3.1.1 / 3.1.3(f) Payments | A free companion app to nestiy.com: nothing is sold in the app, and no prices, plans, memberships, purchase buttons, links or calls to action to buy. The limit notice only says which limit was reached |
+| 3.1.1 / 3.1.3(f) Payments | A free companion app to nestiy.com: nothing is sold in the app, and no prices, plans, memberships, purchase buttons, links or calls to action to buy. The limit notice only says which limit was reached, plus the plain-text line "Manage your account at nestiy.com" (not a link) |
 | 4.2 Minimum functionality | Native page editor, drawing and measuring, meeting wizard, calendar, on-device speech recognition |
 | 4.8 Login services | Sign in with Apple next to Google and email |
 | 5.1.1(v) Account deletion | Me → Delete account deletes the account and its data |
@@ -342,7 +342,7 @@ you reply.
   (`apple_client_ids`). Reply "Resolved" with the account details again.
 - **3.1.1 / 3.1.3 (payments)**: reply that My Office is a free companion app to nestiy.com
   (3.1.3(f)): it contains no purchases and no calls to action to buy, and the limit notice only says
-  which limit was reached.
+  which limit was reached, with the plain-text line "Manage your account at nestiy.com" (not a link).
 - **5.1.2(i) (AI / third-party sharing)**: reply with the Nestiy Record paragraph from the notes: the
   permission box names Google Gemini, nothing is sent without "Allow", and nothing is stored.
 - **2.5.4 (background audio)**: reply that the audio background mode only keeps an ongoing meeting

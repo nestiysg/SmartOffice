@@ -214,6 +214,10 @@ void main() {
     // only a neutral notice, with no plan, price or way to buy (App Store guideline 3.1.3(f))
     expect(find.byKey(const ValueKey('limit-notice')), findsOneWidget);
     expect(find.text('Limit reached'), findsOneWidget);
+    // one plain-text line about the account: not a link or a button (owner, Dec 2026)
+    expect(find.text('Manage your account at nestiy.com'), findsOneWidget);
+    expect(find.ancestor(of: find.text('Manage your account at nestiy.com'), matching: find.byType(InkWell)), findsNothing);
+    expect(find.ancestor(of: find.text('Manage your account at nestiy.com'), matching: find.byType(GestureDetector)), findsNothing);
     expect(find.textContaining('Your account has reached its limit for notes.'), findsOneWidget);
     expectNoSalesWords(tester);
     await shot(tester, 'limit_notice');
