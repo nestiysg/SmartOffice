@@ -39,6 +39,12 @@ Nestiy Record also carries on minutes written by hand (mic button in the editor 
 Before **every** recording the person confirms "Recording is allowed in this room" and "Everyone here knows and
 agrees to be recorded" (`askRecordingAllowed`, owner's request, Dec 2026); the start screen shows a privacy note.
 
+**Firebase Analytics on iPhone only** (owner's decision, Dec 2026), only so Google Ads can count installs
+(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 13+, no advertising ID; never add
+`FirebaseAnalyticsIdentitySupport`, AdSupport or the tracking prompt), started in `ios/Runner/AppDelegate.swift`
+only when `ios/Runner/GoogleService-Info.plist` exists. Ad personalisation and automatic screen reports are off
+(Info.plist). No other Firebase parts, no Dart Firebase plugins, nothing on Android.
+
 **Exception, My Office app icon (owner's request, Oct 2026):** the My Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,
 `assets/icon/source/app_icon_original.jpg`), not the official logo. The splash screen and in-app

@@ -128,7 +128,16 @@ Usage Data, Diagnostics, Device ID, Advertising Data, or Emails or Text Messages
 - Guest emails for invitations are typed by the user (Other User Content); the app doesn't read the
   phone's contacts.
 
-**Tracking:** No (no ads, no tracking SDKs, no data brokers). Then **Publish**.
+**Firebase Analytics (from version 1.0.1, install counting for Google Ads):** also add these two, each
+*Used for:* **Analytics** and **Third-Party Advertising** (measuring the Google Ads campaign), *Linked to the
+user's identity:* **No**, *Used for tracking:* **No**:
+
+| Category | Data type | Why |
+| --- | --- | --- |
+| Usage Data | Product Interaction | App opens (first_open) counted by Firebase Analytics |
+| Identifiers | Device ID | Firebase's app-instance ID (not Apple's advertising ID) |
+
+**Tracking:** No (no advertising ID, no tracking prompt, no data brokers). Then **Publish**.
 
 ---
 
