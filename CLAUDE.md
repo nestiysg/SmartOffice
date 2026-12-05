@@ -40,7 +40,7 @@ Before **every** recording the person confirms "Recording is allowed in this roo
 agrees to be recorded" (`askRecordingAllowed`, owner's request, Dec 2026); the start screen shows a privacy note.
 
 **Firebase Analytics on iPhone only** (owner's decision, Dec 2026), only so Google Ads can count installs
-(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 13+, no advertising ID; never add
+(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 12.x, pinned below 13 because Google Sign-In needs App Check 11; no advertising ID; never add
 `FirebaseAnalyticsIdentitySupport`, AdSupport or the tracking prompt), started in `ios/Runner/AppDelegate.swift`
 only when `ios/Runner/GoogleService-Info.plist` exists. Ad personalisation and automatic screen reports are off
 (Info.plist). No other Firebase parts, no Dart Firebase plugins, nothing on Android.
