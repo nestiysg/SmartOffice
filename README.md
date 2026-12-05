@@ -19,7 +19,7 @@ It does not use Firebase, and it is a separate app from the Nestiy home app (`ne
   (or cancelled) turns green (or red). Opening any of them shows the whole series, latest on top,
   with each date's notes and attached files (`event['files']`, kept in the event, up to 4 MB each).
 - **Nestiy Record** (Minutes tab, and the mic button in minutes being written): listens to a meeting
-  **on the phone**, tells the voices apart and asks "Who is talking?" for each new voice (skipped:
+  **on the phone** (after the user confirms, each time, that recording is allowed in the room and everyone knows), tells the voices apart and asks "Who is talking?" for each new voice (skipped:
   "Person 1", "Person 2"…). The first box also asks the meeting language (English unless changed). With
   **Improve accuracy with AI** on, the recording is packed as FLAC on the phone and sent to the website when
   recording stops, where Gemini 2.5 Flash-Lite writes an accurate transcript with the names given (a few cents

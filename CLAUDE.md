@@ -36,6 +36,14 @@ website when recording stops, where Gemini 2.5 Flash-Lite transcribes it with th
 decisions and action items (`summarise`). The meeting language is asked once in the first "Who is talking?"
 box (English by default). Nothing goes to the AI before the one-time "Write the minutes with AI?" permission box, which names the provider (`AppConfig.aiProvider`, guideline 5.1.2(i)). Before the minutes are written, the conversation can be corrected (`lib/record/transcript_review_page.dart`). Without these (guest, switch off, older website, error) the phone's transcript is used.
 Nestiy Record also carries on minutes written by hand (mic button in the editor and in Take minutes).
+Before **every** recording the person confirms "Recording is allowed in this room" and "Everyone here knows and
+agrees to be recorded" (`askRecordingAllowed`, owner's request, Dec 2026); the start screen shows a privacy note.
+
+**Firebase Analytics on iPhone only** (owner's decision, Dec 2026), only so Google Ads can count installs
+(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 13+, no advertising ID; never add
+`FirebaseAnalyticsIdentitySupport`, AdSupport or the tracking prompt), started in `ios/Runner/AppDelegate.swift`
+only when `ios/Runner/GoogleService-Info.plist` exists. Ad personalisation and automatic screen reports are off
+(Info.plist). No other Firebase parts, no Dart Firebase plugins, nothing on Android.
 
 **Exception, My Office app icon (owner's request, Oct 2026):** the My Office launcher icon is
 the owner's own artwork (a checklist and a light bulb on a soft blue-to-pink square,

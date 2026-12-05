@@ -128,7 +128,16 @@ Usage Data, Diagnostics, Device ID, Advertising Data, or Emails or Text Messages
 - Guest emails for invitations are typed by the user (Other User Content); the app doesn't read the
   phone's contacts.
 
-**Tracking:** No (no ads, no tracking SDKs, no data brokers). Then **Publish**.
+**Firebase Analytics (from version 1.0.1, install counting for Google Ads):** also add these two, each
+*Used for:* **Analytics** and **Third-Party Advertising** (measuring the Google Ads campaign), *Linked to the
+user's identity:* **No**, *Used for tracking:* **No**:
+
+| Category | Data type | Why |
+| --- | --- | --- |
+| Usage Data | Product Interaction | App opens (first_open) counted by Firebase Analytics |
+| Identifiers | Device ID | Firebase's app-instance ID (not Apple's advertising ID) |
+
+**Tracking:** No (no advertising ID, no tracking prompt, no data brokers). Then **Publish**.
 
 ---
 
@@ -294,7 +303,7 @@ Sign-in: email, Sign in with Apple and Sign in with Google are on the sign-in sc
 
 Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached, and the plain-text line 'Manage your account at nestiy.com' (not a link).
 
-Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): on first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, then Stop & write minutes.
+Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): before every recording the user must confirm that recording is allowed in the room and that everyone present knows and agrees to be recorded, and the start screen shows a privacy note. On first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, then Stop & write minutes.
 
 Ask Nestiy (on an action item) also asks permission and names the AI provider before sending the task and the minutes' text. "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
 

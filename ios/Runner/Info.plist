@@ -76,6 +76,11 @@
 		<string>Nestiy Record listens to your meeting to write the minutes. With “Improve accuracy with AI” on, the recording is sent to nestiy.com to transcribe and isn’t kept.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>My Office opens your photo library when you add a photo to a note, design or meeting minutes.</string>
+		<!-- Firebase Analytics: install counting for Google Ads only. No ad personalisation, no automatic screen reports. -->
+		<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+		<false/>
+		<key>FirebaseAutomaticScreenReportingEnabled</key>
+		<false/>
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
 		<!-- Sign in with Google: the iOS OAuth client ID from Google Cloud (same project as the website's
