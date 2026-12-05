@@ -303,7 +303,7 @@ Sign-in: email, Sign in with Apple and Sign in with Google are on the sign-in sc
 
 Account limits: the app contains no in-app purchases and no prices, plans, memberships, or links or calls to action to buy anything (guideline 3.1.3(f)). Nestiy accounts have usage limits (by default 2 notes, 2 designs, 2 meeting minutes, 1 calendar and 10 MB of storage), which the website sets for each account. When one is reached, the app only shows a notice saying which limit was reached, and the plain-text line 'Manage your account at nestiy.com' (not a link).
 
-Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): before every recording the user must confirm that recording is allowed in the room and that everyone present knows and agrees to be recorded, and the start screen shows a privacy note. On first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, then Stop & write minutes.
+Nestiy Record (Minutes tab → Nestiy Record, or the microphone in any minutes): before every recording the user must confirm that recording is allowed in the room and that everyone present knows and agrees to be recorded, and the start screen shows a privacy note. On first use the app downloads open-source speech models (about 150 MB) from the sherpa-onnx project on GitHub; listening, the live transcript and telling voices apart then run on the device. Before anything leaves the phone, the app asks permission and names the AI provider (Google Gemini, through our server nestiy.com) — guideline 5.1.2(i). If the user allows it, when recording stops the recording is sent to nestiy.com to make an accurate transcript, the user can choose to check and correct the conversation, and its text is then sent to write the minutes and action items; neither is stored by us or the AI provider. If the user chooses "Keep it on this phone", nothing is sent and the phone's own transcript is saved. The microphone is used only while Nestiy Record is listening; the "audio" background mode keeps a long meeting recording if the screen locks. To test quickly: open the demo minutes, tap the microphone at the top, speak for 20 seconds, tap Stop, then choose Write the minutes (or Check first to see the conversation).
 
 Ask Nestiy (on an action item) also asks permission and names the AI provider before sending the task and the minutes' text. "Email the minutes" and calendar invitations send emails from our server only to addresses the user enters.
 
@@ -338,6 +338,28 @@ Nothing to answer: `ITSAppUsesNonExemptEncryption` is `NO` in the app.
 | 5.1.1 Purpose strings | Microphone (Nestiy Record), Camera and Photos (photos in notes) each say what they're for |
 | 5.1.2(i) Sharing with AI | Nestiy Record and Ask Nestiy ask permission first and name the provider (Google Gemini); "Keep it on this phone" sends nothing |
 | 5.1.1 Privacy policy | nestiy.com/privacy-policy.html, sections 14 (My Office) and 19 (Nestiy Record) |
+
+---
+
+## Updating to a new version (1.0.1, build 121)
+
+1. **iOS App → + (next to "iOS App") → 1.0.1**.
+2. **What's New in This Version** (paste):
+
+```
+• Nestiy Record: a calm listening screen while it records, and at the end you choose to check the conversation first or go straight to the minutes
+• Minutes are cleaner: they keep the summary, decisions and action items, without the full conversation
+• Before every recording, confirm that recording is allowed and everyone in the room agrees
+• Notes: Select lines to copy, move up or down, or delete several lines at once
+• Typing past the end of a line now moves the next lines down instead of joining them
+• Calendar opens on today and refreshes when you come back to the app
+```
+
+3. **Build → 121 (1.0.1)**. Export compliance: nothing to answer.
+4. **App Privacy**: add the two Firebase Analytics rows in Step 3 (Product Interaction, Device ID), then **Publish**. This must be done before you submit, or App Review will reject the build.
+5. **App Review Information → Notes**: use the notes in 5h, with the last line changed to:
+   `There are no ads in the app and no tracking. From 1.0.1 the app counts installs with Firebase Analytics (without the advertising ID, not linked to the user, no tracking prompt needed) so we can measure our Google Ads campaign.`
+6. Screenshots, description and keywords stay the same. **Manually release this version** → **Add for Review** → **Submit to App Review**.
 
 ---
 
