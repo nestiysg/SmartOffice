@@ -763,17 +763,18 @@ class AddFab extends StatelessWidget {
 }
 
 /// Lifts a tab's + button 12 px above the floating glass tab bar (64 high, 12 above the bottom
-/// or on the phone's safe area); the Scaffold already keeps the button 16 above the safe area.
+/// or on the phone's safe area); the tab's Scaffold keeps the button 16 from the bottom.
 class AboveTabBar extends StatelessWidget {
   const AboveTabBar({super.key, required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final safe = MediaQuery.viewPaddingOf(context).bottom;
+    // The phone's real safe area: inside a tab the Scaffold removes the bottom padding.
+    final safe = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
     final barTop = (safe > 0 ? safe : 12) + 64;
     return Padding(
-      padding: EdgeInsets.only(bottom: barTop + 12 - 16 - safe),
+      padding: EdgeInsets.only(bottom: barTop + 12 - 16),
       child: child,
     );
   }

@@ -484,11 +484,7 @@ class _EventCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(colors: [Color(0xFFE8F5E9), Color(0xFFFFF8E1)]),
-            boxShadow: cardShadow(),
-          ),
+          decoration: Glass.holiday(radius: 24),
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
             onTap: open,
@@ -502,9 +498,9 @@ class _EventCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(e.title, style: heading(17, color: const Color(0xFF1B4332))),
+                      Text(e.title, style: heading(17, color: AppColors.dark ? const Color(0xFFB7E4C1) : const Color(0xFF1B4332))),
                       const SizedBox(height: 3),
-                      Text('${DateFormat('EEE d MMM').format(e.start)} · Public holiday', style: const TextStyle(fontSize: 13, color: Color(0xFF6E7391))),
+                      Text('${DateFormat('EEE d MMM').format(e.start)} · Public holiday', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                     ],
                   ),
                 ),

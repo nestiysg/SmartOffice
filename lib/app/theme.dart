@@ -104,6 +104,19 @@ class Glass {
     boxShadow: [BoxShadow(color: AppColors.dark ? const Color(0xFF454C48) : Colors.white, spreadRadius: 1)],
   );
 
+  /// A public holiday's card: a soft green-to-cream glass in the light theme, and a dark glass
+  /// with a faint green-to-amber tint in the dark theme (owner, Dec 2026).
+  static BoxDecoration holiday({double radius = 22}) => card(radius: radius).copyWith(
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: AppColors.dark
+          ? const [Color(0xFF2B3830), Color(0xFF2E302A), Color(0xFF34301F)]
+          : const [Color(0xFFE8F5E9), Color(0xFFF4F7EA), Color(0xFFFFF8E1)],
+      stops: const [0, 0.5, 1],
+    ),
+  );
+
   /// A row inside a section's glass card.
   static Color get row => AppColors.dark ? const Color(0xFF272D2A) : Colors.white.withValues(alpha: 0.8);
 

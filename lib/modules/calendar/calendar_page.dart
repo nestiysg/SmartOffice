@@ -515,11 +515,7 @@ class _HolidayCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(colors: AppColors.dark ? const [Color(0x404CAF50), Color(0x40FBBF24)] : const [Color(0xFFE8F5E9), Color(0xFFFFF8E1)]),
-        border: Border.all(color: AppColors.cardRim),
-      ),
+      decoration: Glass.holiday(),
       child: Row(
         children: [
           HolidayNestiy(name: strOf(holiday['name']), size: 72),
