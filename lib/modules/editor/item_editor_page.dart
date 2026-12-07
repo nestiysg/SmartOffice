@@ -230,7 +230,38 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     if (it == null) return;
     setState(() => _active = pi);
     final hit = hitTest(pageObjects(itemPages(it)[pi]), pos, tolerance: 12 / math.max(0.2, _pageW / kPageW * _zoomScale));
-    if (hit != null) _objectMenu(pi, hit);
+    if (hit != null) {
+      _objectMenu(pi, hit);
+      return;
+    }
+    // In a note, a long press on a line selects it; keep the finger down and drag to select more.
+    final idx = _lineAt(pos);
+    if (kind != 'note' || idx == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selecting = true;
+      _sel = (page: pi, anchor: idx, from: idx, to: idx);
+      _showSelection();
+    });
+  }
+
+  void _onLongPressMove(int pi, Offset pos) {
+    final s = _sel;
+    final idx = _lineAt(pos);
+    if (!_selecting || s == null || s.page != pi || idx == null) return;
+    final from = math.min(s.anchor, idx), to = math.max(s.anchor, idx);
+    if (from == s.from && to == s.to) return;
+    setState(() {
+      _sel = (page: pi, anchor: s.anchor, from: from, to: to);
+      _showSelection();
+    });
+  }
+
+  /// The ruled line at [pos], or null outside the lines.
+  int? _lineAt(Offset pos) {
+    final g = LineGeom.of(kind);
+    if (pos.dy < g.ys.first - g.gap || pos.dy > g.ys.last + 4) return null;
+    return g.indexAt(pos.dy);
   }
 
   Rect _lineRect(int idx) {
@@ -267,7 +298,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       _highlight = null;
       _tools.select(EditorTool.type);
     });
-    showMessage('Tap a line, then tap another to select all the lines in between.');
+    showMessage('Tap a line, then tap another to select all the lines in between. Or touch and hold a line, then drag.');
   }
 
   void _stopSelecting() => setState(() {
@@ -276,35 +307,108 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     _highlight = null;
   });
 
+  /// Makes a change to several lines undoable. Older steps are dropped: they may point at
+  /// lines that moved.
+  void _undoableLines(VoidCallback change) {
+    final it = item!;
+    final before = jsonEncode(it['pages']);
+    change();
+    final after = it['pages'];
+    void clearSel() {
+      _sel = null;
+      _highlight = null;
+    }
+
+    _undo
+      ..clear()
+      ..add(
+        _Op(
+          () {
+            it['pages'] = jsonDecode(before);
+            clearSel();
+          },
+          () {
+            it['pages'] = after;
+            clearSel();
+          },
+        ),
+      );
+    _redo.clear();
+  }
+
+  void _select(int pi, int from, int to) {
+    final count = LineGeom.of(kind).ys.length;
+    from = from.clamp(0, count - 1);
+    to = to.clamp(from, count - 1);
+    setState(() {
+      _sel = (page: pi, anchor: from, from: from, to: to);
+      _showSelection();
+    });
+  }
+
   Future<void> _selectionAction(String action) async {
     final s = _sel;
-    if (s == null) return;
-    final page = itemPages(item!)[s.page];
+    if (s == null && action != 'all' && action != 'paste') return;
+    final page = itemPages(item!)[s?.page ?? _active];
+    final n = s == null ? 0 : s.to - s.from + 1;
+    final lines = '$n line${n == 1 ? '' : 's'}';
     switch (action) {
+      case 'all':
+        final w = writtenRange(itemPages(item!)[s?.page ?? _active]);
+        if (w == null) return showMessage('Nothing is written on the lines of this page yet.');
+        _select(s?.page ?? _active, w.from, w.to);
       case 'copy':
-        await Clipboard.setData(ClipboardData(text: linesText(page, s.from, s.to)));
-        showMessage('Copied ${s.to - s.from + 1} line${s.to == s.from ? '' : 's'}.');
+        await Clipboard.setData(ClipboardData(text: linesText(page, s!.from, s.to)));
+        showMessage('Copied $lines.');
+      case 'cut':
+        await Clipboard.setData(ClipboardData(text: linesText(page, s!.from, s.to)));
+        _undoableLines(() => deleteLineBlock(page, kind, s.from, s.to));
+        _select(s.page, s.from, s.from);
+        _changed();
+        showMessage('Cut $lines. Select a line and tap Paste to put them there.');
+      case 'paste':
+        final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        if (text.trim().isEmpty) return showMessage('Nothing to paste. Copy some text first.');
+        final pi = s?.page ?? _active;
+        final at = s?.from ?? (writtenRange(page)?.to ?? -1) + 1;
+        late ({int page, int from, int endPage, int to}) done;
+        _undoableLines(() {
+          // selected empty lines are filled; otherwise the text goes in above the selection
+          if (s != null && linesText(page, s.from, s.to).trim().isEmpty) deleteLineBlock(page, kind, s.from, s.to);
+          done = pasteLines(item!, kind, pi, at, text);
+        });
+        if (done.endPage == pi) {
+          _select(pi, done.from, done.to);
+        } else {
+          setState(() {
+            _sel = null;
+            _highlight = null;
+          });
+        }
+        _changed();
+      case 'bullets' || 'numbers':
+        var to = s!.to;
+        _undoableLines(() => to = setLinesList(item!, kind, s.page, s.from, s.to, numbered: action == 'numbers'));
+        _select(s.page, s.from, to);
+        _changed();
       case 'up' || 'down':
         final d = action == 'up' ? -1 : 1;
-        if (!moveLineBlock(page, kind, s.from, s.to, d)) return;
-        _undo.clear(); // line moves aren't undoable
-        _redo.clear();
+        var moved = false;
+        _undoableLines(() => moved = moveLineBlock(page, kind, s!.from, s.to, d));
+        if (!moved) return;
         setState(() {
-          _sel = (page: s.page, anchor: s.anchor + d, from: s.from + d, to: s.to + d);
+          _sel = (page: s!.page, anchor: s.anchor + d, from: s.from + d, to: s.to + d);
           _showSelection();
         });
         _changed();
       case 'delete':
-        final n = s.to - s.from + 1;
-        if (!await confirmDialog('Delete $n line${n == 1 ? '' : 's'}?', 'The lines below move up.')) return;
-        deleteLineBlock(page, kind, s.from, s.to);
-        _undo.clear();
-        _redo.clear();
+        _undoableLines(() => deleteLineBlock(page, kind, s!.from, s.to));
         setState(() {
           _sel = null;
           _highlight = null;
         });
         _changed();
+        showMessage('Deleted $lines. Tap Undo to bring them back.');
     }
   }
 
@@ -338,6 +442,17 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         _changed();
       },
       onLineChanged: show,
+      onPasteLines: (i, text) {
+        late ({int page, int from, int endPage, int to}) done;
+        _undoableLines(() => done = pasteLines(item!, kind, pi, i + 1, text));
+        _changed();
+        final n = text.trimRight().split('\n').length;
+        showMessage('Pasted ${n + 1} lines.');
+        if (kind == 'note' && done.endPage == pi) {
+          _selecting = true;
+          _select(pi, i, done.to);
+        }
+      },
       onInsertLine: (i) {
         final before = itemPages(item!).length;
         insertBlankLine(item!, kind, pi, i);
@@ -1212,17 +1327,14 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 else
                   Container(
                     margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.sheet,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.cardRim),
-                      boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
-                    ),
+                    decoration: Glass.card(radius: 28),
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                     child: Row(
                       children: [
                         if (kind == 'minutes') ToolButton(icon: Icons.fact_check_outlined, label: 'Minutes', onTap: _takeMinutes),
                         ToolButton(icon: Icons.keyboard_alt_outlined, label: 'Type', selected: !_drawing, onTap: () => _setTool(EditorTool.type)),
+                        if (kind == 'note')
+                          ToolButton(key: const ValueKey('editor-select'), icon: Icons.select_all_rounded, label: 'Select', onTap: _startSelecting),
                         ToolButton(icon: Icons.edit, label: 'Pen', selected: _tools.tool == EditorTool.pen, onTap: () => _setTool(EditorTool.pen)),
                         ToolButton(
                           icon: Icons.border_color_outlined,
@@ -1262,36 +1374,69 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
     });
   }
 
-  /// The bar in "Select lines": how many are picked, Copy, Up, Down, Delete and Done.
+  /// The bar in "Select lines": how many are picked, All and Done; then Copy, Cut, Paste,
+  /// points, numbers, Up, Down and Delete.
   Widget _selectionBar() {
     final s = _sel;
     final n = s == null ? 0 : s.to - s.from + 1;
     final count = LineGeom.of(kind).ys.length;
+    final none = n == 0;
     return Container(
       key: const ValueKey('select-lines-bar'),
       margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-      decoration: BoxDecoration(
-        color: AppColors.sheet,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.cardRim),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      child: Row(
+      decoration: Glass.card(radius: 24),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Text(
-                n == 0 ? 'Tap the lines' : '$n line${n == 1 ? '' : 's'}',
-                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(
+                    none ? 'Tap a line, or touch and hold and drag' : '$n line${n == 1 ? '' : 's'} selected',
+                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.deep),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-            ),
+              TextButton(key: const ValueKey('select-all'), onPressed: () => _selectionAction('all'), child: const Text('All')),
+              TextButton(key: const ValueKey('select-done'), onPressed: _stopSelecting, child: const Text('Done')),
+            ],
           ),
-          ToolButton(icon: Icons.copy_rounded, label: 'Copy', onTap: n == 0 ? null : () => _selectionAction('copy')),
-          ToolButton(icon: Icons.arrow_upward_rounded, label: 'Up', onTap: n == 0 || s!.from == 0 ? null : () => _selectionAction('up')),
-          ToolButton(icon: Icons.arrow_downward_rounded, label: 'Down', onTap: n == 0 || s!.to >= count - 1 ? null : () => _selectionAction('down')),
-          ToolButton(icon: Icons.delete_outline, label: 'Delete', onTap: n == 0 ? null : () => _selectionAction('delete')),
-          ToolButton(icon: Icons.check_rounded, label: 'Done', onTap: _stopSelecting),
+          Row(
+            children: [
+              ToolButton(key: const ValueKey('sel-copy'), icon: Icons.copy_rounded, label: 'Copy', onTap: none ? null : () => _selectionAction('copy')),
+              ToolButton(key: const ValueKey('sel-cut'), icon: Icons.content_cut_rounded, label: 'Cut', onTap: none ? null : () => _selectionAction('cut')),
+              ToolButton(key: const ValueKey('sel-paste'), icon: Icons.content_paste_rounded, label: 'Paste', onTap: () => _selectionAction('paste')),
+              ToolButton(
+                key: const ValueKey('sel-bullets'),
+                icon: Icons.format_list_bulleted_rounded,
+                label: 'Points',
+                onTap: none ? null : () => _selectionAction('bullets'),
+              ),
+              ToolButton(
+                key: const ValueKey('sel-numbers'),
+                icon: Icons.format_list_numbered_rounded,
+                label: 'Numbers',
+                onTap: none ? null : () => _selectionAction('numbers'),
+              ),
+              ToolButton(
+                key: const ValueKey('sel-up'),
+                icon: Icons.arrow_upward_rounded,
+                label: 'Up',
+                onTap: none || s!.from == 0 ? null : () => _selectionAction('up'),
+              ),
+              ToolButton(
+                key: const ValueKey('sel-down'),
+                icon: Icons.arrow_downward_rounded,
+                label: 'Down',
+                onTap: none || s!.to >= count - 1 ? null : () => _selectionAction('down'),
+              ),
+              ToolButton(key: const ValueKey('sel-delete'), icon: Icons.delete_outline, label: 'Delete', onTap: none ? null : () => _selectionAction('delete')),
+            ],
+          ),
         ],
       ),
     );
@@ -1348,6 +1493,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
             behavior: HitTestBehavior.opaque,
             onTapUp: _drawing ? null : (d) => _onTap(i, d.localPosition * (kPageW / _pageW)),
             onLongPressStart: _drawing ? null : (d) => _onLongPress(i, d.localPosition * (kPageW / _pageW)),
+            onLongPressMoveUpdate: _drawing ? null : (d) => _onLongPressMove(i, d.localPosition * (kPageW / _pageW)),
             child: Container(
               width: _pageW,
               height: _pageH,

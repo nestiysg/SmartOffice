@@ -404,3 +404,75 @@ void deleteLineBlock(Map<String, dynamic> page, String kind, int from, int to) {
     }
   }
 }
+
+/// Puts the lines of [text] in at line [idx] of page [pageIndex]: the lines there move down
+/// (onto the next or a new page when needed), long lines wrap onto the next line, and empty
+/// lines are kept. Returns where the pasted lines start and end.
+({int page, int from, int endPage, int to}) pasteLines(Map<String, dynamic> item, String kind, int pageIndex, int idx, String text) {
+  final count = LineGeom.of(kind).ys.length;
+  final rows = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll('\t', '  ').split('\n');
+  while (rows.length > 1 && rows.last.trim().isEmpty) {
+    rows.removeLast();
+  }
+  var p = pageIndex, i = idx;
+  var endP = p, endI = i;
+  for (final row in rows) {
+    if (i >= count) {
+      final pages = itemPages(item);
+      p = (p + 1 >= pages.length || pageMeeting(pages[p + 1]) != pageMeeting(pages[p])) ? _insertPageAfter(item, p) : p + 1;
+      i = 0;
+    }
+    insertBlankLine(item, kind, p, i);
+    final end = row.trim().isEmpty ? (page: p, line: i) : typeOnLineShifting(item, kind, p, i, row.trimRight());
+    endP = end.page;
+    endI = end.line;
+    p = end.page;
+    i = end.line + 1;
+  }
+  return (page: pageIndex, from: idx, endPage: endP, to: endI);
+}
+
+/// The list marks the app writes at the start of a line: "• " for points, "1. " for numbers.
+final _bulletMark = RegExp(r'^\s*[•\-\*–]\s+');
+final _numberMark = RegExp(r'^\s*\d{1,3}[.)]\s+');
+
+/// [text] without a point or number at the start.
+String stripListMark(String text) => text.replaceFirst(_bulletMark, '').replaceFirst(_numberMark, '');
+
+/// Turns the written lines [from]..[to] on page [pageIndex] into points ([numbered] false) or
+/// a numbered list; when they all already are, they go back to plain lines. Empty lines are
+/// left as they are. A line that gets too long wraps onto the next line (the lines below move
+/// down). Returns the last line of the block afterwards.
+int setLinesList(Map<String, dynamic> item, String kind, int pageIndex, int from, int to, {required bool numbered}) {
+  final page = itemPages(item)[pageIndex];
+  String textAt(int i) => pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : '';
+  final written = [
+    for (var i = from; i <= to; i++)
+      if (textAt(i).trim().isNotEmpty) i,
+  ];
+  if (written.isEmpty) return to;
+  final mark = numbered ? _numberMark : _bulletMark;
+  final undo = written.every((i) => mark.hasMatch(textAt(i)));
+  final texts = <int, String>{};
+  var n = 0;
+  for (final i in written) {
+    final plain = stripListMark(textAt(i));
+    n++;
+    texts[i] = undo ? plain : (numbered ? '$n. $plain' : '• $plain');
+  }
+  // bottom-up, so a line that wraps only moves the lines below it
+  var extra = 0;
+  for (final i in written.reversed) {
+    final end = typeOnLineShifting(item, kind, pageIndex, i, texts[i]!);
+    if (end.page == pageIndex) extra += end.line - i;
+  }
+  return math.min(to + extra, LineGeom.of(kind).ys.length - 1);
+}
+
+/// The first and last written lines on [page], or null when nothing is written on the lines.
+({int from, int to})? writtenRange(Map<String, dynamic> page) {
+  final idx = pageLines(
+    page,
+  ).entries.where((e) => e.value is Map && strOf((e.value as Map)['t']).trim().isNotEmpty).map((e) => int.tryParse(e.key)).whereType<int>().toList()..sort();
+  return idx.isEmpty ? null : (from: idx.first, to: idx.last);
+}

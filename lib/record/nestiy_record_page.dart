@@ -28,6 +28,7 @@ import 'record_engine.dart';
 import 'record_listener.dart';
 import 'record_models.dart';
 import 'transcript_review_page.dart';
+import '../widgets/glass.dart';
 
 /// A phrase as shown and saved: who said it (their voice) and what was said.
 class SaidLine {
@@ -617,7 +618,7 @@ class _NestiyRecordPageState extends State<NestiyRecordPage> {
                   ),
                   const SizedBox(height: 14),
                   if (_stage == _Stage.downloading) ...[
-                    LinearProgressIndicator(value: _progress, key: const ValueKey('record-progress')),
+                    GlassProgress(value: _progress, key: const ValueKey('record-progress')),
                     const SizedBox(height: 8),
                     Text('$_step… ${(_progress * 100).round()}%', style: TextStyle(color: AppColors.muted, fontSize: 13)),
                     const SizedBox(height: 4),

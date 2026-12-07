@@ -35,19 +35,7 @@ class PillChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 46,
-      decoration: BoxDecoration(
-        color: selected ? AppColors.soft : AppColors.card,
-        borderRadius: BorderRadius.circular(23),
-        boxShadow: selected
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.3 : 0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-      ),
+      decoration: selected ? BoxDecoration(gradient: Glass.gloss, borderRadius: BorderRadius.circular(23), boxShadow: Glass.glow) : Glass.card(radius: 23),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -62,7 +50,7 @@ class PillChip extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep),
+                  style: TextStyle(fontWeight: selected ? FontWeight.w800 : FontWeight.w600, fontSize: 15, color: selected ? Colors.white : AppColors.deep),
                 ),
               ],
             ),
@@ -251,7 +239,7 @@ class RoundButton extends StatelessWidget {
     final b = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: flat ? AppColors.soft : AppColors.card, shape: BoxShape.circle, boxShadow: flat ? null : cardShadow()),
+      decoration: flat ? BoxDecoration(color: AppColors.soft, shape: BoxShape.circle) : Glass.card(radius: size / 2),
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
@@ -379,15 +367,11 @@ class CoverTile extends StatelessWidget {
             Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22)),
+              // the rim over the picture
+              foregroundDecoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.35 : 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: GlassRim(dark: AppColors.dark),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -754,15 +738,40 @@ class AddFab extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Container(
     width: 60,
     height: 60,
+    // The Glass theme's + button: the green gloss with its glow.
+    decoration: BoxDecoration(shape: BoxShape.circle, gradient: Glass.gloss, boxShadow: Glass.glow),
     child: FloatingActionButton(
       heroTag: null,
       tooltip: tooltip,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      highlightElevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
       shape: const CircleBorder(),
       onPressed: onPressed,
       child: const Icon(Icons.add_rounded, size: 32),
     ),
   );
+}
+
+/// Lifts a tab's + button 12 px above the floating glass tab bar (64 high, 12 above the bottom
+/// or on the phone's safe area); the tab's Scaffold keeps the button 16 from the bottom.
+class AboveTabBar extends StatelessWidget {
+  const AboveTabBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // The phone's real safe area: inside a tab the Scaffold removes the bottom padding.
+    final safe = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
+    final barTop = (safe > 0 ? safe : 12) + 64;
+    return Padding(
+      padding: EdgeInsets.only(bottom: barTop + 12 - 16),
+      child: child,
+    );
+  }
 }

@@ -17,6 +17,7 @@ import '../office/office_session.dart';
 import '../office/save_status.dart';
 import 'ask_nestiy_sheet.dart';
 import 'share_minutes_page.dart';
+import '../../widgets/glass.dart';
 
 /// Taking minutes one section at a time: details, attendees, agenda, notes,
 /// decisions, actions… Answers go into the same tables as the minutes pages,
@@ -268,7 +269,7 @@ class _StepStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        LinearProgressIndicator(value: (step + 1) / sections.length, minHeight: 4, backgroundColor: AppColors.soft, color: AppColors.primary),
+        GlassProgress(value: (step + 1) / sections.length, height: 4),
         SizedBox(
           height: 52,
           child: ListView.separated(

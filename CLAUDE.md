@@ -19,10 +19,17 @@ look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 is `com.nestiy.myoffice` (owner's request, Nov 2026); Android stays `com.nestiy.smartoffice` (published on
 Google Play, which can't change it); the code name stays `smart_office`.
 
+**The character is always called Nestiy** in everything people see (owner's request, Dec 2026): in the app,
+its texts, store listing and screenshots. "Eggi", "Green" and "Fairy" are only names for the artwork files.
+
 **My Office uses Eggi** (owner's choice, Nov 2026): the round white egg-shaped robot head with the black
-screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the My Wallet look
-(`lib/app/theme.dart`: Manrope, Nestiy green, white bordered cards on a flat near-white page, green-grey
-dark theme). The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of
+screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the **Glass theme** (owner's
+choice, Dec 2026; the benchmark is My Wallet's `docs/glass-theme/README.md` in `nestiysg/mywallet`):
+`lib/app/theme.dart` (`Glass`: glass cards, inset, track, gloss and glow), `lib/widgets/glass.dart` (floating
+frosted tab bar, choice bar, progress bar) and the calm page with faint mint glows (`FairyBackdrop`). Tiles are
+one plain colour with the thickness in `GlassRim` (no layout room) and no shadows; only the selected green keeps its
+glow. Each day's events sit in one glass card. Draw glass on a Container or DecoratedBox, never an `Ink`; sheets and
+dialogs stay solid. The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of
 `brand/eggi/webp/eggi-<pose>.webp` (holidays: eid = hari-raya, generic = celebrate, lunar-new-year =
 chinese-new-year, national-day = flag); store artwork uses `brand/eggi/png/`. The Green and Fairy files
 stay for other teams. Don't redraw a character by hand: new poses come from the website's `brand/eggi/`.
@@ -40,7 +47,7 @@ Before **every** recording the person confirms "Recording is allowed in this roo
 agrees to be recorded" (`askRecordingAllowed`, owner's request, Dec 2026); the start screen shows a privacy note.
 
 **Firebase Analytics on iPhone only** (owner's decision, Dec 2026), only so Google Ads can count installs
-(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 13+, no advertising ID; never add
+(`first_open`): the `FirebaseAnalytics` Swift package (Firebase 12.x, pinned below 13 because Google Sign-In needs App Check 11; no advertising ID; never add
 `FirebaseAnalyticsIdentitySupport`, AdSupport or the tracking prompt), started in `ios/Runner/AppDelegate.swift`
 only when `ios/Runner/GoogleService-Info.plist` exists. Ad personalisation and automatic screen reports are off
 (Info.plist). No other Firebase parts, no Dart Firebase plugins, nothing on Android.

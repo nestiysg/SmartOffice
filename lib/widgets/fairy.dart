@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
-/// Nestiy's poses: Green, the house robot with the green roof (brand/green, 512 px copies in
-/// assets/nestiy). The pose names are the same for every Nestiy character.
+/// Nestiy's poses (Eggi's artwork, 512 px copies in assets/nestiy). In the app the character is
+/// always called Nestiy.
 enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink, talking, pointing, flying }
 
-/// Nestiy (Eggi), the My Office assistant.
+/// Nestiy, the My Office assistant (drawn with Eggi's artwork).
 class Nestiy extends StatelessWidget {
   const Nestiy(this.pose, {super.key, this.size = 140});
   final NestiyPose pose;
@@ -18,16 +18,36 @@ class Nestiy extends StatelessWidget {
   }
 }
 
-/// The page background: flat near-white, or the warm green-tinted dark grey (My Wallet's look).
+/// The page background (Glass theme): the calm page colour with a faint mint glow at the top
+/// left and a softer one at the right. No vivid colours.
 class FairyBackdrop extends StatelessWidget {
   const FairyBackdrop({super.key, required this.child, this.sparkles = false});
   final Widget child;
 
-  /// Kept for older call sites; the flat background has no stars.
+  /// Kept for older call sites; the background has no stars.
   final bool sparkles;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(color: AppColors.skyMid, child: child);
+  Widget build(BuildContext context) {
+    final page = AppColors.skyMid;
+    final glow = AppColors.dark ? const Color(0xFF2F5A43).withValues(alpha: 0.45) : const Color(0xFFD9EFE2);
+    final side = AppColors.dark ? const Color(0xFF34403A).withValues(alpha: 0.30) : const Color(0xFFE6EEE9);
+    // The page colour underneath: a BoxDecoration with a gradient ignores its colour.
+    return ColoredBox(
+      color: page,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(center: const Alignment(-1.1, -1.05), radius: 1.1, colors: [glow, page.withValues(alpha: 0)]),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(center: const Alignment(1.2, 0.1), radius: 0.9, colors: [side, page.withValues(alpha: 0)]),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// A four-point twinkle.
@@ -43,9 +63,9 @@ void drawSparkle(Canvas canvas, Offset c, double r, Color color) {
   canvas.drawPath(path, Paint()..color = color);
 }
 
-/// A white card with a thin border and a faint shadow.
+/// A glass card (Glass theme): see-through fill, a 1 px bright edge and a soft green shadow.
 class GlassCard extends StatelessWidget {
-  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 16});
+  const GlassCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.radius = 22});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -53,14 +73,11 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), boxShadow: cardShadow()),
+    return DecoratedBox(
+      decoration: Glass.card(radius: radius),
       child: Material(
-        color: AppColors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: AppColors.cardRim),
-        ),
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -71,9 +88,8 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// The faint shadow under cards.
-List<BoxShadow> cardShadow() =>
-    AppColors.dark ? const [] : [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 2))];
+/// Shadows under cards: none in the final Glass theme (the rim gives the thickness).
+List<BoxShadow> cardShadow() => const [];
 
 /// A soft "clay" tile with a gradient and an icon, for item kinds and Offices.
 class ClayTile extends StatelessWidget {
@@ -163,15 +179,13 @@ class NestiyBubble extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.only(bottom: 18),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.card,
+            decoration: Glass.card().copyWith(
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(20),
                 topRight: Radius.circular(20),
                 bottomRight: Radius.circular(20),
                 bottomLeft: Radius.circular(6),
               ),
-              boxShadow: cardShadow(),
             ),
             child: Text(text, style: TextStyle(color: AppColors.ink, height: 1.4, fontSize: 14.5)),
           ),

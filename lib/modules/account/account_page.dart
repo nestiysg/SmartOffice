@@ -15,6 +15,7 @@ import '../../widgets/fairy.dart';
 import '../../widgets/guest_banner.dart';
 import '../home/new_sheet.dart' show NewOfficeButton;
 import '../offices/offices_page.dart';
+import '../../widgets/glass.dart';
 
 /// The account (shared with the website): name, country, password, sign out, delete.
 class AccountPage extends StatelessWidget {
@@ -82,9 +83,9 @@ class AccountPage extends StatelessWidget {
     }
   }
 
-  Widget _guestView() {
+  Widget _guestView(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + MediaQuery.paddingOf(context).bottom),
       children: [
         const Center(child: Nestiy(NestiyPose.hello, size: 130)),
         Text('You’re a guest', textAlign: TextAlign.center, style: heading(24)),
@@ -187,11 +188,11 @@ class AccountPage extends StatelessWidget {
         child: Obx(() {
           final u = _auth.user.value;
           if (u == null) return const SizedBox.shrink();
-          if (u.guest) return _guestView();
+          if (u.guest) return _guestView(context);
           return RefreshIndicator(
             onRefresh: () => _auth.refresh().catchError((_) {}),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 const Center(child: Nestiy(NestiyPose.wink, size: 130)),
                 GestureDetector(
@@ -330,15 +331,12 @@ class _AppearanceCard extends StatelessWidget {
           Text('Appearance', style: heading(17)),
           const SizedBox(height: 10),
           Obx(
-            () => SegmentedButton<ThemeChoice>(
-              segments: const [
-                ButtonSegment(value: ThemeChoice.system, icon: Icon(Icons.phone_iphone, size: 18), label: Text('Phone')),
-                ButtonSegment(value: ThemeChoice.light, icon: Icon(Icons.light_mode_outlined, size: 18), label: Text('Light')),
-                ButtonSegment(value: ThemeChoice.dark, icon: Icon(Icons.dark_mode_outlined, size: 18), label: Text('Dark')),
-              ],
-              selected: {themes.choice.value},
-              showSelectedIcon: false,
-              onSelectionChanged: (v) => themes.set(v.first),
+            () => GlassSegmented(
+              key: const ValueKey('theme-choice'),
+              labels: const ['Phone', 'Light', 'Dark'],
+              keys: const [ValueKey('theme-system'), ValueKey('theme-light'), ValueKey('theme-dark')],
+              selected: ThemeChoice.values.indexOf(themes.choice.value),
+              onSelect: (i) => themes.set(ThemeChoice.values[i]),
             ),
           ),
           const SizedBox(height: 8),

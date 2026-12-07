@@ -137,7 +137,9 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final lib = Library.instance;
     return Scaffold(
-      floatingActionButton: AddFab(key: const ValueKey('calendar-tab-add-event'), tooltip: 'New event', onPressed: _addEvent),
+      floatingActionButton: AboveTabBar(
+        child: AddFab(key: const ValueKey('calendar-tab-add-event'), tooltip: 'New event', onPressed: _addEvent),
+      ),
       body: FairyBackdrop(
         child: SafeArea(
           bottom: false,
@@ -155,7 +157,7 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
               final todays = coming.where((e) => !dateOnly(e.start).isAfter(dateOnly(today))).toList();
               final later = coming.where((e) => dateOnly(e.start).isAfter(dateOnly(today))).take(25).toList();
               return ListView(
-                padding: const EdgeInsets.only(bottom: 110),
+                padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const ScreenHeader('Calendar'),
                   if (!loading && calendars.isNotEmpty)
@@ -196,7 +198,7 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
                         ),
                       )
                     else
-                      for (final e in todays) _EventCard(e: e),
+                      ..._dayCards(todays),
                     _WeekView(calendars: shown, day: _day, today: dateOnly(today), onDay: (d) => setState(() => _day = d)),
                     SectionTitle('Coming up', padding: const EdgeInsets.fromLTRB(22, 26, 18, 4)),
                     if (later.isEmpty)
@@ -205,10 +207,7 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
                         child: Text('Nothing in the next three months.', style: TextStyle(color: AppColors.muted)),
                       )
                     else
-                      for (final (i, e) in later.indexed) ...[
-                        if (i == 0 || dateOnly(later[i - 1].start) != dateOnly(e.start)) _DateTitle(day: dateOnly(e.start), today: dateOnly(today)),
-                        _EventCard(e: e),
-                      ],
+                      for (final day in _byDay(later)) ...[_DateTitle(day: dateOnly(day.first.start), today: dateOnly(today)), ..._dayCards(day)],
                   ],
                 ],
               );
@@ -233,11 +232,7 @@ class _CalendarPicker extends StatelessWidget {
     final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.deep);
     return Container(
       padding: const EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.muted.withValues(alpha: 0.25)),
-      ),
+      decoration: Glass.card(radius: 16),
       child: Row(
         children: [
           Icon(Icons.calendar_month_outlined, color: AppColors.muted, size: 20),
@@ -475,9 +470,47 @@ class _DayEvent extends StatelessWidget {
   }
 }
 
+/// [events] split into days, in order.
+List<List<UpcomingEvent>> _byDay(List<UpcomingEvent> events) {
+  final out = <List<UpcomingEvent>>[];
+  for (final e in events) {
+    if (out.isEmpty || dateOnly(out.last.first.start) != dateOnly(e.start)) out.add([]);
+    out.last.add(e);
+  }
+  return out;
+}
+
+/// One day's events: public holidays on their own tinted cards, then the other events
+/// together in one glass card with thin lines between them (Glass theme).
+List<Widget> _dayCards(List<UpcomingEvent> day) {
+  final events = day.where((e) => !e.holiday).toList();
+  return [
+    for (final e in day.where((e) => e.holiday)) _EventCard(e: e),
+    if (events.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+        child: GlassCard(
+          radius: 20,
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (final (i, e) in events.indexed) ...[
+                if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: AppColors.line),
+                _EventCard(e: e, inGroup: true),
+              ],
+            ],
+          ),
+        ),
+      ),
+  ];
+}
+
 class _EventCard extends StatelessWidget {
-  const _EventCard({required this.e});
+  const _EventCard({required this.e, this.inGroup = false});
   final UpcomingEvent e;
+
+  /// A row inside the day's card, rather than a card of its own.
+  final bool inGroup;
 
   @override
   Widget build(BuildContext context) {
@@ -486,11 +519,7 @@ class _EventCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(colors: [Color(0xFFE8F5E9), Color(0xFFFFF8E1)]),
-            boxShadow: cardShadow(),
-          ),
+          decoration: Glass.holiday(radius: 24),
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
             onTap: open,
@@ -504,9 +533,9 @@ class _EventCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(e.title, style: heading(17, color: const Color(0xFF1B4332))),
+                      Text(e.title, style: heading(17, color: AppColors.dark ? const Color(0xFFB7E4C1) : const Color(0xFF1B4332))),
                       const SizedBox(height: 3),
-                      Text('${DateFormat('EEE d MMM').format(e.start)} · Public holiday', style: const TextStyle(fontSize: 13, color: Color(0xFF6E7391))),
+                      Text('${DateFormat('EEE d MMM').format(e.start)} · Public holiday', style: TextStyle(fontSize: 13, color: AppColors.muted)),
                     ],
                   ),
                 ),
@@ -521,67 +550,69 @@ class _EventCard extends StatelessWidget {
     final status = shownStatus(e.calendar.item, ev);
     final loc = strOf(ev['location']);
     final time = ev['allDay'] == true ? 'All day' : '${DateFormat.jm().format(eventStart(ev))} – ${DateFormat.jm().format(eventEnd(ev))}';
+    final row = Row(
+      children: [
+        SizedBox(
+          width: 50,
+          child: Column(
+            children: [
+              Text(
+                DateFormat('EEE').format(e.start).toUpperCase(),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted),
+              ),
+              Text('${e.start.day}', style: heading(22, weight: FontWeight.w900)),
+            ],
+          ),
+        ),
+        Container(
+          width: 4,
+          height: 40,
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: AppColors.deep,
+                        decoration: status == EventStatus.cancelled ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                  ),
+                  if (status != EventStatus.planned) ...[const SizedBox(width: 8), EventStatusChip(status: status)],
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                [time, if (loc.isNotEmpty) loc, e.calendar.name].join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (inGroup) {
+      return InkWell(
+        onTap: open,
+        child: Padding(padding: const EdgeInsets.fromLTRB(14, 14, 16, 14), child: row),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-      child: GlassCard(
-        radius: 22,
-        onTap: open,
-        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 50,
-              child: Column(
-                children: [
-                  Text(
-                    DateFormat('EEE').format(e.start).toUpperCase(),
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.muted),
-                  ),
-                  Text('${e.start.day}', style: heading(22, weight: FontWeight.w900)),
-                ],
-              ),
-            ),
-            Container(
-              width: 4,
-              height: 40,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          e.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            color: AppColors.deep,
-                            decoration: status == EventStatus.cancelled ? TextDecoration.lineThrough : null,
-                          ),
-                        ),
-                      ),
-                      if (status != EventStatus.planned) ...[const SizedBox(width: 8), EventStatusChip(status: status)],
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    [time, if (loc.isNotEmpty) loc, e.calendar.name].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: GlassCard(radius: 22, onTap: open, padding: const EdgeInsets.fromLTRB(14, 14, 16, 14), child: row),
     );
   }
 }
