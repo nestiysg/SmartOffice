@@ -39,11 +39,20 @@ Future<void> showLineEditor(
   required void Function(int line, String text) onCommit,
   required void Function(int line) onLineChanged,
   void Function(int line)? onInsertLine,
+  void Function(int line, String text)? onPasteLines,
 }) async {
   final draft = _LineDraft(startLine, textOf(startLine));
   await _sheet<void>(
     context,
-    _LineEditor(lineCount: lineCount, draft: draft, textOf: textOf, onCommit: onCommit, onLineChanged: onLineChanged, onInsertLine: onInsertLine),
+    _LineEditor(
+      lineCount: lineCount,
+      draft: draft,
+      textOf: textOf,
+      onCommit: onCommit,
+      onLineChanged: onLineChanged,
+      onInsertLine: onInsertLine,
+      onPasteLines: onPasteLines,
+    ),
   );
   if (!draft.committed) onCommit(draft.line, draft.text);
 }
@@ -56,9 +65,13 @@ class _LineEditor extends StatefulWidget {
     required this.onCommit,
     required this.onLineChanged,
     this.onInsertLine,
+    this.onPasteLines,
   });
   final int lineCount;
   final void Function(int)? onInsertLine;
+
+  /// Text with several lines pasted in: the first stays on this line, the rest go below.
+  final void Function(int line, String text)? onPasteLines;
   final _LineDraft draft;
   final String Function(int) textOf;
   final void Function(int, String) onCommit;
@@ -101,6 +114,15 @@ class _LineEditorState extends State<_LineEditor> {
     });
     widget.onLineChanged(to);
     _focus.requestFocus();
+  }
+
+  /// Several lines were pasted: the first goes on this line, the others below it.
+  void _pasted(String v) {
+    final cut = v.indexOf('\n');
+    _ctrl.text = v.substring(0, cut);
+    _commit();
+    widget.onPasteLines!(_line, v.substring(cut + 1));
+    Navigator.of(context).pop();
   }
 
   /// An empty line here: this line and the ones below move down (onto a new page if needed).
@@ -153,10 +175,17 @@ class _LineEditorState extends State<_LineEditor> {
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.next,
+            // several lines, so pasted text keeps its line breaks (the keyboard's key still goes to the next line)
+            minLines: 1,
+            maxLines: 3,
+            keyboardType: TextInputType.text,
             decoration: const InputDecoration(hintText: 'Type on this line… long text flows onto the next lines'),
-            onChanged: (v) => widget.draft
-              ..text = v
-              ..committed = false,
+            onChanged: (v) {
+              if (v.contains('\n') && widget.onPasteLines != null) return _pasted(v);
+              widget.draft
+                ..text = v
+                ..committed = false;
+            },
             onSubmitted: (_) => _go(_line + 1),
           ),
         ],

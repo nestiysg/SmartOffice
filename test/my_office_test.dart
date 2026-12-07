@@ -1,6 +1,6 @@
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -136,6 +136,33 @@ void main() {
       expect([for (var i = 0; i < 4; i++) at(i)], ['A', 'D', '', 'F']);
     });
 
+    test('paste puts lines in and moves the others down; points and numbers turn on and off', () {
+      final it = _note('n', 'N', ['A', 'B'], 1);
+      final page = itemPages(it).first;
+      List<String> lines(int n) => [for (var i = 0; i < n; i++) pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : ''];
+      final r = pasteLines(it, 'note', 0, 1, 'x\n\ny\n');
+      expect(lines(5), ['A', 'x', '', 'y', 'B']);
+      expect((r.from, r.to), (1, 3));
+      expect(writtenRange(page), (from: 0, to: 4));
+      // points: written lines get "• ", the empty line stays empty
+      setLinesList(it, 'note', 0, 0, 4, numbered: false);
+      expect(lines(5), ['• A', '• x', '', '• y', '• B']);
+      // numbers replace the points, counting only written lines
+      setLinesList(it, 'note', 0, 0, 4, numbered: true);
+      expect(lines(5), ['1. A', '2. x', '', '3. y', '4. B']);
+      // numbers again: back to plain lines
+      setLinesList(it, 'note', 0, 0, 4, numbered: true);
+      expect(lines(5), ['A', 'x', '', 'y', 'B']);
+      // a pasted line too long for one line wraps onto the next; nothing below is lost
+      pasteLines(it, 'note', 0, 0, List.filled(30, 'word').join(' '));
+      final all = lines(10);
+      final a = all.indexOf('A');
+      expect(a, greaterThan(1)); // the long line took more than one line
+      expect(all.sublist(0, a).every((l) => l.startsWith('word')), isTrue);
+      expect(all.sublist(a, a + 5), ['A', 'x', '', 'y', 'B']);
+      expect(stripListMark('12) Item'), 'Item');
+    });
+
     test('Copy all gives every line in order, with the empty lines between', () {
       final it = _note('n', 'N', ['Goals', '', 'Hire two people'], 1);
       expect(itemPlainText(it), 'Goals\n\nHire two people');
@@ -241,12 +268,53 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('editor-select-lines')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('select-lines-bar')), findsOneWidget);
-      for (final b in ['Copy', 'Up', 'Down', 'Delete', 'Done']) {
+      for (final b in ['Copy', 'Cut', 'Paste', 'Points', 'Numbers', 'Up', 'Down', 'Delete', 'All', 'Done']) {
         expect(find.descendant(of: find.byKey(const ValueKey('select-lines-bar')), matching: find.text(b)), findsOneWidget);
       }
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byKey(const ValueKey('select-done')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('select-lines-bar')), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('Select in a note: All, Points, Cut, Paste and Undo', (tester) async {
+      final office = (Get.find<OfficeApi>() as _Offices).docs['wp_1']!;
+      String clip = '';
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') clip = (call.arguments as Map)['text'] as String;
+        if (call.method == 'Clipboard.getData') return {'text': clip};
+        return null;
+      });
+      await pump(tester, OfficePage(office: office, serverUpdatedAt: 5, openItemId: 'n_plan'));
+      await tester.tap(find.byKey(const ValueKey('editor-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('select-all')));
+      await tester.pumpAndSettle();
+      expect(find.text('3 lines selected'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sel-bullets')));
+      await tester.pumpAndSettle();
+      final note = officeItems(office).firstWhere((i) => i['id'] == 'n_plan');
+      final page = itemPages(note).first;
+      String at(int i) => pageLines(page)['$i'] is Map ? strOf((pageLines(page)['$i'] as Map)['t']) : '';
+      expect([at(0), at(1), at(2)], ['• Goals for Q1', '', '• Hire two people']);
+      // cut: copied, and the lines are gone
+      await tester.tap(find.byKey(const ValueKey('sel-cut')));
+      await tester.pumpAndSettle();
+      expect(clip, '• Goals for Q1\n\n• Hire two people');
+      expect(writtenRange(itemPages(note).first), isNull);
+      // paste puts them back
+      await tester.tap(find.byKey(const ValueKey('sel-paste')));
+      await tester.pumpAndSettle();
+      String at2(int i) => pageLines(itemPages(note).first)['$i'] is Map ? strOf((pageLines(itemPages(note).first)['$i'] as Map)['t']) : '';
+      expect([at2(0), at2(1), at2(2)], ['• Goals for Q1', '', '• Hire two people']);
+      // undo takes the paste away again
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      expect(writtenRange(itemPages(note).first), isNull);
+      await tester.tap(find.byKey(const ValueKey('select-done')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('select-lines-bar')), findsNothing);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
       await tester.pump(const Duration(seconds: 5));
     });
 
