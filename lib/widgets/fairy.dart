@@ -32,16 +32,19 @@ class FairyBackdrop extends StatelessWidget {
     final page = AppColors.skyMid;
     final glow = AppColors.dark ? const Color(0xFF2F5A43).withValues(alpha: 0.45) : const Color(0xFFD9EFE2);
     final side = AppColors.dark ? const Color(0xFF34403A).withValues(alpha: 0.30) : const Color(0xFFE6EEE9);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: page,
-        gradient: RadialGradient(center: const Alignment(-1.1, -1.05), radius: 1.1, colors: [glow, page.withValues(alpha: 0)]),
-      ),
+    // The page colour underneath: a BoxDecoration with a gradient ignores its colour.
+    return ColoredBox(
+      color: page,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(1.2, 0.1), radius: 0.9, colors: [side, page.withValues(alpha: 0)]),
+          gradient: RadialGradient(center: const Alignment(-1.1, -1.05), radius: 1.1, colors: [glow, page.withValues(alpha: 0)]),
         ),
-        child: child,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(center: const Alignment(1.2, 0.1), radius: 0.9, colors: [side, page.withValues(alpha: 0)]),
+          ),
+          child: child,
+        ),
       ),
     );
   }
