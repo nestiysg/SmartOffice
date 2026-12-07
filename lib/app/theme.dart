@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// The Glass theme (owner's choice, Dec 2026; the benchmark is My Wallet, docs/glass-theme in
 /// nestiysg/mywallet): see-through glass cards on a calm page with a faint mint glow, glossy green
-/// for the chosen thing and main buttons, and a floating frosted tab bar. The character is Eggi.
+/// for the chosen thing and main buttons, and a floating frosted tab bar. The character is called Nestiy (drawn with Eggi's artwork).
 ///
 /// The colours follow [dark], which [ThemeController] sets before the app rebuilds.
 class AppColors {

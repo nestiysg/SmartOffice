@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 
-/// Nestiy's poses: Green, the house robot with the green roof (brand/green, 512 px copies in
-/// assets/nestiy). The pose names are the same for every Nestiy character.
+/// Nestiy's poses (Eggi's artwork, 512 px copies in assets/nestiy). In the app the character is
+/// always called Nestiy.
 enum NestiyPose { front, hello, sleeping, thinking, oops, celebrate, working, idea, wink, talking, pointing, flying }
 
-/// Nestiy (Eggi), the My Office assistant.
+/// Nestiy, the My Office assistant (drawn with Eggi's artwork).
 class Nestiy extends StatelessWidget {
   const Nestiy(this.pose, {super.key, this.size = 140});
   final NestiyPose pose;

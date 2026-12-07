@@ -19,6 +19,9 @@ look at `brand/nestiy-turnaround.jpg` first, and use Nestiy as described there.
 is `com.nestiy.myoffice` (owner's request, Nov 2026); Android stays `com.nestiy.smartoffice` (published on
 Google Play, which can't change it); the code name stays `smart_office`.
 
+**The character is always called Nestiy** in everything people see (owner's request, Dec 2026): in the app,
+its texts, store listing and screenshots. "Eggi", "Green" and "Fairy" are only names for the artwork files.
+
 **My Office uses Eggi** (owner's choice, Nov 2026): the round white egg-shaped robot head with the black
 screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the **Glass theme** (owner's
 choice, Dec 2026; the benchmark is My Wallet's `docs/glass-theme/README.md` in `nestiysg/mywallet`):

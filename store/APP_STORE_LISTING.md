@@ -192,7 +192,7 @@ In the artwork box with the **Header** and **Search Results** tabs:
 - **Header** tab → **Upload** → `store/featuring/header-5244x2950.png`
 - **Search Results** tab → **Upload** → `store/featuring/search-results-3840x1646.png`
 
-Then **Preview** to check the crop. The artwork has no text: Eggi celebrating with sound waves (Nestiy
+Then **Preview** to check the crop. The artwork has no text: Nestiy celebrating with sound waves (Nestiy
 Record), the app icon, a checklist note, a calendar page and a microphone. The important parts are in
 the middle, so Apple's crops keep them. To make them again: `python3 store/feature_art.py`.
 
