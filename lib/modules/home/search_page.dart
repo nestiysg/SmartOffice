@@ -48,7 +48,10 @@ class _SearchPageState extends State<SearchPage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), boxShadow: cardShadow()),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(26),
+                          border: GlassRim(dark: AppColors.dark),
+                        ),
                         child: TextField(
                           key: const ValueKey('search-field'),
                           controller: _q,

@@ -88,8 +88,8 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// The glass edge and soft shadow under cards.
-List<BoxShadow> cardShadow() => Glass.card().boxShadow!;
+/// Shadows under cards: none in the final Glass theme (the rim gives the thickness).
+List<BoxShadow> cardShadow() => const [];
 
 /// A soft "clay" tile with a gradient and an icon, for item kinds and Offices.
 class ClayTile extends StatelessWidget {

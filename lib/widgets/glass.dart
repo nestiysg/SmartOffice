@@ -49,18 +49,8 @@ class _GlassTabBarState extends State<GlassTabBar> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom > 0 ? bottom : 12),
-      child: Container(
+      child: SizedBox(
         height: GlassTabBar.height,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? 0.45 : 0.12),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(32),
           child: BackdropFilter(
@@ -75,7 +65,7 @@ class _GlassTabBarState extends State<GlassTabBar> {
                       ? [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.07)]
                       : [Colors.white.withValues(alpha: 0.85), Colors.white.withValues(alpha: 0.62)],
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.18 : 0.9)),
+                border: GlassRim(dark: dark),
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
@@ -198,12 +188,10 @@ class _GlassSegmentedState extends State<GlassSegmented> {
     const radius = 16.0;
     return Container(
       height: widget.height,
-      decoration: BoxDecoration(
+      // the rim on top, so the blur doesn't cover it; no shadow
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(color: dark ? const Color(0xFF3B423E) : Colors.white, spreadRadius: 1),
-          if (!dark) BoxShadow(color: const Color(0xFF1E5032).withValues(alpha: 0.07), blurRadius: 18, offset: const Offset(0, 6)),
-        ],
+        border: GlassRim(dark: dark),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),

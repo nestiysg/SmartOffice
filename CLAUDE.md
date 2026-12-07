@@ -26,8 +26,10 @@ its texts, store listing and screenshots. "Eggi", "Green" and "Fairy" are only n
 screen face and cyan eyes (`brand/eggi/`, guide in `brand/eggi/README.md`), in the **Glass theme** (owner's
 choice, Dec 2026; the benchmark is My Wallet's `docs/glass-theme/README.md` in `nestiysg/mywallet`):
 `lib/app/theme.dart` (`Glass`: glass cards, inset, track, gloss and glow), `lib/widgets/glass.dart` (floating
-frosted tab bar, choice bar, progress bar) and the calm page with faint mint glows (`FairyBackdrop`). Draw
-bright edges as 1 px outline shadows, never a `Border` on fixed-height tiles; sheets and dialogs stay solid. The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of
+frosted tab bar, choice bar, progress bar) and the calm page with faint mint glows (`FairyBackdrop`). Tiles are
+one plain colour with the thickness in `GlassRim` (no layout room) and no shadows; only the selected green keeps its
+glow. Each day's events sit in one glass card. Draw glass on a Container or DecoratedBox, never an `Ink`; sheets and
+dialogs stay solid. The app's `assets/nestiy/<pose>.webp` and `assets/nestiy/holidays/*.webp` are copies of
 `brand/eggi/webp/eggi-<pose>.webp` (holidays: eid = hari-raya, generic = celebrate, lunar-new-year =
 chinese-new-year, national-day = flag); store artwork uses `brand/eggi/png/`. The Green and Fairy files
 stay for other teams. Don't redraw a character by hand: new poses come from the website's `brand/eggi/`.

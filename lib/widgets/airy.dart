@@ -239,7 +239,7 @@ class RoundButton extends StatelessWidget {
     final b = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: flat ? AppColors.soft : AppColors.card, shape: BoxShape.circle, boxShadow: flat ? null : cardShadow()),
+      decoration: flat ? BoxDecoration(color: AppColors.soft, shape: BoxShape.circle) : Glass.card(radius: size / 2),
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
@@ -367,15 +367,11 @@ class CoverTile extends StatelessWidget {
             Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22)),
+              // the rim over the picture
+              foregroundDecoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.35 : 0.08),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                border: GlassRim(dark: AppColors.dark),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(

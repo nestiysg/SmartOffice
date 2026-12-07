@@ -1327,12 +1327,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 else
                   Container(
                     margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-                    decoration: BoxDecoration(
-                      color: AppColors.sheet,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: AppColors.cardRim),
-                      boxShadow: [BoxShadow(color: AppColors.shadow.withValues(alpha: 0.2), blurRadius: 20, offset: const Offset(0, 6))],
-                    ),
+                    decoration: Glass.card(radius: 28),
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                     child: Row(
                       children: [

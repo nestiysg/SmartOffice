@@ -78,23 +78,13 @@ class AppColors {
 class Glass {
   Glass._();
 
-  /// A glass card: see-through fill fading from the top left, a 1 px bright edge drawn as an
-  /// outline shadow (no layout room, so fixed-height tiles never overflow) and, in the light
-  /// theme, a soft green shadow. No blur. Radius 22 for tiles, 24 for big cards, 16 for bars.
-  static BoxDecoration card({double radius = 22, bool shadow = true}) => BoxDecoration(
+  /// A glass tile (final Glass theme, Dec 2026): one plain colour, with the thickness in the
+  /// rim ([GlassRim], no layout room, so fixed-height tiles never overflow). No shadow.
+  /// Radius 22 for tiles, 24 for big cards, 20 for list cards, 16 for bars.
+  static BoxDecoration card({double radius = 22}) => BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: AppColors.dark
-          ? const [Color(0xFF2D332F), Color(0xFF282E2B), Color(0xFF252B28)]
-          : [Colors.white.withValues(alpha: 0.95), Colors.white.withValues(alpha: 0.78), Colors.white.withValues(alpha: 0.66)],
-      stops: const [0, 0.45, 1],
-    ),
-    boxShadow: [
-      BoxShadow(color: AppColors.dark ? const Color(0xFF3B423E) : Colors.white, spreadRadius: 1),
-      if (!AppColors.dark && shadow) BoxShadow(color: const Color(0xFF1E5032).withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 8)),
-    ],
+    color: AppColors.dark ? const Color(0xFF282E2B) : const Color(0xFFFBFCFB),
+    border: GlassRim(dark: AppColors.dark),
   );
 
   /// A smaller glass square inside a glass card (a picture).
@@ -107,6 +97,7 @@ class Glass {
   /// A public holiday's card: a soft green-to-cream glass in the light theme, and a dark glass
   /// with a faint green-to-amber tint in the dark theme (owner, Dec 2026).
   static BoxDecoration holiday({double radius = 22}) => card(radius: radius).copyWith(
+    color: null,
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
@@ -131,6 +122,69 @@ class Glass {
 
   /// The soft green glow under [gloss].
   static List<BoxShadow> get glow => [BoxShadow(color: const Color(0xFF2F8F4E).withValues(alpha: 0.45), blurRadius: 14, offset: const Offset(0, 4))];
+}
+
+/// The glass rim (My Wallet's final benchmark): a 1.6 px stroke graded top to bottom (in the
+/// light theme with a fine darker line just outside) and a soft inner highlight under the top
+/// edge. Its dimensions are zero, so it takes no layout room.
+class GlassRim extends BoxBorder {
+  const GlassRim({required this.dark});
+
+  final bool dark;
+
+  @override
+  BorderSide get top => BorderSide.none;
+
+  @override
+  BorderSide get bottom => BorderSide.none;
+
+  @override
+  bool get isUniform => true;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection, BoxShape shape = BoxShape.rectangle, BorderRadius? borderRadius}) {
+    final radius = shape == BoxShape.circle ? BorderRadius.circular(rect.shortestSide / 2) : (borderRadius ?? BorderRadius.zero);
+    Color w(double a) => (dark ? const Color(0xFFE8F0EA) : Colors.white).withValues(alpha: a);
+    canvas.drawRRect(
+      radius.toRRect(rect).deflate(0.8),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark ? [w(0.34), w(0.14), w(0.08), w(0.16)] : [w(1), w(0.95), w(0.85), w(1)],
+          stops: const [0, 0.25, 0.7, 1],
+        ).createShader(rect),
+    );
+    if (!dark) {
+      canvas.drawRRect(
+        radius.toRRect(rect).inflate(0.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = const Color(0xFF1E5032).withValues(alpha: 0.08),
+      );
+    }
+    canvas.drawRRect(
+      radius.toRRect(rect).deflate(2.2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [w(dark ? 0.16 : 0.9), w(0)],
+          stops: const [0, 0.22],
+        ).createShader(rect),
+    );
+  }
 }
 
 /// The app's font (My Wallet's). Document pages keep Inter, as on the website, so text wraps the same.
