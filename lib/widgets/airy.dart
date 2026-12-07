@@ -35,19 +35,7 @@ class PillChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 46,
-      decoration: BoxDecoration(
-        color: selected ? AppColors.soft : AppColors.card,
-        borderRadius: BorderRadius.circular(23),
-        boxShadow: selected
-            ? null
-            : [
-                BoxShadow(
-                  color: AppColors.shadow.withValues(alpha: AppColors.dark ? 0.3 : 0.08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-      ),
+      decoration: selected ? BoxDecoration(gradient: Glass.gloss, borderRadius: BorderRadius.circular(23), boxShadow: Glass.glow) : Glass.card(radius: 23),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -62,7 +50,7 @@ class PillChip extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: AppColors.deep),
+                  style: TextStyle(fontWeight: selected ? FontWeight.w800 : FontWeight.w600, fontSize: 15, color: selected ? Colors.white : AppColors.deep),
                 ),
               ],
             ),
@@ -754,15 +742,39 @@ class AddFab extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Container(
     width: 60,
     height: 60,
+    // The Glass theme's + button: the green gloss with its glow.
+    decoration: BoxDecoration(shape: BoxShape.circle, gradient: Glass.gloss, boxShadow: Glass.glow),
     child: FloatingActionButton(
       heroTag: null,
       tooltip: tooltip,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      highlightElevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
       shape: const CircleBorder(),
       onPressed: onPressed,
       child: const Icon(Icons.add_rounded, size: 32),
     ),
   );
+}
+
+/// Lifts a tab's + button 12 px above the floating glass tab bar (64 high, 12 above the bottom
+/// or on the phone's safe area); the Scaffold already keeps the button 16 above the safe area.
+class AboveTabBar extends StatelessWidget {
+  const AboveTabBar({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.viewPaddingOf(context).bottom;
+    final barTop = (safe > 0 ? safe : 12) + 64;
+    return Padding(
+      padding: EdgeInsets.only(bottom: barTop + 12 - 16 - safe),
+      child: child,
+    );
+  }
 }

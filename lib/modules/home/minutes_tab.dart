@@ -74,10 +74,12 @@ class _MinutesTabState extends State<MinutesTab> with OfficeTabState {
     return Scaffold(
       floatingActionButton: officeId == null
           ? null
-          : AddFab(
-              key: const ValueKey('new-minutes'),
-              tooltip: 'New minutes',
-              onPressed: () => openOffice(officeId!, create: ItemKind.minutes),
+          : AboveTabBar(
+              child: AddFab(
+                key: const ValueKey('new-minutes'),
+                tooltip: 'New minutes',
+                onPressed: () => openOffice(officeId!, create: ItemKind.minutes),
+              ),
             ),
       body: FairyBackdrop(
         child: SafeArea(
@@ -90,7 +92,7 @@ class _MinutesTabState extends State<MinutesTab> with OfficeTabState {
               final entries = office == null ? const <MinutesEntry>[] : minutesIn(office, query: _query.text, newestFirst: _newestFirst);
               final total = office == null ? 0 : officeItems(office).where((i) => i['kind'] == ItemKind.minutes.id).length;
               return ListView(
-                padding: const EdgeInsets.only(bottom: 110),
+                padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   ScreenHeader(

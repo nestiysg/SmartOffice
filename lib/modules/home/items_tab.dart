@@ -60,10 +60,12 @@ class _ItemsTabState extends State<ItemsTab> with OfficeTabState {
     return Scaffold(
       floatingActionButton: officeId == null
           ? null
-          : AddFab(
-              key: ValueKey('new-${kind.id}'),
-              tooltip: 'New $_one',
-              onPressed: () => openOffice(officeId!, create: kind),
+          : AboveTabBar(
+              child: AddFab(
+                key: ValueKey('new-${kind.id}'),
+                tooltip: 'New $_one',
+                onPressed: () => openOffice(officeId!, create: kind),
+              ),
             ),
       body: FairyBackdrop(
         child: SafeArea(
@@ -76,7 +78,7 @@ class _ItemsTabState extends State<ItemsTab> with OfficeTabState {
               final entries = office == null ? const <Map<String, dynamic>>[] : itemsIn(office, kind, query: _query.text, newestFirst: _newestFirst);
               final total = office == null ? 0 : officeItems(office).where((i) => i['kind'] == kind.id).length;
               return ListView(
-                padding: const EdgeInsets.only(bottom: 110),
+                padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   ScreenHeader(_title),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The My Wallet look (owner's choice, Nov 2026), shared by the Nestiy apps: clean white cards
-/// on a near-white page, Nestiy green for actions and highlights, and warm green-tinted greys in
-/// the dark theme. The character is Green (brand/green).
+/// The Glass theme (owner's choice, Dec 2026; the benchmark is My Wallet, docs/glass-theme in
+/// nestiysg/mywallet): see-through glass cards on a calm page with a faint mint glow, glossy green
+/// for the chosen thing and main buttons, and a floating frosted tab bar. The character is Eggi.
 ///
 /// The colours follow [dark], which [ThemeController] sets before the app rebuilds.
 class AppColors {
@@ -14,10 +14,10 @@ class AppColors {
 
   static Color _p(int light, int night) => Color(dark ? night : light);
 
-  // Page background (flat, as in My Wallet).
-  static Color get skyTop => _p(0xFFFAFAFA, 0xFF121614);
-  static Color get skyMid => _p(0xFFFAFAFA, 0xFF121614);
-  static Color get skyBottom => _p(0xFFFAFAFA, 0xFF121614);
+  // Page background (the Glass theme's calm page; the glows are in GlassBackdrop).
+  static Color get skyTop => _p(0xFFF4F7F5, 0xFF141A18);
+  static Color get skyMid => _p(0xFFF4F7F5, 0xFF141A18);
+  static Color get skyBottom => _p(0xFFF4F7F5, 0xFF141A18);
 
   /// Nestiy green: buttons and highlights.
   static Color get primary => _p(0xFF2E7D32, 0xFF4CAF50);
@@ -46,9 +46,9 @@ class AppColors {
   static Color get surface => skyMid;
   static Color get line => _p(0xFFE5E7EB, 0xFF323A35);
 
-  /// Cards and their border.
-  static Color get card => _p(0xFFFFFFFF, 0xFF1C211E);
-  static Color get cardRim => _p(0xFFE5E7EB, 0xFF323A35);
+  /// Cards and their border (solid stand-ins; glass cards use [Glass.card]).
+  static Color get card => _p(0xFFFFFFFF, 0xFF2A302D);
+  static Color get cardRim => _p(0xFFFFFFFF, 0xFF3B423E);
 
   /// Sheets, dialogs, menus and bars that sit on top.
   static Color get sheet => _p(0xFFFFFFFF, 0xFF1C211E);
@@ -60,8 +60,8 @@ class AppColors {
   static Color get pill => _p(0xFF2E7D32, 0xFF4CAF50);
   static Color get onPill => const Color(0xFFFFFFFF);
 
-  /// Text field background.
-  static Color get field => _p(0xFFF5F5F5, 0xFF242B27);
+  /// Text field background (the glass field).
+  static Color get field => dark ? const Color(0xFF242A27) : Colors.white.withValues(alpha: 0.88);
 
   /// Soft shadow under cards and bars.
   static Color get shadow => _p(0xFF0F172A, 0xFF000000);
@@ -72,6 +72,52 @@ class AppColors {
   /// Warning and notice cards.
   static Color get notice => _p(0xFFFFF7ED, 0xFF2A2119);
   static Color get errorFill => _p(0xFFFEF2F2, 0xFF2C1A1A);
+}
+
+/// The Glass theme's pieces (values from My Wallet's docs/glass-theme).
+class Glass {
+  Glass._();
+
+  /// A glass card: see-through fill fading from the top left, a 1 px bright edge drawn as an
+  /// outline shadow (no layout room, so fixed-height tiles never overflow) and, in the light
+  /// theme, a soft green shadow. No blur. Radius 22 for tiles, 24 for big cards, 16 for bars.
+  static BoxDecoration card({double radius = 22, bool shadow = true}) => BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: AppColors.dark
+          ? const [Color(0xFF2D332F), Color(0xFF282E2B), Color(0xFF252B28)]
+          : [Colors.white.withValues(alpha: 0.95), Colors.white.withValues(alpha: 0.78), Colors.white.withValues(alpha: 0.66)],
+      stops: const [0, 0.45, 1],
+    ),
+    boxShadow: [
+      BoxShadow(color: AppColors.dark ? const Color(0xFF3B423E) : Colors.white, spreadRadius: 1),
+      if (!AppColors.dark && shadow) BoxShadow(color: const Color(0xFF1E5032).withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 8)),
+    ],
+  );
+
+  /// A smaller glass square inside a glass card (a picture).
+  static BoxDecoration inset({double radius = 18}) => BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    color: AppColors.dark ? const Color(0xFF353C38) : Colors.white.withValues(alpha: 0.85),
+    boxShadow: [BoxShadow(color: AppColors.dark ? const Color(0xFF454C48) : Colors.white, spreadRadius: 1)],
+  );
+
+  /// A row inside a section's glass card.
+  static Color get row => AppColors.dark ? const Color(0xFF272D2A) : Colors.white.withValues(alpha: 0.8);
+
+  /// A bar's empty track.
+  static Color get track => AppColors.dark ? const Color(0xFF3D4341) : const Color(0xFFE3E8E5);
+
+  /// The bright status green (chips, bars).
+  static Color get green => AppColors.dark ? const Color(0xFF5EE08A) : const Color(0xFF2E9B57);
+
+  /// The chosen thing and main buttons: glossy green, dark enough for white text.
+  static const gloss = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF6FD08B), Color(0xFF2F8F4E)]);
+
+  /// The soft green glow under [gloss].
+  static List<BoxShadow> get glow => [BoxShadow(color: const Color(0xFF2F8F4E).withValues(alpha: 0.45), blurRadius: 14, offset: const Offset(0, 4))];
 }
 
 /// The app's font (My Wallet's). Document pages keep Inter, as on the website, so text wraps the same.
@@ -135,7 +181,7 @@ ThemeData buildTheme() {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppColors.line),
+        borderSide: BorderSide(color: AppColors.dark ? const Color(0xFF3B423E) : Colors.white),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -144,13 +190,24 @@ ThemeData buildTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        minimumSize: const Size.fromHeight(52),
-        shape: round14,
-        textStyle: heading(16, color: AppColors.onPrimary, weight: FontWeight.w700),
-      ),
+      style:
+          FilledButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            disabledBackgroundColor: AppColors.line,
+            foregroundColor: AppColors.onPrimary,
+            shadowColor: Colors.transparent,
+            minimumSize: const Size.fromHeight(52),
+            shape: round14,
+            textStyle: heading(16, color: AppColors.onPrimary, weight: FontWeight.w700),
+          ).copyWith(
+            // The Glass theme's main buttons: the green gloss with its glow.
+            backgroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
+                ? child!
+                : DecoratedBox(
+                    decoration: BoxDecoration(gradient: Glass.gloss, borderRadius: BorderRadius.circular(14), boxShadow: Glass.glow),
+                    child: child,
+                  ),
+          ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -169,7 +226,7 @@ ThemeData buildTheme() {
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: AppColors.pill,
+      backgroundColor: const Color(0xFF3FA562),
       foregroundColor: AppColors.onPill,
       elevation: 3,
       extendedTextStyle: TextStyle(fontFamily: kUiFont, fontSize: 15.5, fontWeight: FontWeight.w600, color: AppColors.onPill),

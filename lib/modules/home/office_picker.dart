@@ -20,11 +20,7 @@ class OfficePicker extends StatelessWidget {
     final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.deep);
     return Container(
       padding: const EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.muted.withValues(alpha: 0.25)),
-      ),
+      decoration: Glass.card(radius: 16),
       child: Row(
         children: [
           Icon(Icons.business_outlined, color: AppColors.muted, size: 20),

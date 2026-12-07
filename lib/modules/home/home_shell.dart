@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../app/theme.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/glass.dart';
 import '../account/account_page.dart';
 import '../../models/user.dart';
 import '../../services/library.dart';
@@ -46,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
     return Obx(() {
       final tab = _shell.tab.value;
       return Scaffold(
+        extendBody: true, // the floating glass tab bar sits over the content
         body: IndexedStack(
           index: tab.index,
           children: const [
@@ -84,34 +86,12 @@ class _TabBar extends StatelessWidget {
   final HomeTab tab;
   final ValueChanged<HomeTab> onTap;
 
+  static const _tabs = [HomeTab.calendar, HomeTab.minutes, HomeTab.notes, HomeTab.design, HomeTab.account];
+  static const _labels = ['Calendar', 'Minutes', 'Notes', 'Design', 'Me'];
+
   @override
   Widget build(BuildContext context) {
     final auth = Get.find<AuthService>();
-    Widget item(HomeTab t, String label, {Widget? custom}) {
-      final active = tab == t;
-      final color = active ? AppColors.primary : AppColors.muted;
-      return Expanded(
-        child: InkResponse(
-          key: ValueKey('tab-${t.name}'),
-          onTap: () => onTap(t),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                custom ?? SvgPicture.string(_icons[t]!, width: 28, height: 28, colorFilter: ColorFilter.mode(color, BlendMode.srcIn)),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     final u = auth.user.value;
     final initial = (u == null || u.guest)
         ? ''
@@ -121,39 +101,35 @@ class _TabBar extends StatelessWidget {
                   ? u.email[0]
                   : '')
               .toUpperCase();
-    final avatar = Container(
-      width: 27,
-      height: 27,
+    Widget avatar(Color color, bool active) => Container(
+      width: 24,
+      height: 24,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const LinearGradient(colors: [Color(0xFFDCEFDD), Color(0xFFA5D6A7)]),
-        border: tab == HomeTab.account ? Border.all(color: AppColors.primary, width: 2) : null,
+        border: active ? Border.all(color: color, width: 2) : null,
       ),
       alignment: Alignment.center,
       child: initial.isEmpty
-          ? const Icon(Icons.person_rounded, size: 18, color: Color(0xFF1B5E20))
+          ? const Icon(Icons.person_rounded, size: 16, color: Color(0xFF1B5E20))
           : Text(
               initial,
-              style: const TextStyle(fontFamily: kHeadingFont, fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF1B5E20)),
+              style: const TextStyle(fontFamily: kHeadingFont, fontWeight: FontWeight.w800, fontSize: 12, color: Color(0xFF1B5E20)),
             ),
     );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.bar,
-        border: Border(top: BorderSide(color: AppColors.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            item(HomeTab.calendar, 'Calendar'),
-            item(HomeTab.minutes, 'Minutes'),
-            item(HomeTab.notes, 'Notes'),
-            item(HomeTab.design, 'Design'),
-            item(HomeTab.account, 'Me', custom: avatar),
-          ],
-        ),
-      ),
+    return GlassTabBar(
+      selected: _tabs.indexOf(tab),
+      onSelect: (i) => onTap(_tabs[i]),
+      tabs: [
+        for (var i = 0; i < _tabs.length; i++)
+          GlassTab(
+            key: ValueKey('tab-${_tabs[i].name}'),
+            label: _labels[i],
+            icon: _tabs[i] == HomeTab.account
+                ? avatar
+                : (color, _) => SvgPicture.string(_icons[_tabs[i]]!, width: 24, height: 24, colorFilter: ColorFilter.mode(color, BlendMode.srcIn)),
+          ),
+      ],
     );
   }
 }

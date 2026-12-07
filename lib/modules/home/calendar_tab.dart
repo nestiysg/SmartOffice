@@ -137,7 +137,9 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final lib = Library.instance;
     return Scaffold(
-      floatingActionButton: AddFab(key: const ValueKey('calendar-tab-add-event'), tooltip: 'New event', onPressed: _addEvent),
+      floatingActionButton: AboveTabBar(
+        child: AddFab(key: const ValueKey('calendar-tab-add-event'), tooltip: 'New event', onPressed: _addEvent),
+      ),
       body: FairyBackdrop(
         child: SafeArea(
           bottom: false,
@@ -155,7 +157,7 @@ class _CalendarTabState extends State<CalendarTab> with WidgetsBindingObserver {
               final todays = coming.where((e) => !dateOnly(e.start).isAfter(dateOnly(today))).toList();
               final later = coming.where((e) => dateOnly(e.start).isAfter(dateOnly(today))).take(25).toList();
               return ListView(
-                padding: const EdgeInsets.only(bottom: 110),
+                padding: EdgeInsets.only(bottom: 110 + MediaQuery.paddingOf(context).bottom),
                 children: [
                   const ScreenHeader('Calendar'),
                   if (!loading && calendars.isNotEmpty)
@@ -233,11 +235,7 @@ class _CalendarPicker extends StatelessWidget {
     final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle()).copyWith(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.deep);
     return Container(
       padding: const EdgeInsets.only(left: 14, right: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.muted.withValues(alpha: 0.25)),
-      ),
+      decoration: Glass.card(radius: 16),
       child: Row(
         children: [
           Icon(Icons.calendar_month_outlined, color: AppColors.muted, size: 20),
