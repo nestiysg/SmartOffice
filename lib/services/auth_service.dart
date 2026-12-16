@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
@@ -183,7 +184,18 @@ class AuthService extends GetxService with WidgetsBindingObserver {
   Future<bool> signInWithGoogle() async {
     final google = await _googleClient();
     await google.signOut().catchError((_) => null); // always show the account picker
-    final account = await google.signIn();
+    final GoogleSignInAccount? account;
+    try {
+      account = await google.signIn();
+    } on PlatformException catch (e) {
+      // Code 10 (DEVELOPER_ERROR) means Google doesn't know this copy of the app yet
+      // (its signing key isn't on the Android OAuth client). Never show the raw error.
+      if (e.code == 'sign_in_canceled') return false;
+      if (RegExp(r'\b10\b').hasMatch('${e.message}')) {
+        throw ApiException('Google sign-in isn\'t ready on this phone yet. Please sign in with your email and password for now.');
+      }
+      throw ApiException('Google sign-in didn\'t work. Please try again, or sign in with your email and password.');
+    }
     if (account == null) return false;
     final auth = await account.authentication;
     final idToken = auth.idToken;
